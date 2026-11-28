@@ -132,7 +132,12 @@ class EvdevReader(
                 Codes.BTN_TL2 -> Btn.SR
                 else -> 0
             }
-            Kind.GAMEPAD -> d.layout?.button(code) ?: 0
+            Kind.GAMEPAD -> d.layout?.button(code)?.takeIf { it != 0 } ?: when (code) {
+                // Extra buttons Android's .kl files leave unmapped (e.g. Google Stadia: Assistant, Capture).
+                Codes.BTN_TRIGGER_HAPPY1 -> Btn.C
+                Codes.BTN_TRIGGER_HAPPY2 -> Btn.CAPTURE
+                else -> 0
+            }
         }
         if (bit != 0) setBit(d, bit, value != 0)
     }

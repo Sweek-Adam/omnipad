@@ -208,10 +208,22 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
                 "5. Touchez « Démarrer », puis lancez votre jeu. La notification OmniPad permet d'arrêter.",
         )
         Section(
-            "Pavé tactile (profil PS5)",
-            "• Capture : clic du pavé tactile.\n" +
-                "• Maintenir C (Joy-Con 2 droite) ou SR : un doigt est posé sur le pavé. Le stick droit " +
-                "le déplace, ainsi que le capteur optique des Joy-Con 2 posées et glissées sur une table.",
+            "Souris et pavé tactile",
+            "Le curseur se pilote au stick, comme une souris. Réglez vitesse et sensibilité dans la carte " +
+                "« Curseur / souris » (modifiables pendant le jeu).\n" +
+                "Joy-Con :\n" +
+                "• Maintenir C (Joy-Con 2 droite) ou SL → stick gauche = curseur, stick droit = défilement.\n" +
+                "• Maintenir SR → stick droit = curseur, stick gauche = défilement.\n" +
+                "• Les Joy-Con 2 glissées à plat sur une table déplacent aussi le curseur (capteur optique).\n" +
+                "Manettes Xbox, PS, Stadia… :\n" +
+                "• Maintenir Select / View → stick gauche = curseur, stick droit = défilement.\n" +
+                "• Un appui bref sur Select seul est toujours envoyé au jeu.\n" +
+                "• Stadia : maintenir Assistant fonctionne comme C.\n" +
+                "Clics (pendant que le modificateur est maintenu) :\n" +
+                "• L, R, Capture / Partager ou clic d'un stick = clic gauche ; ZL / ZR = clic droit.\n" +
+                "Mode « Pavé tactile PS5 » : le curseur pilote le pavé tactile émulé de la DualSense ; " +
+                "un appui bref sur le modificateur sans bouger = un tap (clic). Sous Android, cliquer à gauche " +
+                "ou à droite du pavé donne le même clic gauche.",
         )
         Section(
             "En cas de problème",

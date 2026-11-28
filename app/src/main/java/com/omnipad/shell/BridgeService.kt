@@ -25,16 +25,20 @@ class BridgeService : IBridge.Stub() {
     }
 
     @Synchronized
-    override fun start(profileId: Int, nintendoLayout: Boolean, readSwitch1: Boolean, readGamepads: Boolean): String {
+    override fun start(
+        profileId: Int, nintendoLayout: Boolean, readSwitch1: Boolean, readGamepads: Boolean,
+        cursorMode: Int, speed: Int, sensitivity: Int,
+    ): String {
         loadError?.let { return "Erreur: bibliothèque native introuvable ($it)" }
         stopInternal()
         val profile = Profile.forId(profileId)
-        val p = VirtualPad(profile, nintendoLayout)
+        val p = VirtualPad(profile, nintendoLayout, cursorMode)
+        p.setPointer(speed, sensitivity)
         val fd = p.open()
         if (fd < 0) return "Erreur: impossible de créer la manette virtuelle (errno ${-fd})"
         pad = p
         profileLabel = profile.label
-        log("Manette virtuelle créée : ${profile.deviceName}" + if (p.hasTouchpad) " + pavé tactile" else "")
+        log("Manette virtuelle créée : ${profile.deviceName} + ${p.pointerDevice}")
         if (readSwitch1 || readGamepads) {
             reader = EvdevReader(p, readSwitch1, readGamepads, ::log).also { it.start() }
         }
@@ -61,6 +65,10 @@ class BridgeService : IBridge.Stub() {
             PadInput(connected, buttons, rx = stickX, ry = stickY, touchDx = touchDx, touchDy = touchDy)
         }
         pad?.update(key, input)
+    }
+
+    override fun setPointer(speed: Int, sensitivity: Int) {
+        pad?.setPointer(speed, sensitivity)
     }
 
     override fun status(): String {

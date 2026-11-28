@@ -25,11 +25,18 @@ Une manette pour tous vos jeux. OmniPad prend vos manettes et les expose à Andr
    - **Manettes Xbox / PS / autres** : les appairer normalement (Bluetooth ou USB).
 4. « Démarrer ». Une notification reste affichée tant qu'OmniPad est actif.
 
-### Pavé tactile (profil PS5)
+### Souris / curseur
 
-- **Capture** : clic du pavé.
-- **Maintenir C** (Joy-Con 2 droite) **ou SR** : un doigt est posé ; le stick droit le déplace, ainsi
-  que le capteur optique des Joy-Con 2 glissées sur une table.
+Le curseur se pilote au stick comme une souris (vitesse et sensibilité réglables en direct) :
+
+- **Joy-Con** : maintenir **C ou SL** → stick gauche = curseur, stick droit = défilement ; **SR** → l'inverse ;
+  les Joy-Con 2 glissées sur une table déplacent aussi le curseur (capteur optique) ;
+- **Xbox / PS / Stadia** : maintenir **Select / View** → stick gauche = curseur, stick droit = défilement
+  (un appui bref sur Select reste envoyé au jeu) ; Stadia : Assistant = C ;
+- pendant ce temps : **L, R, Capture/Partager, clic de stick = clic gauche ; ZL / ZR = clic droit**.
+
+Mode **Pavé tactile PS5** (option) : pilote le pavé tactile DualSense émulé au lieu d'une souris, pour les
+jeux qui le lisent.
 
 ## État des tests (Galaxy S25 Ultra, Android 17, kernel 6.6 GKI)
 
@@ -37,7 +44,8 @@ Une manette pour tous vos jeux. OmniPad prend vos manettes et les expose à Andr
 |---|---|
 | Joy-Con 2 → Xbox / PS5 / Switch Pro (boutons, sticks, croix, gâchettes) | ✅ testé |
 | Pavé tactile DualSense (doigt via C + stick) | ✅ testé |
-| Clic du pavé (Capture), capteur optique Joy-Con 2 | ⏳ à confirmer |
+| Mode souris, clics, défilement, réglages | ⏳ à confirmer |
+| Capteur optique Joy-Con 2 | ⏳ à confirmer |
 | Joy-Con Switch 1 | ⏳ non testé (pas de matériel) |
 | Manette Xbox / PS ré-exposée | ⏳ non testé (pas de matériel) |
 | Guide Shizuku (détection automatique des étapes) | ✅ testé |

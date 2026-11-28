@@ -1,7 +1,10 @@
 package com.omnipad.shell
 
+import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sign
 
 /**
  * State reported by one source: a Joy-Con half (only its own stick is used), or a full controller.
@@ -13,29 +16,79 @@ data class PadInput(
     val lx: Int = 0, val ly: Int = 0,
     val rx: Int = 0, val ry: Int = 0,
     val lt: Int = -1, val rt: Int = -1,
-    /** Relative finger motion for the touchpad (Joy-Con 2 optical sensor), consumed on each update. */
+    /** Relative motion from the Joy-Con 2 optical sensor since the previous update. */
     val touchDx: Int = 0, val touchDy: Int = 0,
 )
 
 /**
- * Merges every source and feeds a uinput device that impersonates the chosen [Profile].
- * With the DualSense profile a second uinput device mimics the DualSense touchpad.
+ * Merges every source and feeds a uinput gamepad that impersonates the chosen [Profile].
+ *
+ * Pointer control (hold a "mouse" modifier):
+ * - Joy-Cons: C or SL → left stick moves the cursor, right stick scrolls; SR → the opposite;
+ * - full controllers (Xbox, PS, Stadia…): hold Select/View → left stick cursor, right stick scroll;
+ *   a short tap on Select alone still reaches the game;
+ * - while the modifier is held: L / R / stick click / Capture = left click, ZL / ZR = right click.
+ *
+ * [CURSOR_MOUSE] drives a virtual mouse (smooth pointer, any profile).
+ * [CURSOR_TOUCHPAD] (DualSense only) drives an emulated DualSense touchpad instead, for games that read it.
  */
-class VirtualPad(private val profile: Profile, private val nintendoLayout: Boolean) {
+class VirtualPad(
+    private val profile: Profile,
+    private val nintendoLayout: Boolean,
+    private val cursorMode: Int,
+) {
     private var fd = -1
+    private var mouseFd = -1
     private var touchFd = -1
     private val sources = HashMap<String, PadInput>() // "L:jc1:/dev/input/event5", "R:jc2", "F:pad:/dev/input/event9"
     private val lastKeys = HashMap<Int, Int>()
     private val lastAxes = HashMap<Int, Int>()
 
-    // Touchpad state
+    // Pointer settings (live adjustable)
+    private var maxSpeed = 1500.0   // pixels per second at full stick deflection
+    private var curve = 1.8         // response exponent: higher = finer control near the centre
+
+    // Select used as a "mouse shift" on full controllers
+    private class Shift(val downAt: Long, var used: Boolean = false)
+    private val shifts = HashMap<String, Shift>()
+    private var selectPulseUntil = 0L
+
+    // Pointer state computed by flush(), consumed by pointerStep()
+    private var pointerActive = false
+    private var cursorX = 0; private var cursorY = 0
+    private var scrollX = 0; private var scrollY = 0
+    private var leftClick = false
+    private var rightClick = false
+    private var pendingDx = 0.0
+    private var pendingDy = 0.0
+    private var lastTick = 0L
+
+    // Mouse accumulators (sub-pixel precision)
+    private var accX = 0.0; private var accY = 0.0
+    private var accWheel = 0.0; private var accHWheel = 0.0
+    private var sentLeft = 0; private var sentRight = 0
+
+    // Touchpad finger
     private var touching = false
     private var trackingId = 0
-    private var fingerOffX = 0.0
-    private var fingerOffY = 0.0
+    private var fx = 0.0
+    private var fy = 0.0
     private var lastTouch = IntArray(0)
 
-    val hasTouchpad get() = touchFd >= 0
+    @Volatile private var tickerRunning = false
+
+    val pointerDevice: String get() = when {
+        mouseFd >= 0 -> "souris"
+        touchFd >= 0 -> "pavé tactile"
+        else -> "aucun"
+    }
+
+    @Synchronized
+    fun setPointer(speed: Int, sensitivity: Int) {
+        maxSpeed = speed.coerceIn(200, 5000).toDouble()
+        // sensitivity 1 (precise, slow start) … 10 (reacts strongly to small movements)
+        curve = 3.0 - (sensitivity.coerceIn(1, 10) - 1) * (2.0 / 9.0)
+    }
 
     @Synchronized
     fun open(): Int {
@@ -54,10 +107,20 @@ class VirtualPad(private val profile: Profile, private val nintendoLayout: Boole
 
         fd = Native.uinputCreate(
             profile.deviceName, Codes.BUS_USB, profile.vendor, profile.product, 0x0111,
-            profile.keyCodes(), axes.toIntArray(), IntArray(0), Native.OUR_PHYS,
+            profile.keyCodes(), axes.toIntArray(), IntArray(0), Native.OUR_PHYS, IntArray(0),
         )
-        if (fd >= 0 && profile.id == Profile.DUALSENSE) openTouchpad()
+        if (fd < 0) return fd
+        if (cursorMode == CURSOR_TOUCHPAD && profile.id == Profile.DUALSENSE) openTouchpad() else openMouse()
+        startTicker()
         return fd
+    }
+
+    private fun openMouse() {
+        mouseFd = Native.uinputCreate(
+            "OmniPad Mouse", Codes.BUS_USB, 0x1d6b, 0x0104, 0x0001,
+            intArrayOf(Codes.BTN_LEFT, Codes.BTN_RIGHT, Codes.BTN_MIDDLE), IntArray(0), IntArray(0),
+            Native.OUR_PHYS, intArrayOf(Codes.REL_X, Codes.REL_Y, Codes.REL_WHEEL, Codes.REL_HWHEEL),
+        )
     }
 
     /** Same shape as the touchpad node hid-playstation creates for a real DualSense. */
@@ -74,52 +137,123 @@ class VirtualPad(private val profile: Profile, private val nintendoLayout: Boole
         val props = intArrayOf(Codes.INPUT_PROP_POINTER, Codes.INPUT_PROP_BUTTONPAD)
         touchFd = Native.uinputCreate(
             profile.deviceName + " Touchpad", Codes.BUS_USB, profile.vendor, profile.product, 0x0111,
-            keys, axes, props, Native.OUR_PHYS,
+            keys, axes, props, Native.OUR_PHYS, IntArray(0),
         )
+    }
+
+    /** ~250 Hz: moves the pointer while a stick is held still, ends the short Select pulse. */
+    private fun startTicker() {
+        tickerRunning = true
+        Thread({
+            while (tickerRunning) {
+                try { Thread.sleep(4) } catch (_: InterruptedException) { break }
+                synchronized(this) {
+                    if (!tickerRunning) return@synchronized
+                    val now = System.nanoTime()
+                    if (selectPulseUntil != 0L && System.currentTimeMillis() >= selectPulseUntil) {
+                        selectPulseUntil = 0; flush(0, 0)
+                    }
+                    pointerStep(now)
+                }
+            }
+        }, "virtual-pad-ticker").apply { isDaemon = true; start() }
     }
 
     @Synchronized
     fun close() {
+        tickerRunning = false
         if (fd >= 0) Native.uinputDestroy(fd)
+        if (mouseFd >= 0) Native.uinputDestroy(mouseFd)
         if (touchFd >= 0) Native.uinputDestroy(touchFd)
-        fd = -1
-        touchFd = -1
+        fd = -1; mouseFd = -1; touchFd = -1
     }
 
     @Synchronized
     fun update(key: String, state: PadInput?) {
+        val prev = sources[key]
         if (state == null || !state.connected) sources.remove(key) else sources[key] = state
+        if (key.startsWith("F:")) trackShift(key, prev, state)
         flush(state?.touchDx ?: 0, state?.touchDy ?: 0)
     }
 
     @Synchronized
     fun snapshot(): Map<String, PadInput> = HashMap(sources)
 
+    private fun trackShift(key: String, prev: PadInput?, now: PadInput?) {
+        val was = prev != null && prev.buttons and Btn.MINUS != 0
+        val isDown = now != null && now.connected && now.buttons and Btn.MINUS != 0
+        val t = System.currentTimeMillis()
+        if (!was && isDown) shifts[key] = Shift(t)
+        if (was && !isDown) {
+            val s = shifts.remove(key)
+            // A short tap without using the mouse still reaches the game as Select.
+            if (s != null && !s.used && t - s.downAt < 500) selectPulseUntil = t + 80
+        }
+        if (isDown && now != null) {
+            val s = shifts[key] ?: return
+            val moved = maxOf(hypot(now.lx.toDouble(), now.ly.toDouble()), hypot(now.rx.toDouble(), now.ry.toDouble())) > STICK_DZ
+            if (moved || now.buttons and CLICK_BUTTONS != 0) s.used = true
+        }
+    }
+
     private fun flush(touchDx: Int, touchDy: Int) {
         if (fd < 0) return
         var b = 0
         var lx = 0; var ly = 0; var rx = 0; var ry = 0
         var lt = 0; var rt = 0
-        for (s in sources.values) {
+        var shiftActive = false
+        var sCx = 0; var sCy = 0; var sSx = 0; var sSy = 0
+        var shiftButtons = 0
+        for ((key, s) in sources) {
+            if (shifts.containsKey(key)) {
+                // Select held on a full controller: left stick = cursor, right stick = scroll.
+                shiftActive = true
+                if (mag(s.lx, s.ly) > mag(sCx, sCy)) { sCx = s.lx; sCy = s.ly }
+                if (mag(s.rx, s.ry) > mag(sSx, sSy)) { sSx = s.rx; sSy = s.ry }
+                shiftButtons = shiftButtons or s.buttons
+                b = b or (s.buttons and (Btn.MINUS or CLICK_BUTTONS).inv())
+                continue
+            }
             b = b or s.buttons
-            if (hypot(s.lx.toDouble(), s.ly.toDouble()) > hypot(lx.toDouble(), ly.toDouble())) { lx = s.lx; ly = s.ly }
-            if (hypot(s.rx.toDouble(), s.ry.toDouble()) > hypot(rx.toDouble(), ry.toDouble())) { rx = s.rx; ry = s.ry }
+            if (mag(s.lx, s.ly) > mag(lx, ly)) { lx = s.lx; ly = s.ly }
+            if (mag(s.rx, s.ry) > mag(rx, ry)) { rx = s.rx; ry = s.ry }
             lt = maxOf(lt, s.lt); rt = maxOf(rt, s.rt)
         }
+        if (System.currentTimeMillis() < selectPulseUntil) b = b or Btn.MINUS
+
+        // Joy-Con mouse modifiers
+        val leftMod = b and (Btn.C or Btn.SL) != 0
+        val rightMod = b and Btn.SR != 0
+        var cx = sCx; var cy = sCy; var scx = sSx; var scy = sSy
+        if (leftMod) {
+            if (mag(lx, ly) > mag(cx, cy)) { cx = lx; cy = ly }
+            if (mag(rx, ry) > mag(scx, scy)) { scx = rx; scy = ry }
+        } else if (rightMod) {
+            if (mag(rx, ry) > mag(cx, cy)) { cx = rx; cy = ry }
+            if (mag(lx, ly) > mag(scx, scy)) { scx = lx; scy = ly }
+        }
+        pointerActive = shiftActive || leftMod || rightMod
+        val clickSource = (if (pointerActive) b else 0) or shiftButtons
+        leftClick = clickSource and CLICK_BUTTONS != 0
+        rightClick = clickSource and (Btn.ZL or Btn.ZR) != 0
+        // PS5 profile: Capture has no gamepad equivalent, it clicks the pointer even without modifier.
+        if (profile.id == Profile.DUALSENSE && b and Btn.CAPTURE != 0) leftClick = true
+        if (pointerActive) {
+            // Sticks and click buttons drive the pointer, not the game.
+            lx = 0; ly = 0; rx = 0; ry = 0
+            b = b and (CLICK_BUTTONS or Btn.ZL or Btn.ZR).inv()
+        }
+        cursorX = cx; cursorY = cy; scrollX = scx; scrollY = scy
+        pendingDx += touchDx * OPTICAL_SCALE * maxSpeed / 1500.0
+        pendingDy += touchDy * OPTICAL_SCALE * maxSpeed / 1500.0
+
         fun on(bit: Int) = if (b and bit != 0) 1 else 0
         // Digital ZL/ZR (Joy-Cons) count as fully pressed analog triggers, and vice versa.
+        if (pointerActive) { lt = 0; rt = 0 }
         if (on(Btn.ZL) == 1) lt = 255
         if (on(Btn.ZR) == 1) rt = 255
         if (lt > 128) b = b or Btn.ZL
         if (rt > 128) b = b or Btn.ZR
-
-        // Touchpad: hold C (Joy-Con 2) or SR to put a finger down; Capture clicks the pad.
-        val touchMode = hasTouchpad && (on(Btn.C) == 1 || on(Btn.SR) == 1)
-        val click = hasTouchpad && on(Btn.CAPTURE) == 1
-        if (hasTouchpad) {
-            updateTouchpad(touchMode, click, rx, ry, touchDx, touchDy)
-            if (touchMode) { rx = 0; ry = 0 } // the right stick drives the finger, not the camera
-        }
 
         val keys = HashMap<Int, Int>()
         fun key(code: Int, value: Int) {
@@ -136,8 +270,7 @@ class VirtualPad(private val profile: Profile, private val nintendoLayout: Boole
         key(profile.l1, on(Btn.L)); key(profile.r1, on(Btn.R))
         key(profile.l2, on(Btn.ZL)); key(profile.r2, on(Btn.ZR))
         key(profile.select, on(Btn.MINUS)); key(profile.start, on(Btn.PLUS))
-        key(profile.home, on(Btn.HOME))
-        if (!hasTouchpad) key(profile.capture, on(Btn.CAPTURE))
+        key(profile.home, on(Btn.HOME)); key(profile.capture, on(Btn.CAPTURE))
         key(profile.thumbL, on(Btn.LS)); key(profile.thumbR, on(Btn.RS))
 
         val axes = HashMap<Int, Int>()
@@ -154,61 +287,142 @@ class VirtualPad(private val profile: Profile, private val nintendoLayout: Boole
         for ((code, v) in keys) if (lastKeys[code] != v) { events += listOf(Native.EV_KEY, code, v); lastKeys[code] = v }
         for ((code, v) in axes) if (lastAxes[code] != v) { events += listOf(Native.EV_ABS, code, v); lastAxes[code] = v }
         if (events.isNotEmpty()) Native.uinputEmit(fd, events.toIntArray())
+
+        pointerStep(System.nanoTime())
+    }
+
+    private fun pointerStep(nowNs: Long) {
+        val dt = if (lastTick == 0L) 0.0 else ((nowNs - lastTick) / 1e9).coerceIn(0.0, 0.05)
+        lastTick = nowNs
+        if (mouseFd >= 0) mouseStep(dt) else if (touchFd >= 0) touchStep(dt)
+    }
+
+    private fun mouseStep(dt: Double) {
+        val ev = ArrayList<Int>(18)
+        if (pointerActive) {
+            val (vx, vy) = deadzone(cursorX, cursorY)
+            accX += speed(vx) * dt + pendingDx
+            accY += speed(vy) * dt + pendingDy
+            val (wx, wy) = deadzone(scrollX, scrollY)
+            accHWheel += wx / 32767.0 * WHEEL_RATE * dt
+            accWheel += -wy / 32767.0 * WHEEL_RATE * dt // stick up = scroll up
+        } else {
+            accX = 0.0; accY = 0.0; accWheel = 0.0; accHWheel = 0.0
+        }
+        pendingDx = 0.0; pendingDy = 0.0
+        val ix = accX.toInt(); val iy = accY.toInt()
+        if (ix != 0) { ev += listOf(Native.EV_REL, Codes.REL_X, ix); accX -= ix }
+        if (iy != 0) { ev += listOf(Native.EV_REL, Codes.REL_Y, iy); accY -= iy }
+        val iw = accWheel.toInt(); val ih = accHWheel.toInt()
+        if (iw != 0) { ev += listOf(Native.EV_REL, Codes.REL_WHEEL, iw); accWheel -= iw }
+        if (ih != 0) { ev += listOf(Native.EV_REL, Codes.REL_HWHEEL, ih); accHWheel -= ih }
+        val l = if (leftClick) 1 else 0
+        val r = if (rightClick) 1 else 0
+        if (l != sentLeft) { ev += listOf(Native.EV_KEY, Codes.BTN_LEFT, l); sentLeft = l }
+        if (r != sentRight) { ev += listOf(Native.EV_KEY, Codes.BTN_RIGHT, r); sentRight = r }
+        if (ev.isNotEmpty()) Native.uinputEmit(mouseFd, ev.toIntArray())
     }
 
     /**
-     * One finger on slot 0. Its position = pad centre + right stick (absolute) + optical sensor
-     * motion accumulated since the finger went down.
+     * Touchpad finger: the cursor stick gives a speed, the optical sensor a displacement. At an edge the
+     * finger is lifted and put back in the centre (games reading the pad see a new swipe).
+     * Holding the modifier briefly without moving = a tap, which Android treats as a click.
      */
-    private fun updateTouchpad(touchMode: Boolean, click: Boolean, rx: Int, ry: Int, dx: Int, dy: Int) {
-        val down = touchMode || click
-        if (down && !touching) {
-            touching = true
-            trackingId = (trackingId + 1) and 0xFFFF
-            fingerOffX = 0.0; fingerOffY = 0.0
+    private fun touchStep(dt: Double) {
+        val down = pointerActive || leftClick
+        if (!down) {
+            if (touching) liftFinger()
+            pendingDx = 0.0; pendingDy = 0.0
+            return
         }
-        if (!down && !touching) return
-
-        val ev = ArrayList<Int>()
-        if (down) {
-            fingerOffX = (fingerOffX + dx * OPTICAL_SCALE).coerceIn(-TP_W / 2.0, TP_W / 2.0)
-            fingerOffY = (fingerOffY + dy * OPTICAL_SCALE).coerceIn(-TP_H / 2.0, TP_H / 2.0)
-            val x = (TP_W / 2 + rx / 32767.0 * (TP_W / 2) + fingerOffX).roundToInt().coerceIn(0, TP_W - 1)
-            val y = (TP_H / 2 + ry / 32767.0 * (TP_H / 2) + fingerOffY).roundToInt().coerceIn(0, TP_H - 1)
-            val state = intArrayOf(x, y, if (click) 1 else 0)
-            if (state.contentEquals(lastTouch)) return
-            ev += listOf(Native.EV_ABS, Codes.ABS_MT_SLOT, 0)
-            ev += listOf(Native.EV_ABS, Codes.ABS_MT_TRACKING_ID, trackingId)
-            ev += listOf(Native.EV_ABS, Codes.ABS_MT_POSITION_X, x, Native.EV_ABS, Codes.ABS_MT_POSITION_Y, y)
-            ev += listOf(Native.EV_KEY, Codes.BTN_TOUCH, 1, Native.EV_KEY, Codes.BTN_TOOL_FINGER, 1)
-            ev += listOf(Native.EV_ABS, Codes.ABS_X, x, Native.EV_ABS, Codes.ABS_Y, y)
-            ev += listOf(Native.EV_KEY, Codes.BTN_LEFT, if (click) 1 else 0)
-            lastTouch = state
-        } else {
-            touching = false
-            lastTouch = IntArray(0)
-            ev += listOf(Native.EV_ABS, Codes.ABS_MT_SLOT, 0, Native.EV_ABS, Codes.ABS_MT_TRACKING_ID, -1)
-            ev += listOf(Native.EV_KEY, Codes.BTN_TOUCH, 0, Native.EV_KEY, Codes.BTN_TOOL_FINGER, 0)
-            ev += listOf(Native.EV_KEY, Codes.BTN_LEFT, 0)
+        if (!touching) placeFinger()
+        val (vx, vy) = deadzone(cursorX, cursorY)
+        fx += speed(vx) * dt + pendingDx
+        fy += speed(vy) * dt + pendingDy
+        pendingDx = 0.0; pendingDy = 0.0
+        if (fx < 0 || fx > TP_W - 1 || fy < 0 || fy > TP_H - 1) {
+            liftFinger()
+            placeFinger()
         }
-        Native.uinputEmit(touchFd, ev.toIntArray())
+        emitFinger()
     }
+
+    private fun speed(v: Int): Double {
+        val n = abs(v) / 32767.0
+        return sign(v.toDouble()) * n.pow(curve) * maxSpeed
+    }
+
+    private fun placeFinger() {
+        touching = true
+        trackingId = (trackingId + 1) and 0xFFFF
+        fx = TP_W / 2.0
+        fy = TP_H / 2.0
+        lastTouch = IntArray(0)
+    }
+
+    private fun emitFinger() {
+        val x = fx.roundToInt().coerceIn(0, TP_W - 1)
+        val y = fy.roundToInt().coerceIn(0, TP_H - 1)
+        val click = if (leftClick) 1 else 0
+        val state = intArrayOf(x, y, click)
+        if (state.contentEquals(lastTouch)) return
+        lastTouch = state
+        Native.uinputEmit(
+            touchFd,
+            intArrayOf(
+                Native.EV_ABS, Codes.ABS_MT_SLOT, 0,
+                Native.EV_ABS, Codes.ABS_MT_TRACKING_ID, trackingId,
+                Native.EV_ABS, Codes.ABS_MT_POSITION_X, x,
+                Native.EV_ABS, Codes.ABS_MT_POSITION_Y, y,
+                Native.EV_KEY, Codes.BTN_TOUCH, 1,
+                Native.EV_KEY, Codes.BTN_TOOL_FINGER, 1,
+                Native.EV_ABS, Codes.ABS_X, x,
+                Native.EV_ABS, Codes.ABS_Y, y,
+                Native.EV_KEY, Codes.BTN_LEFT, click,
+            ),
+        )
+    }
+
+    private fun liftFinger() {
+        touching = false
+        lastTouch = IntArray(0)
+        Native.uinputEmit(
+            touchFd,
+            intArrayOf(
+                Native.EV_ABS, Codes.ABS_MT_SLOT, 0,
+                Native.EV_ABS, Codes.ABS_MT_TRACKING_ID, -1,
+                Native.EV_KEY, Codes.BTN_TOUCH, 0,
+                Native.EV_KEY, Codes.BTN_TOOL_FINGER, 0,
+                Native.EV_KEY, Codes.BTN_LEFT, 0,
+            ),
+        )
+    }
+
+    private fun mag(x: Int, y: Int) = hypot(x.toDouble(), y.toDouble())
 
     /** Radial dead zone (8 %) with rescaling so the full range is still reachable. */
     private fun deadzone(x: Int, y: Int): Pair<Int, Int> {
-        val mag = hypot(x.toDouble(), y.toDouble())
-        val dz = 32767 * 0.08
-        if (mag < dz) return 0 to 0
-        val scale = ((mag - dz) / (32767 - dz)).coerceAtMost(1.0) * 32767 / mag
+        val m = mag(x, y)
+        if (m < STICK_DZ) return 0 to 0
+        val scale = ((m - STICK_DZ) / (32767 - STICK_DZ)).coerceAtMost(1.0) * 32767 / m
         fun c(v: Int) = (v * scale).roundToInt().coerceIn(-32767, 32767)
         return c(x) to c(y)
     }
 
     companion object {
+        const val CURSOR_MOUSE = 0
+        const val CURSOR_TOUCHPAD = 1
+
+        /** Buttons that act as a left click while a mouse modifier is held. */
+        private const val CLICK_BUTTONS = Btn.L or Btn.R or Btn.LS or Btn.RS or Btn.CAPTURE
+
         // DualSense touchpad resolution, as declared by hid-playstation.
         const val TP_W = 1920
         const val TP_H = 1080
-        /** Touchpad pixels per optical-sensor count. Untested guess, tune after trying on hardware. */
-        const val OPTICAL_SCALE = 1.0
+        private const val STICK_DZ = 32767 * 0.08
+        /** Wheel notches per second at full deflection. */
+        private const val WHEEL_RATE = 18.0
+        /** Pointer pixels per optical-sensor count (at default speed). Untested guess, tune on hardware. */
+        private const val OPTICAL_SCALE = 1.0
     }
 }

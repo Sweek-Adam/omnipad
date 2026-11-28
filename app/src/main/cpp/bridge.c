@@ -15,7 +15,7 @@
 JNIEXPORT jint JNICALL
 JNI(uinputCreate)(JNIEnv *env, jclass clazz, jstring jname, jint bus, jint vendor,
                   jint product, jint version, jintArray jkeys, jintArray jaxes,
-                  jintArray jprops, jstring jphys) {
+                  jintArray jprops, jstring jphys, jintArray jrels) {
     int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) return -errno;
 
@@ -28,9 +28,16 @@ JNI(uinputCreate)(JNIEnv *env, jclass clazz, jstring jname, jint bus, jint vendo
     for (jsize i = 0; i < np; i++) ioctl(fd, UI_SET_PROPBIT, props[i]);
     (*env)->ReleaseIntArrayElements(env, jprops, props, JNI_ABORT);
 
-    if (ioctl(fd, UI_SET_EVBIT, EV_KEY) < 0 || ioctl(fd, UI_SET_EVBIT, EV_ABS) < 0 ||
-        ioctl(fd, UI_SET_EVBIT, EV_SYN) < 0) {
-        int e = errno; close(fd); return -e;
+    // Only declare the event types actually used, so a mouse is not mistaken for a joystick.
+    if (ioctl(fd, UI_SET_EVBIT, EV_SYN) < 0) { int e = errno; close(fd); return -e; }
+    if ((*env)->GetArrayLength(env, jkeys) > 0) ioctl(fd, UI_SET_EVBIT, EV_KEY);
+    if ((*env)->GetArrayLength(env, jaxes) > 0) ioctl(fd, UI_SET_EVBIT, EV_ABS);
+    jsize nr = (*env)->GetArrayLength(env, jrels);
+    if (nr > 0) {
+        ioctl(fd, UI_SET_EVBIT, EV_REL);
+        jint *rels = (*env)->GetIntArrayElements(env, jrels, NULL);
+        for (jsize i = 0; i < nr; i++) ioctl(fd, UI_SET_RELBIT, rels[i]);
+        (*env)->ReleaseIntArrayElements(env, jrels, rels, JNI_ABORT);
     }
 
     jsize nk = (*env)->GetArrayLength(env, jkeys);

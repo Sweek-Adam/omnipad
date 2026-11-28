@@ -4,7 +4,7 @@ package com.omnipad.shell
 object Native {
     @JvmStatic external fun uinputCreate(
         name: String, bus: Int, vendor: Int, product: Int, version: Int,
-        keys: IntArray, axes: IntArray, props: IntArray, phys: String,
+        keys: IntArray, axes: IntArray, props: IntArray, phys: String, rels: IntArray,
     ): Int
 
     @JvmStatic external fun uinputEmit(fd: Int, events: IntArray): Int
@@ -20,6 +20,7 @@ object Native {
     @JvmStatic external fun closeFd(fd: Int)
 
     const val EV_KEY = 1
+    const val EV_REL = 2
     const val EV_ABS = 3
 
     /** phys string set on our own uinput devices, so the reader never captures them. */

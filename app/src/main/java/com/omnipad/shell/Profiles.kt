@@ -59,6 +59,8 @@ object Codes {
     const val BTN_DPAD_LEFT = 0x222
     const val BTN_DPAD_RIGHT = 0x223
     const val KEY_RECORD = 167
+    const val BTN_TRIGGER_HAPPY1 = 0x2c0
+    const val BTN_TRIGGER_HAPPY2 = 0x2c1
 
     const val ABS_X = 0x00
     const val ABS_Y = 0x01
@@ -71,8 +73,16 @@ object Codes {
 
     const val BUS_USB = 0x03
 
-    // Touchpad
+    // Mouse
     const val BTN_LEFT = 0x110
+    const val BTN_RIGHT = 0x111
+    const val BTN_MIDDLE = 0x112
+    const val REL_X = 0x00
+    const val REL_Y = 0x01
+    const val REL_HWHEEL = 0x06
+    const val REL_WHEEL = 0x08
+
+    // Touchpad
     const val BTN_TOOL_FINGER = 0x145
     const val BTN_TOUCH = 0x14a
     const val BTN_TOOL_DOUBLETAP = 0x14d

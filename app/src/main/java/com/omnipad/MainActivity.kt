@@ -27,6 +27,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -36,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -112,6 +114,12 @@ class MainActivity : ComponentActivity() {
                         initialS1 = prefs.getBoolean("s1", true),
                         initialS2 = prefs.getBoolean("s2", true),
                         initialPads = prefs.getBoolean("pads", false),
+                        initialCursor = prefs.getInt("cursor", 0),
+                        initialSpeed = prefs.getInt("speed", 1500),
+                        initialSens = prefs.getInt("sens", 5),
+                        onSavePointer = { cursor, speed, sens ->
+                            prefs.edit().putInt("cursor", cursor).putInt("speed", speed).putInt("sens", sens).apply()
+                        },
                         onSave = { c ->
                             prefs.edit().putInt("profile", c.profileId).putBoolean("layout", c.nintendoLayout)
                                 .putBoolean("s1", c.switch1).putBoolean("s2", c.switch2)
@@ -152,6 +160,8 @@ class MainActivity : ComponentActivity() {
     private fun Screen(
         initialProfile: Int, initialLayout: Boolean, initialS1: Boolean, initialS2: Boolean,
         initialPads: Boolean,
+        initialCursor: Int, initialSpeed: Int, initialSens: Int,
+        onSavePointer: (Int, Int, Int) -> Unit,
         onSave: (BridgeForegroundService.Config) -> Unit,
     ) {
         var profile by remember { mutableIntStateOf(initialProfile) }
@@ -159,6 +169,13 @@ class MainActivity : ComponentActivity() {
         var s1 by remember { mutableStateOf(initialS1) }
         var s2 by remember { mutableStateOf(initialS2) }
         var pads by remember { mutableStateOf(initialPads) }
+        var cursor by remember { mutableIntStateOf(initialCursor) }
+        var speed by remember { mutableFloatStateOf(initialSpeed.toFloat()) }
+        var sens by remember { mutableFloatStateOf(initialSens.toFloat()) }
+        fun pushPointer() {
+            onSavePointer(cursor, speed.toInt(), sens.toInt())
+            BridgeForegroundService.updatePointer(this@MainActivity, speed.toInt(), sens.toInt())
+        }
         val running by BridgeForegroundService.running.collectAsState()
         val status by BridgeForegroundService.status.collectAsState()
         val state = setup.value ?: SetupState.read(this)
@@ -226,13 +243,6 @@ class MainActivity : ComponentActivity() {
                         else "Disposition par position : le bouton du bas (B) envoie A (Xbox) / Croix (PS5).",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    if (profile == Profile.DUALSENSE) {
-                        Text(
-                            "Pavé tactile : Capture = clic. Maintenir C (Joy-Con 2) ou SR = doigt posé, " +
-                                "déplacé par le stick droit et par le capteur optique des Joy-Con 2 glissées sur une table.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
                 }
             }
 
@@ -261,10 +271,58 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("4. Curseur / souris", style = MaterialTheme.typography.titleMedium)
+                    val modes = listOf("Souris", "Pavé tactile PS5")
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        modes.forEachIndexed { i, label ->
+                            SegmentedButton(
+                                selected = cursor == i,
+                                onClick = { cursor = i; pushPointer() },
+                                shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                                enabled = !running && (i == 0 || profile == Profile.DUALSENSE),
+                            ) { Text(label) }
+                        }
+                    }
+                    Text(
+                        if (cursor == 1 && profile == Profile.DUALSENSE)
+                            "Émule le pavé tactile de la DualSense (pour les jeux qui le lisent). Toucher brièvement = clic."
+                        else "Curseur fluide, fonctionne avec tous les types de manette.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        "Joy-Con : maintenir C ou SL → stick gauche = curseur, stick droit = défilement ; " +
+                            "maintenir SR → l'inverse. Autres manettes : maintenir Select / View.\n" +
+                            "Pendant ce temps : L, R, Capture ou clic de stick = clic gauche ; ZL / ZR = clic droit.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text("Vitesse : ${speed.toInt()} px/s", style = MaterialTheme.typography.bodyMedium)
+                    Slider(
+                        value = speed, onValueChange = { speed = it }, onValueChangeFinished = { pushPointer() },
+                        valueRange = 300f..4000f, steps = 36,
+                    )
+                    Text(
+                        "Sensibilité : ${sens.toInt()} / 10  (bas = précis près du centre, haut = réactif)",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Slider(
+                        value = sens, onValueChange = { sens = it }, onValueChangeFinished = { pushPointer() },
+                        valueRange = 1f..10f, steps = 8,
+                    )
+                    if (running) {
+                        Text("Les réglages s'appliquent en direct.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+
             if (!running) {
                 Button(
                     onClick = {
-                        val c = BridgeForegroundService.Config(profile, layout, s1, s2, pads)
+                        val effectiveCursor = if (profile == Profile.DUALSENSE) cursor else 0
+                        val c = BridgeForegroundService.Config(
+                            profile, layout, s1, s2, pads, effectiveCursor, speed.toInt(), sens.toInt(),
+                        )
                         onSave(c)
                         if (missingPermissions().isEmpty()) {
                             BridgeForegroundService.start(this@MainActivity, c)
