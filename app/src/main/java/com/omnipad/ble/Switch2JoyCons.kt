@@ -29,7 +29,7 @@ import kotlin.math.abs
  * - notify  ab7de9be-…-7fd2 : 63-byte input packets
  * - write   649d4ac9-…-f005 : commands (write without response)
  * - packet: buttons bytes 4..6, left stick bytes 10..12, right stick bytes 13..15 (2 × 12 bit packed),
- *   optical (mouse) sensor counters int16 LE at 0x10 (X) and 0x12 (Y) — used for the touchpad
+ *   optical (mouse) sensor counters int16 LE at 0x10 (X) and 0x12 (Y) - used for the touchpad
  */
 @SuppressLint("MissingPermission")
 class Switch2JoyCons(

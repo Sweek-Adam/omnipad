@@ -194,7 +194,7 @@ class BridgeForegroundService : Service() {
         _status.value = buildString {
             append(shell.trimEnd())
             if (ble != null) append("\n").append(ble)
-            if (appLog.isNotEmpty()) append("\n—\n").append(appLog.joinToString("\n"))
+            if (appLog.isNotEmpty()) append("\n-\n").append(appLog.joinToString("\n"))
         }
     }
 

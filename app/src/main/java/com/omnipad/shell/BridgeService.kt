@@ -90,7 +90,7 @@ class BridgeService : IBridge.Stub() {
             }
         }
         synchronized(logLines) {
-            if (logLines.isNotEmpty()) sb.append("—\n").append(logLines.joinToString("\n"))
+            if (logLines.isNotEmpty()) sb.append("-\n").append(logLines.joinToString("\n"))
         }
         return sb.toString()
     }

@@ -354,7 +354,7 @@ class MainActivity : ComponentActivity() {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     when {
-                        running -> "● Actif — manette ${listOf("Xbox", "PS5", "Switch Pro")[profile]} · " +
+                        running -> "● Actif - manette ${listOf("Xbox", "PS5", "Switch Pro")[profile]} · " +
                             if (profile == Profile.DUALSENSE && cursor == 1) "pavé tactile" else "souris"
                         shizuku != 2 -> "Shizuku doit être prêt avant de démarrer"
                         !(s1 || s2 || pads) -> "Choisissez au moins une manette source"
