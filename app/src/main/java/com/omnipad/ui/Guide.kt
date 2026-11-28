@@ -207,24 +207,20 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
                 "elles seront ré-exposées sous le type choisi.\n" +
                 "5. Touchez « Démarrer », puis lancez votre jeu. La notification OmniPad permet d'arrêter.",
         )
-        Section(
-            "Souris et pavé tactile",
-            "Le curseur se pilote au stick, comme une souris. Réglez vitesse et sensibilité dans la carte " +
-                "« Curseur / souris » (modifiables pendant le jeu).\n" +
-                "Joy-Con :\n" +
-                "• Maintenir C (Joy-Con 2 droite) ou SL → stick gauche = curseur, stick droit = défilement.\n" +
-                "• Maintenir SR → stick droit = curseur, stick gauche = défilement.\n" +
-                "• Les Joy-Con 2 glissées à plat sur une table déplacent aussi le curseur (capteur optique).\n" +
-                "Manettes Xbox, PS, Stadia… :\n" +
-                "• Maintenir Select / View → stick gauche = curseur, stick droit = défilement.\n" +
-                "• Un appui bref sur Select seul est toujours envoyé au jeu.\n" +
-                "• Stadia : maintenir Assistant fonctionne comme C.\n" +
-                "Clics (pendant que le modificateur est maintenu) :\n" +
-                "• L, R, Capture / Partager ou clic d'un stick = clic gauche ; ZL / ZR = clic droit.\n" +
-                "Mode « Pavé tactile PS5 » : le curseur pilote le pavé tactile émulé de la DualSense ; " +
-                "un appui bref sur le modificateur sans bouger = un tap (clic). Sous Android, cliquer à gauche " +
-                "ou à droite du pavé donne le même clic gauche.",
-        )
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Souris et pavé tactile", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Le curseur se pilote au stick, comme une souris. Réglez vitesse et sensibilité dans la " +
+                        "carte « Curseur / souris » (modifiables pendant le jeu). Mode « Pavé tactile PS5 » : " +
+                        "le curseur pilote le pavé tactile émulé de la DualSense ; un appui bref sur le " +
+                        "modificateur sans bouger = un tap (clic). Sous Android, cliquer à gauche ou à droite " +
+                        "du pavé donne le même clic gauche.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                PointerHelp()
+            }
+        }
         Section(
             "En cas de problème",
             "• « Shizuku n'est pas démarré » : refaites l'étape 6.\n" +

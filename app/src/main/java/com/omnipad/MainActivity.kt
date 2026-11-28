@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
 import com.omnipad.shell.Profile
 import com.omnipad.ui.GuideScreen
+import com.omnipad.ui.PointerHelp
 import com.omnipad.ui.SHIZUKU_PACKAGE
 import com.omnipad.ui.SetupState
 import kotlinx.coroutines.delay
@@ -291,12 +292,7 @@ class MainActivity : ComponentActivity() {
                         else "Curseur fluide, fonctionne avec tous les types de manette.",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    Text(
-                        "Joy-Con : maintenir C ou SL → stick gauche = curseur, stick droit = défilement ; " +
-                            "maintenir SR → l'inverse. Autres manettes : maintenir Select / View.\n" +
-                            "Pendant ce temps : L, R, Capture ou clic de stick = clic gauche ; ZL / ZR = clic droit.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    PointerHelp()
                     Text("Vitesse : ${speed.toInt()} px/s", style = MaterialTheme.typography.bodyMedium)
                     Slider(
                         value = speed, onValueChange = { speed = it }, onValueChangeFinished = { pushPointer() },
