@@ -44,12 +44,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
 import com.omnipad.shell.Profile
+import com.omnipad.ui.CollapsibleCard
+import com.omnipad.ui.FamilyColors
 import com.omnipad.ui.GuideScreen
+import com.omnipad.ui.TintedBlock
+import com.omnipad.ui.UiPrefs
 import com.omnipad.ui.PointerHelp
 import com.omnipad.ui.SHIZUKU_PACKAGE
 import com.omnipad.ui.SetupState
@@ -91,6 +96,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        UiPrefs.init(this)
         Shizuku.addRequestPermissionResultListener(shizukuListener)
         Shizuku.addBinderReceivedListenerSticky(binderListener)
         Shizuku.addBinderDeadListener(binderDeadListener)
@@ -202,54 +208,64 @@ class MainActivity : ComponentActivity() {
                 style = MaterialTheme.typography.bodyMedium,
             )
 
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("1. Shizuku", style = MaterialTheme.typography.titleMedium)
-                    when (shizuku) {
-                        0 -> {
-                            Text(
-                                if (state.shizukuInstalled) "Shizuku est installé mais pas démarré."
-                                else "Shizuku n'est pas installé.",
-                            )
-                            Button(onClick = { showGuide.value = true }) { Text("Installer et activer Shizuku (pas à pas)") }
-                            if (state.shizukuInstalled) {
-                                OutlinedButton(onClick = {
-                                    packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let { startActivity(it) }
-                                }) { Text("Ouvrir Shizuku") }
-                            }
+            CollapsibleCard(
+                "card_shizuku", "1. Shizuku",
+                summary = if (shizuku == 2) "✓ prêt" else "à configurer",
+            ) {
+                when (shizuku) {
+                    0 -> {
+                        Text(
+                            if (state.shizukuInstalled) "Shizuku est installé mais pas démarré."
+                            else "Shizuku n'est pas installé.",
+                        )
+                        Button(onClick = { showGuide.value = true }) { Text("Installer et activer Shizuku (pas à pas)") }
+                        if (state.shizukuInstalled) {
+                            OutlinedButton(onClick = {
+                                packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let { startActivity(it) }
+                            }) { Text("Ouvrir Shizuku") }
                         }
-                        1 -> Button(onClick = { Shizuku.requestPermission(1) }) { Text("Autoriser l'accès Shizuku") }
-                        else -> Text("✓ Shizuku prêt")
                     }
+                    1 -> Button(onClick = { Shizuku.requestPermission(1) }) { Text("Autoriser l'accès Shizuku") }
+                    else -> Text("✓ Shizuku prêt")
                 }
             }
 
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("2. Type de manette émulée", style = MaterialTheme.typography.titleMedium)
-                    val labels = listOf("Xbox", "PS5", "Switch Pro")
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        labels.forEachIndexed { i, label ->
-                            SegmentedButton(
-                                selected = profile == i,
-                                onClick = { profile = i },
-                                shape = SegmentedButtonDefaults.itemShape(i, labels.size),
-                                enabled = !running,
-                            ) { Text(label) }
-                        }
+            val profileLabels = listOf("Xbox", "PS5", "Switch Pro")
+            val profileColors = listOf(FamilyColors.Xbox, FamilyColors.PlayStation, FamilyColors.JoyCon)
+            CollapsibleCard("card_profile", "2. Type de manette émulée", summary = profileLabels[profile]) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    profileLabels.forEachIndexed { i, label ->
+                        val c = profileColors[i]
+                        SegmentedButton(
+                            selected = profile == i,
+                            onClick = { profile = i },
+                            shape = SegmentedButtonDefaults.itemShape(i, profileLabels.size),
+                            enabled = !running,
+                            colors = SegmentedButtonDefaults.colors(
+                                activeContainerColor = c,
+                                activeContentColor = Color.White,
+                                inactiveContainerColor = c.copy(alpha = 0.15f),
+                                inactiveContentColor = MaterialTheme.colorScheme.onSurface,
+                                disabledActiveContainerColor = c.copy(alpha = 0.6f),
+                                disabledActiveContentColor = Color.White,
+                                disabledInactiveContainerColor = c.copy(alpha = 0.08f),
+                            ),
+                        ) { Text(label) }
                     }
-                    ToggleRow("Boutons selon l'étiquette Nintendo (A = A)", layout, !running) { layout = it }
-                    Text(
-                        if (layout) "Le bouton A de la Joy-Con envoie A (Xbox) / Croix (PS5)."
-                        else "Disposition par position : le bouton du bas (B) envoie A (Xbox) / Croix (PS5).",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
                 }
+                ToggleRow("Boutons selon l'étiquette Nintendo (A = A)", layout, !running) { layout = it }
+                Text(
+                    if (layout) "Le bouton A de la Joy-Con envoie A (Xbox) / Croix (PS5)."
+                    else "Disposition par position : le bouton du bas (B) envoie A (Xbox) / Croix (PS5).",
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
 
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("3. Manettes sources", style = MaterialTheme.typography.titleMedium)
+            val sourceSummary = listOfNotNull(
+                "Joy-Con 1".takeIf { s1 }, "Joy-Con 2".takeIf { s2 }, "Xbox / PS / autres".takeIf { pads },
+            ).joinToString(" · ").ifEmpty { "aucune" }
+            CollapsibleCard("card_sources", "3. Manettes sources", summary = sourceSummary) {
+                TintedBlock(color = FamilyColors.JoyCon) {
                     ToggleRow("Joy-Con Switch 1", s1, !running) { s1 = it }
                     Text(
                         "Appairez-les d'abord dans Paramètres › Bluetooth (bouton SYNC sur la tranche).",
@@ -258,12 +274,16 @@ class MainActivity : ComponentActivity() {
                     OutlinedButton(onClick = { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }) {
                         Text("Ouvrir les réglages Bluetooth")
                     }
+                }
+                TintedBlock(color = FamilyColors.JoyCon) {
                     ToggleRow("Joy-Con Switch 2", s2, !running) { s2 = it }
                     Text(
                         "Pas d'appairage système : après « Démarrer », maintenez le bouton SYNC de chaque Joy-Con 2.",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    ToggleRow("Manettes Xbox / PS / autres", pads, !running) { pads = it }
+                }
+                TintedBlock(brush = FamilyColors.gamepadsBrush) {
+                    ToggleRow("Manettes Xbox / PS / Stadia / autres", pads, !running) { pads = it }
                     Text(
                         "Une vraie manette appairée en Bluetooth ou USB est masquée et ré-exposée " +
                             "sous le type choisi ci-dessus (ex. Xbox → PS5).",
@@ -272,44 +292,45 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("4. Curseur / souris", style = MaterialTheme.typography.titleMedium)
-                    val modes = listOf("Souris", "Pavé tactile PS5")
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        modes.forEachIndexed { i, label ->
-                            SegmentedButton(
-                                selected = cursor == i,
-                                onClick = { cursor = i; pushPointer() },
-                                shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                                enabled = !running && (i == 0 || profile == Profile.DUALSENSE),
-                            ) { Text(label) }
-                        }
-                    }
-                    Text(
-                        if (cursor == 1 && profile == Profile.DUALSENSE)
-                            "Émule le pavé tactile de la DualSense (pour les jeux qui le lisent). Toucher brièvement = clic."
-                        else "Curseur fluide, fonctionne avec tous les types de manette.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    PointerHelp()
-                    Text("Vitesse : ${speed.toInt()} px/s", style = MaterialTheme.typography.bodyMedium)
-                    Slider(
-                        value = speed, onValueChange = { speed = it }, onValueChangeFinished = { pushPointer() },
-                        valueRange = 300f..4000f, steps = 36,
-                    )
-                    Text(
-                        "Sensibilité : ${sens.toInt()} / 10  (bas = précis près du centre, haut = réactif)",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Slider(
-                        value = sens, onValueChange = { sens = it }, onValueChangeFinished = { pushPointer() },
-                        valueRange = 1f..10f, steps = 8,
-                    )
-                    if (running) {
-                        Text("Les réglages s'appliquent en direct.", style = MaterialTheme.typography.bodySmall)
+            val cursorLabels = listOf("Souris", "Pavé tactile PS5")
+            CollapsibleCard(
+                "card_cursor", "4. Curseur / souris",
+                summary = "${cursorLabels[if (profile == Profile.DUALSENSE) cursor else 0]} · ${speed.toInt()} px/s · sensibilité ${sens.toInt()}/10",
+            ) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    cursorLabels.forEachIndexed { i, label ->
+                        SegmentedButton(
+                            selected = cursor == i,
+                            onClick = { cursor = i; pushPointer() },
+                            shape = SegmentedButtonDefaults.itemShape(i, cursorLabels.size),
+                            enabled = !running && (i == 0 || profile == Profile.DUALSENSE),
+                        ) { Text(label) }
                     }
                 }
+                Text(
+                    if (cursor == 1 && profile == Profile.DUALSENSE)
+                        "Émule le pavé tactile de la DualSense (pour les jeux qui le lisent). Toucher brièvement = clic."
+                    else "Curseur fluide, fonctionne avec tous les types de manette.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text("Vitesse : ${speed.toInt()} px/s", style = MaterialTheme.typography.bodyMedium)
+                Slider(
+                    value = speed, onValueChange = { speed = it }, onValueChangeFinished = { pushPointer() },
+                    valueRange = 300f..4000f, steps = 36,
+                )
+                Text(
+                    "Sensibilité : ${sens.toInt()} / 10  (bas = précis près du centre, haut = réactif)",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Slider(
+                    value = sens, onValueChange = { sens = it }, onValueChangeFinished = { pushPointer() },
+                    valueRange = 1f..10f, steps = 8,
+                )
+                if (running) {
+                    Text("Les réglages s'appliquent en direct.", style = MaterialTheme.typography.bodySmall)
+                }
+                Text("Commandes par manette (touchez un nom pour l'ouvrir) :", style = MaterialTheme.typography.bodyMedium)
+                PointerHelp()
             }
 
             if (!running) {

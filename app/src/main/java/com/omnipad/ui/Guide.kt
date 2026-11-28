@@ -83,7 +83,7 @@ data class SetupState(
 private class Step(
     val title: String,
     val done: Boolean,
-    val body: String,
+    val instructions: List<String>,
     val actions: List<Pair<String, () -> Unit>>,
 )
 
@@ -114,63 +114,69 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
         Step(
             "Installer Shizuku",
             state.shizukuInstalled,
-            "Shizuku est une application gratuite qui donne à OmniPad les droits nécessaires pour créer " +
-                "une manette virtuelle, sans rooter le téléphone. Installez-la depuis le Play Store " +
-                "(ou depuis GitHub si le Play Store n'est pas disponible).",
             listOf(
-                "Play Store" to {
-                    open(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$SHIZUKU_PACKAGE")))
-                },
-                "GitHub" to {
-                    open(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/RikkaApps/Shizuku/releases")))
-                },
+                "Shizuku est une application gratuite qui donne à OmniPad les droits nécessaires, sans rooter le téléphone.",
+                "Installez-la depuis le Play Store (ou GitHub si le Play Store n'est pas disponible).",
+            ),
+            listOf(
+                "Play Store" to { open(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$SHIZUKU_PACKAGE"))) },
+                "GitHub" to { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/RikkaApps/Shizuku/releases"))) },
             ),
         ),
         Step(
             "Activer les options de développement",
             state.developerOptions,
-            "Ouvrez Paramètres › À propos du téléphone › Informations sur le logiciel, puis touchez " +
-                "7 fois « Numéro de version » jusqu'au message « Mode développeur activé » " +
-                "(votre code de déverrouillage peut être demandé).",
+            listOf(
+                "Ouvrez « À propos du téléphone » avec le bouton ci-dessous.",
+                "Touchez « Informations sur le logiciel ».",
+                "Touchez 7 fois « Numéro de version » jusqu'au message « Mode développeur activé ».",
+            ),
             listOf("Ouvrir « À propos du téléphone »" to { open(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }),
         ),
         Step(
             "Se connecter à un réseau Wi-Fi",
             state.wifi,
-            "Le débogage sans fil ne fonctionne qu'en Wi-Fi. Aucun ordinateur n'est nécessaire : " +
-                "n'importe quel réseau Wi-Fi convient (box, partage de connexion d'un autre téléphone…).",
+            listOf(
+                "Le débogage sans fil ne fonctionne qu'en Wi-Fi.",
+                "Aucun ordinateur n'est nécessaire : n'importe quel réseau convient (box, partage de connexion…).",
+            ),
             listOf("Ouvrir le Wi-Fi" to { open(Intent(Settings.Panel.ACTION_WIFI)) }),
         ),
         Step(
             "Activer le débogage sans fil",
             state.wirelessDebugging ?: state.shizukuRunning,
-            "Paramètres › Options de développement › Débogage sans fil : activez l'interrupteur, " +
-                "puis confirmez « Autoriser » pour ce réseau Wi-Fi.",
+            listOf(
+                "Ouvrez « Débogage sans fil » avec le bouton ci-dessous.",
+                "Activez l'interrupteur.",
+                "Confirmez « Autoriser » pour ce réseau Wi-Fi.",
+            ),
             listOf("Ouvrir « Débogage sans fil »" to wirelessDebugging),
         ),
         Step(
             "Appairer Shizuku (une seule fois)",
             state.shizukuRunning,
-            "1. Ouvrez Shizuku et touchez « Appairage » dans la carte « Démarrer via le débogage sans fil ». " +
-                "Shizuku affiche une notification.\n" +
-                "2. Revenez dans Options de développement › Débogage sans fil et touchez " +
-                "« Associer l'appareil avec un code d'association ». Un code à 6 chiffres s'affiche.\n" +
-                "3. Sans fermer cet écran, déroulez les notifications et saisissez le code dans celle de " +
-                "Shizuku (bouton « Saisir le code d'appairage »).\n" +
+            listOf(
+                "Ouvrez Shizuku et touchez « Appairage » dans la carte « Démarrer via le débogage sans fil ».",
+                "Revenez dans « Débogage sans fil » et touchez « Associer l'appareil avec un code d'association ».",
+                "Un code à 6 chiffres s'affiche : sans fermer cet écran, déroulez les notifications.",
+                "Saisissez le code dans la notification de Shizuku.",
                 "Astuce : l'écran partagé (Shizuku + Paramètres) facilite cette étape.",
+            ),
             listOf("Ouvrir Shizuku" to { openShizuku() }, "Ouvrir « Débogage sans fil »" to wirelessDebugging),
         ),
         Step(
             "Démarrer Shizuku",
             state.shizukuRunning,
-            "Dans Shizuku, touchez « Démarrer » dans la carte « Démarrer via le débogage sans fil ». " +
-                "Après quelques secondes, Shizuku affiche « Shizuku est en cours d'exécution ».",
+            listOf(
+                "Dans Shizuku, touchez « Démarrer » (carte « Démarrer via le débogage sans fil »).",
+                "Après quelques secondes : « Shizuku est en cours d'exécution ».",
+            ),
             listOf("Ouvrir Shizuku" to { openShizuku() }),
         ),
         Step(
             "Autoriser OmniPad",
             state.permission,
-            "Touchez le bouton ci-dessous puis « Toujours autoriser » dans la fenêtre de Shizuku.",
+            listOf("Touchez le bouton ci-dessous, puis « Toujours autoriser »."),
             listOf("Autoriser OmniPad" to { if (state.shizukuRunning) Shizuku.requestPermission(1) }),
         ),
     )
@@ -178,103 +184,136 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         TextButton(onClick = onBack) { Text("‹ Retour") }
         Text("Manuel d'utilisation", style = MaterialTheme.typography.headlineMedium)
-
-        Text("Installer et activer Shizuku", style = MaterialTheme.typography.titleLarge)
         Text(
-            if (current >= steps.size) "✓ Tout est prêt, vous pouvez revenir à l'écran principal."
-            else "Étape ${current + 1} sur ${steps.size}. Les étapes se cochent automatiquement.",
+            "Touchez un titre pour ouvrir ou fermer une section.",
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        steps.forEachIndexed { i, step -> StepCard(i + 1, step, expandedByDefault = i == current) }
 
-        Section(
-            "Après chaque redémarrage du téléphone",
-            "Shizuku s'arrête quand le téléphone redémarre (sauf si le téléphone est rooté). " +
-                "L'appairage est conservé : il suffit de refaire les étapes 3, 4 et 6 " +
-                "(Wi-Fi, débogage sans fil, « Démarrer » dans Shizuku).",
-        )
-        Section(
-            "Utiliser OmniPad",
-            "1. Choisissez le type de manette émulée : Xbox, PS5 ou Switch Pro.\n" +
-                "2. Joy-Con Switch 1 : appairez-les dans Paramètres › Bluetooth (bouton SYNC sur la tranche).\n" +
-                "3. Joy-Con Switch 2 : rien à appairer ; après « Démarrer », maintenez le bouton SYNC " +
-                "de chaque Joy-Con jusqu'à ce que le voyant s'allume. À refaire à chaque connexion.\n" +
-                "4. Manettes Xbox / PS : appairez-les normalement, activez « Manettes Xbox / PS / autres », " +
-                "elles seront ré-exposées sous le type choisi.\n" +
-                "5. Touchez « Démarrer », puis lancez votre jeu. La notification OmniPad permet d'arrêter.",
-        )
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Souris et pavé tactile", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Le curseur se pilote au stick, comme une souris. Réglez vitesse et sensibilité dans la " +
-                        "carte « Curseur / souris » (modifiables pendant le jeu). Mode « Pavé tactile PS5 » : " +
-                        "le curseur pilote le pavé tactile émulé de la DualSense ; un appui bref sur le " +
-                        "modificateur sans bouger = un tap (clic). Sous Android, cliquer à gauche ou à droite " +
-                        "du pavé donne le même clic gauche.",
-                    style = MaterialTheme.typography.bodyMedium,
+        CollapsibleCard(
+            "guide_shizuku", "Installer et activer Shizuku",
+            summary = if (current >= steps.size) "✓ terminé" else "étape ${current + 1} sur ${steps.size}",
+        ) {
+            Text(
+                if (current >= steps.size) "✓ Tout est prêt, vous pouvez revenir à l'écran principal."
+                else "Étape ${current + 1} sur ${steps.size}. Les étapes se cochent toutes seules.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            steps.forEachIndexed { i, step -> StepCard(i + 1, step, isCurrent = i == current) }
+        }
+
+        CollapsibleCard("guide_reboot", "Après un redémarrage du téléphone", defaultExpanded = false) {
+            BulletList(
+                listOf(
+                    "Shizuku s'arrête à chaque redémarrage (sauf téléphone rooté).",
+                    "L'appairage est conservé : pas besoin de le refaire.",
+                    "Il suffit de : Wi-Fi activé → débogage sans fil activé → « Démarrer » dans Shizuku.",
+                ),
+            )
+        }
+
+        CollapsibleCard("guide_use", "Utiliser OmniPad", defaultExpanded = false) {
+            BulletList(
+                listOf(
+                    "Choisissez le type de manette émulée : Xbox, PS5 ou Switch Pro.",
+                    "Choisissez vos manettes sources (voir ci-dessous).",
+                    "Touchez « Démarrer », puis lancez votre jeu.",
+                    "La notification OmniPad permet d'arrêter à tout moment.",
+                ),
+                numbered = true,
+            )
+            TintedBlock(color = FamilyColors.JoyCon) {
+                Text("Joy-Con Switch 1", style = MaterialTheme.typography.titleSmall)
+                BulletList(listOf("Appairez-les dans Paramètres › Bluetooth (bouton SYNC sur la tranche)."))
+            }
+            TintedBlock(color = FamilyColors.JoyCon) {
+                Text("Joy-Con Switch 2", style = MaterialTheme.typography.titleSmall)
+                BulletList(
+                    listOf(
+                        "Rien à appairer dans les réglages.",
+                        "Après « Démarrer », maintenez SYNC jusqu'à ce que le voyant s'allume.",
+                        "À refaire à chaque connexion.",
+                    ),
                 )
-                PointerHelp()
+            }
+            TintedBlock(brush = FamilyColors.gamepadsBrush) {
+                Text("Manettes Xbox / PS / Stadia / autres", style = MaterialTheme.typography.titleSmall)
+                BulletList(
+                    listOf(
+                        "Appairez-les normalement (Bluetooth ou USB).",
+                        "Activez « Manettes Xbox / PS / Stadia / autres ».",
+                        "Elles sont ré-exposées sous le type choisi (ex. Xbox → PS5).",
+                    ),
+                )
             }
         }
-        Section(
-            "En cas de problème",
-            "• « Shizuku n'est pas démarré » : refaites l'étape 6.\n" +
-                "• Une Joy-Con 2 ne se connecte pas : maintenez SYNC plus longtemps, rapprochez-la du téléphone.\n" +
-                "• Le jeu voit deux manettes : arrêtez puis redémarrez OmniPad.\n" +
-                "• Le bouton A agit comme B : activez « Boutons selon l'étiquette Nintendo ».",
-        )
+
+        CollapsibleCard("guide_pointer", "Souris et pavé tactile", defaultExpanded = false) {
+            BulletList(
+                listOf(
+                    "Le curseur se pilote au stick, comme une souris.",
+                    "Vitesse et sensibilité se règlent dans « Curseur / souris », même pendant le jeu.",
+                    "Mode « Pavé tactile PS5 » : pilote le pavé tactile émulé ; un appui bref sur le modificateur = un tap (clic).",
+                    "Sous Android, cliquer à gauche ou à droite du pavé donne le même clic gauche.",
+                ),
+            )
+            Text("Commandes par manette (touchez un nom) :", style = MaterialTheme.typography.bodyMedium)
+            PointerHelp()
+        }
+
+        CollapsibleCard("guide_trouble", "En cas de problème", defaultExpanded = false) {
+            BulletList(
+                listOf(
+                    "« Shizuku n'est pas démarré » : refaites l'étape « Démarrer Shizuku ».",
+                    "Une Joy-Con 2 ne se connecte pas : maintenez SYNC plus longtemps, rapprochez-la du téléphone.",
+                    "Le jeu voit deux manettes : arrêtez puis redémarrez OmniPad.",
+                    "Le bouton A agit comme B : activez « Boutons selon l'étiquette Nintendo ».",
+                ),
+            )
+        }
         Spacer(Modifier.height(24.dp))
     }
 }
 
 @Composable
-private fun StepCard(number: Int, step: Step, expandedByDefault: Boolean) {
-    var expanded by remember(expandedByDefault) { mutableStateOf(expandedByDefault) }
-    val colors = if (expandedByDefault) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-    else CardDefaults.cardColors()
-    Card(Modifier.fillMaxWidth().clickable { expanded = !expanded }, colors = colors) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun StepCard(number: Int, step: Step, isCurrent: Boolean) {
+    val expanded = rememberExpanded("step_$number", default = false)
+    val open = isCurrent || expanded.value
+    val colors = if (isCurrent) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    Card(Modifier.fillMaxWidth().clickable { expanded.value = !expanded.value }, colors = colors) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(28.dp).clip(CircleShape).background(
-                        if (step.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    Modifier.size(30.dp).clip(CircleShape).background(
+                        if (step.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                     ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         if (step.done) "✓" else "$number",
-                        color = if (step.done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (step.done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
                     )
                 }
                 Text(
                     step.title,
-                    Modifier.padding(start = 12.dp),
+                    Modifier.padding(start = 12.dp).weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                 )
+                if (!isCurrent) Text(if (open) "▾" else "▸", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (expanded) {
-                Text(step.body, style = MaterialTheme.typography.bodyMedium)
+            if (open) {
+                BulletList(step.instructions, numbered = step.instructions.size > 1)
                 step.actions.forEachIndexed { i, (label, action) ->
-                    if (i == 0) Button(onClick = action) { Text(label) }
-                    else OutlinedButton(onClick = action) { Text(label) }
+                    if (i == 0) Button(onClick = action, modifier = Modifier.fillMaxWidth()) { Text(label) }
+                    else OutlinedButton(onClick = action, modifier = Modifier.fillMaxWidth()) { Text(label) }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun Section(title: String, body: String) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(body, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
