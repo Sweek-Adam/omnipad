@@ -30,7 +30,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import rikka.shizuku.Shizuku
 
 const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
@@ -182,11 +184,25 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
     )
     val current = steps.indexOfFirst { !it.done }.let { if (it < 0) steps.size else it }
 
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+    // Top bar, always visible: back button + title.
+    Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 6.dp) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            FilledTonalButton(onClick = onBack) {
+                Text("←", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("  Retour", style = MaterialTheme.typography.titleSmall)
+            }
+            Text(
+                "Manuel",
+                Modifier.padding(start = 16.dp),
+                style = MaterialTheme.typography.titleLarge,
+            )
+        }
+    }
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        TextButton(onClick = onBack) { Text("‹ Retour") }
         Text("Manuel d'utilisation", style = MaterialTheme.typography.headlineMedium)
         Text(
             "Touchez un titre pour ouvrir ou fermer une section.",
@@ -276,6 +292,7 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
             )
         }
         Spacer(Modifier.height(24.dp))
+    }
     }
 }
 

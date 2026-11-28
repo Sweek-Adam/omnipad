@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -194,8 +196,9 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(Unit) { while (true) { refreshShizuku(); delay(2000) } }
 
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(
-            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -333,31 +336,6 @@ class MainActivity : ComponentActivity() {
                 PointerHelp()
             }
 
-            if (!running) {
-                Button(
-                    onClick = {
-                        val effectiveCursor = if (profile == Profile.DUALSENSE) cursor else 0
-                        val c = BridgeForegroundService.Config(
-                            profile, layout, s1, s2, pads, effectiveCursor, speed.toInt(), sens.toInt(),
-                        )
-                        onSave(c)
-                        if (missingPermissions().isEmpty()) {
-                            BridgeForegroundService.start(this@MainActivity, c)
-                        } else {
-                            pendingStart = c
-                            requestRuntimePermissions()
-                        }
-                    },
-                    enabled = shizuku == 2 && (s1 || s2 || pads),
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Démarrer") }
-            } else {
-                OutlinedButton(
-                    onClick = { BridgeForegroundService.stop(this@MainActivity) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Arrêter") }
-            }
-
             if (status.isNotBlank()) {
                 Card(Modifier.fillMaxWidth()) {
                     Text(
@@ -369,6 +347,51 @@ class MainActivity : ComponentActivity() {
                 }
             }
             Spacer(Modifier.padding(8.dp))
+        }
+
+        // Start / Stop bar, always visible at the bottom of the screen.
+        Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 8.dp) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    when {
+                        running -> "● Actif — manette ${listOf("Xbox", "PS5", "Switch Pro")[profile]}"
+                        shizuku != 2 -> "Shizuku doit être prêt avant de démarrer"
+                        !(s1 || s2 || pads) -> "Choisissez au moins une manette source"
+                        else -> "Prêt à démarrer"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (running) FamilyColors.Xbox else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (!running) {
+                    Button(
+                        onClick = {
+                            val effectiveCursor = if (profile == Profile.DUALSENSE) cursor else 0
+                            val c = BridgeForegroundService.Config(
+                                profile, layout, s1, s2, pads, effectiveCursor, speed.toInt(), sens.toInt(),
+                            )
+                            onSave(c)
+                            if (missingPermissions().isEmpty()) {
+                                BridgeForegroundService.start(this@MainActivity, c)
+                            } else {
+                                pendingStart = c
+                                requestRuntimePermissions()
+                            }
+                        },
+                        enabled = shizuku == 2 && (s1 || s2 || pads),
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                    ) { Text("Démarrer", style = MaterialTheme.typography.titleMedium) }
+                } else {
+                    Button(
+                        onClick = { BridgeForegroundService.stop(this@MainActivity) },
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                    ) { Text("Arrêter", style = MaterialTheme.typography.titleMedium) }
+                }
+            }
+        }
         }
     }
 
