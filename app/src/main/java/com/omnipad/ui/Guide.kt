@@ -291,6 +291,13 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
                 ),
             )
         }
+        Text(
+            "OmniPad v${com.omnipad.BuildConfig.VERSION_NAME} - développée par Adam SOUIKI",
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
         Spacer(Modifier.height(24.dp))
     }
     }

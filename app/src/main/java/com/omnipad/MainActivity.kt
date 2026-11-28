@@ -210,6 +210,11 @@ class MainActivity : ComponentActivity() {
                     "une manette Xbox, PS5 ou Switch Pro.",
                 style = MaterialTheme.typography.bodyMedium,
             )
+            Text(
+                "Développée par Adam SOUIKI · v${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             CollapsibleCard(
                 "card_shizuku", "1. Shizuku",

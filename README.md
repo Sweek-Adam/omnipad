@@ -1,5 +1,7 @@
 # OmniPad (Android)
 
+Développée par **Adam SOUIKI**.
+
 Une manette pour tous vos jeux. OmniPad prend vos manettes et les expose à Android et aux jeux comme
 **une seule manette virtuelle** de type **Xbox**, **PS5 (DualSense)** ou **Switch Pro** :
 
