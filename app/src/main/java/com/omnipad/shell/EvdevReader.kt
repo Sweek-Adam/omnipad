@@ -1,0 +1,236 @@
+package com.omnipad.shell
+
+import java.io.File
+
+/**
+ * Reads controllers that Android already knows from /dev/input, grabs them (EVIOCGRAB) so games
+ * only see the virtual pad, and feeds their state into the [VirtualPad]:
+ * - Switch 1 Joy-Cons (paired in Bluetooth settings, kernel hid-nintendo driver), each one a half;
+ * - optionally any other gamepad (Xbox, DualSense, DualShock 4, …), decoded through its Android .kl.
+ */
+class EvdevReader(
+    private val pad: VirtualPad,
+    private val readJoyCons: Boolean,
+    private val readGamepads: Boolean,
+    private val log: (String) -> Unit,
+) {
+    private enum class Kind { JOYCON_LEFT, JOYCON_RIGHT, GAMEPAD }
+
+    private class AxisRange(val min: Int, val max: Int)
+
+    private class Dev(val path: String, val fd: Int, val kind: Kind, val name: String, val layout: KeyLayout?) {
+        var buttons = 0
+        var lx = 0; var ly = 0; var rx = 0; var ry = 0
+        var lt = -1; var rt = -1
+        val ranges = HashMap<Int, AxisRange>()
+        val key get() = when (kind) {
+            Kind.JOYCON_LEFT -> "L:jc1:$path"
+            Kind.JOYCON_RIGHT -> "R:jc1:$path"
+            Kind.GAMEPAD -> "F:pad:$path"
+        }
+    }
+
+    @Volatile private var running = false
+    private var thread: Thread? = null
+    private val devices = ArrayList<Dev>()
+    private val rejected = HashSet<String>()
+
+    fun start() {
+        running = true
+        thread = Thread({ loop() }, "evdev-reader").apply { isDaemon = true; start() }
+    }
+
+    fun stop() {
+        running = false
+        thread?.join(1500)
+        thread = null
+        synchronized(devices) {
+            devices.forEach { release(it) }
+            devices.clear()
+        }
+        rejected.clear()
+    }
+
+    fun describe(): List<String> = synchronized(devices) {
+        devices.map {
+            when (it.kind) {
+                Kind.JOYCON_LEFT -> "Switch 1 gauche : ${it.name}"
+                Kind.JOYCON_RIGHT -> "Switch 1 droite : ${it.name}"
+                Kind.GAMEPAD -> "Manette : ${it.name} (${it.layout?.file?.substringAfterLast('/')})"
+            }
+        }
+    }
+
+    private fun loop() {
+        val out = IntArray(4 * 256)
+        var lastScan = 0L
+        while (running) {
+            val now = System.currentTimeMillis()
+            if (now - lastScan > 1500) { scan(); lastScan = now }
+
+            val snapshot = synchronized(devices) { devices.toList() }
+            val fds = IntArray(snapshot.size) { snapshot[it].fd }
+            val n = Native.evdevPoll(fds, 100, out)
+            val dirty = HashSet<Dev>()
+            val gone = HashSet<Dev>()
+            for (i in 0 until n) {
+                val dev = snapshot.getOrNull(out[i * 4]) ?: continue
+                val type = out[i * 4 + 1]
+                val code = out[i * 4 + 2]
+                val value = out[i * 4 + 3]
+                when (type) {
+                    -1 -> gone += dev
+                    0 -> dirty += dev // EV_SYN
+                    Native.EV_KEY -> handleKey(dev, code, value)
+                    Native.EV_ABS -> handleAbs(dev, code, value)
+                }
+            }
+            for (d in dirty) if (d !in gone) {
+                pad.update(d.key, PadInput(true, d.buttons, d.lx, d.ly, d.rx, d.ry, d.lt, d.rt))
+            }
+            for (d in gone) {
+                log("Déconnectée : ${d.name}")
+                synchronized(devices) { devices.remove(d) }
+                release(d)
+            }
+        }
+    }
+
+    private fun setBit(d: Dev, bit: Int, pressed: Boolean) {
+        d.buttons = if (pressed) d.buttons or bit else d.buttons and bit.inv()
+    }
+
+    private fun handleKey(d: Dev, code: Int, value: Int) {
+        val bit = when (d.kind) {
+            // hid-nintendo: left_joycon_button_mappings / left_joycon_s_button_mappings
+            Kind.JOYCON_LEFT -> when (code) {
+                Codes.BTN_TL -> Btn.L
+                Codes.BTN_TL2 -> Btn.ZL
+                Codes.BTN_SELECT -> Btn.MINUS
+                Codes.BTN_THUMBL -> Btn.LS
+                Codes.BTN_DPAD_UP -> Btn.UP
+                Codes.BTN_DPAD_DOWN -> Btn.DOWN
+                Codes.BTN_DPAD_LEFT -> Btn.LEFT
+                Codes.BTN_DPAD_RIGHT -> Btn.RIGHT
+                Codes.BTN_Z -> Btn.CAPTURE
+                Codes.BTN_TR -> Btn.SL
+                Codes.BTN_TR2 -> Btn.SR
+                else -> 0
+            }
+            // hid-nintendo: right_joycon_button_mappings / right_joycon_s_button_mappings
+            Kind.JOYCON_RIGHT -> when (code) {
+                Codes.BTN_EAST -> Btn.A
+                Codes.BTN_SOUTH -> Btn.B
+                Codes.BTN_NORTH -> Btn.X
+                Codes.BTN_WEST -> Btn.Y
+                Codes.BTN_TR -> Btn.R
+                Codes.BTN_TR2 -> Btn.ZR
+                Codes.BTN_START -> Btn.PLUS
+                Codes.BTN_THUMBR -> Btn.RS
+                Codes.BTN_MODE -> Btn.HOME
+                Codes.BTN_TL -> Btn.SL
+                Codes.BTN_TL2 -> Btn.SR
+                else -> 0
+            }
+            Kind.GAMEPAD -> d.layout?.button(code) ?: 0
+        }
+        if (bit != 0) setBit(d, bit, value != 0)
+    }
+
+    private fun handleAbs(d: Dev, code: Int, value: Int) {
+        if (d.kind != Kind.GAMEPAD) {
+            when (code) {
+                // hid-nintendo already calibrates sticks to ±32767 with up = negative.
+                Codes.ABS_X, Codes.ABS_RX -> if (d.kind == Kind.JOYCON_LEFT) d.lx = value else d.rx = value
+                Codes.ABS_Y, Codes.ABS_RY -> if (d.kind == Kind.JOYCON_LEFT) d.ly = value else d.ry = value
+                Codes.ABS_HAT0X -> hat(d, value, Btn.LEFT, Btn.RIGHT)
+                Codes.ABS_HAT0Y -> hat(d, value, Btn.UP, Btn.DOWN)
+            }
+            return
+        }
+        val range = d.ranges[code] ?: return
+        when (d.layout?.axis(code)) {
+            KeyLayout.Axis.LX -> d.lx = stick(value, range)
+            KeyLayout.Axis.LY -> d.ly = stick(value, range)
+            KeyLayout.Axis.RX -> d.rx = stick(value, range)
+            KeyLayout.Axis.RY -> d.ry = stick(value, range)
+            KeyLayout.Axis.LT -> d.lt = trigger(value, range)
+            KeyLayout.Axis.RT -> d.rt = trigger(value, range)
+            KeyLayout.Axis.HAT_X -> hat(d, value.compareTo((range.min + range.max) / 2), Btn.LEFT, Btn.RIGHT)
+            KeyLayout.Axis.HAT_Y -> hat(d, value.compareTo((range.min + range.max) / 2), Btn.UP, Btn.DOWN)
+            null -> {}
+        }
+    }
+
+    private fun hat(d: Dev, value: Int, neg: Int, pos: Int) {
+        d.buttons = (d.buttons and (neg or pos).inv()) or (if (value < 0) neg else if (value > 0) pos else 0)
+    }
+
+    private fun stick(v: Int, r: AxisRange): Int {
+        if (r.max <= r.min) return 0
+        val centre = (r.min + r.max) / 2.0
+        val half = (r.max - r.min) / 2.0
+        return ((v - centre) / half * 32767).toInt().coerceIn(-32767, 32767)
+    }
+
+    private fun trigger(v: Int, r: AxisRange): Int {
+        if (r.max <= r.min) return 0
+        return ((v - r.min) * 255L / (r.max - r.min)).toInt().coerceIn(0, 255)
+    }
+
+    private fun scan() {
+        val nodes = File("/dev/input").listFiles { f -> f.name.startsWith("event") } ?: return
+        val open = synchronized(devices) { devices.map { it.path }.toSet() }
+        var androidKl: Map<String, String>? = null
+        for (node in nodes) {
+            val path = node.absolutePath
+            if (path in open || path in rejected) continue
+            val fd = Native.evdevOpen(path)
+            if (fd < 0) { rejected += path; continue }
+            val dev = classify(path, fd) { androidKl ?: KeyLayout.androidChoices().also { androidKl = it } }
+            if (dev == null) {
+                Native.closeFd(fd)
+                rejected += path
+                continue
+            }
+            val grab = Native.evdevGrab(fd, true)
+            if (grab != 0) log("Impossible de capturer ${dev.name} ($grab) : le jeu la verra aussi séparément")
+            synchronized(devices) { devices += dev }
+            log("Détectée : ${dev.name}")
+        }
+        // Event nodes are reused when devices come and go: forget rejected nodes that vanished.
+        rejected.retainAll(nodes.map { it.absolutePath }.toSet())
+    }
+
+    private fun classify(path: String, fd: Int, androidKl: () -> Map<String, String>): Dev? {
+        if (Native.evdevPhys(fd) == Native.OUR_PHYS) return null // our own virtual pad
+        val id = Native.evdevId(fd)
+        val name = Native.evdevName(fd)
+        val (vendor, product, version) = Triple(id[1], id[2], id[3])
+        val isNintendo = vendor == 0x057e
+        if (isNintendo && (product == 0x2006 || product == 0x2007)) {
+            if (!readJoyCons || name.contains("IMU", ignoreCase = true)) return null
+            return Dev(path, fd, if (product == 0x2006) Kind.JOYCON_LEFT else Kind.JOYCON_RIGHT, name, null)
+        }
+        if (!readGamepads) return null
+        // A gamepad has a south button and a left stick; this skips motion sensors and touchpads.
+        val isGamepad = Native.evdevHasCode(fd, Native.EV_KEY, Codes.BTN_SOUTH) &&
+            Native.evdevHasCode(fd, Native.EV_ABS, Codes.ABS_X)
+        if (!isGamepad) return null
+        val klFile = androidKl()[path] ?: KeyLayout.resolve(vendor, product, version)
+        val dev = Dev(path, fd, Kind.GAMEPAD, name, KeyLayout.load(klFile))
+        for (code in 0..0x11) {
+            if (Native.evdevHasCode(fd, Native.EV_ABS, code)) {
+                val info = Native.evdevAbsInfo(fd, code)
+                dev.ranges[code] = AxisRange(info[1], info[2])
+            }
+        }
+        return dev
+    }
+
+    private fun release(d: Dev) {
+        pad.update(d.key, null)
+        Native.evdevGrab(d.fd, false)
+        Native.closeFd(d.fd)
+    }
+}

@@ -1,0 +1,307 @@
+package com.omnipad
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.activity.compose.BackHandler
+import com.omnipad.shell.Profile
+import com.omnipad.ui.GuideScreen
+import com.omnipad.ui.SHIZUKU_PACKAGE
+import com.omnipad.ui.SetupState
+import kotlinx.coroutines.delay
+import rikka.shizuku.Shizuku
+
+class MainActivity : ComponentActivity() {
+
+    private var pendingStart: BridgeForegroundService.Config? = null
+
+    private val permissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            pendingStart?.let { c -> pendingStart = null; startIfAllowed(c) }
+        }
+
+    private fun missingPermissions(): List<String> = listOf(
+        Manifest.permission.BLUETOOTH_SCAN,
+        Manifest.permission.BLUETOOTH_CONNECT,
+    ).filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+
+    /** Starts the bridge only once Bluetooth permissions are granted (the service needs them). */
+    private fun startIfAllowed(c: BridgeForegroundService.Config) {
+        if (missingPermissions().isEmpty()) {
+            BridgeForegroundService.start(this, c)
+        } else {
+            android.widget.Toast.makeText(
+                this, "Autorisez « Appareils à proximité » pour utiliser les Joy-Con", android.widget.Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
+
+    private val setup = mutableStateOf<SetupState?>(null)
+    private val showGuide = mutableStateOf(false)
+
+    private val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, _ -> refreshShizuku() }
+    private val binderListener = Shizuku.OnBinderReceivedListener { refreshShizuku() }
+    private val binderDeadListener = Shizuku.OnBinderDeadListener { refreshShizuku() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        Shizuku.addRequestPermissionResultListener(shizukuListener)
+        Shizuku.addBinderReceivedListenerSticky(binderListener)
+        Shizuku.addBinderDeadListener(binderDeadListener)
+        requestRuntimePermissions()
+        // First launch without Shizuku ready: open the setup manual directly.
+        if (savedInstanceState == null && !SetupState.read(this).ready) showGuide.value = true
+
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        setContent {
+            val dark = isSystemInDarkTheme()
+            MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                Surface(Modifier.fillMaxSize()) {
+                    val state = setup.value ?: SetupState.read(this).also { setup.value = it }
+                    if (showGuide.value) {
+                        BackHandler { showGuide.value = false }
+                        GuideScreen(this, state) { showGuide.value = false }
+                        return@Surface
+                    }
+                    Screen(
+                        initialProfile = prefs.getInt("profile", Profile.XBOX),
+                        initialLayout = prefs.getBoolean("layout", false),
+                        initialS1 = prefs.getBoolean("s1", true),
+                        initialS2 = prefs.getBoolean("s2", true),
+                        initialPads = prefs.getBoolean("pads", false),
+                        onSave = { c ->
+                            prefs.edit().putInt("profile", c.profileId).putBoolean("layout", c.nintendoLayout)
+                                .putBoolean("s1", c.switch1).putBoolean("s2", c.switch2)
+                                .putBoolean("pads", c.gamepads).apply()
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshShizuku()
+    }
+
+    override fun onDestroy() {
+        Shizuku.removeRequestPermissionResultListener(shizukuListener)
+        Shizuku.removeBinderReceivedListener(binderListener)
+        Shizuku.removeBinderDeadListener(binderDeadListener)
+        super.onDestroy()
+    }
+
+    private fun refreshShizuku() {
+        setup.value = SetupState.read(this)
+    }
+
+    private fun requestRuntimePermissions() {
+        val wanted = arrayOf(
+            Manifest.permission.BLUETOOTH_SCAN,
+            Manifest.permission.BLUETOOTH_CONNECT,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ).filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (wanted.isNotEmpty()) permissionLauncher.launch(wanted.toTypedArray())
+    }
+
+    @Composable
+    private fun Screen(
+        initialProfile: Int, initialLayout: Boolean, initialS1: Boolean, initialS2: Boolean,
+        initialPads: Boolean,
+        onSave: (BridgeForegroundService.Config) -> Unit,
+    ) {
+        var profile by remember { mutableIntStateOf(initialProfile) }
+        var layout by remember { mutableStateOf(initialLayout) }
+        var s1 by remember { mutableStateOf(initialS1) }
+        var s2 by remember { mutableStateOf(initialS2) }
+        var pads by remember { mutableStateOf(initialPads) }
+        val running by BridgeForegroundService.running.collectAsState()
+        val status by BridgeForegroundService.status.collectAsState()
+        val state = setup.value ?: SetupState.read(this)
+        val shizuku = when {
+            !state.shizukuRunning -> 0
+            !state.permission -> 1
+            else -> 2
+        }
+
+        LaunchedEffect(Unit) { while (true) { refreshShizuku(); delay(2000) } }
+
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("OmniPad", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                OutlinedButton(onClick = { showGuide.value = true }) { Text("Manuel") }
+            }
+            Text(
+                "Une manette pour tous vos jeux : Joy-Con Switch 1 ou 2, Xbox ou PS5, exposées comme " +
+                    "une manette Xbox, PS5 ou Switch Pro.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("1. Shizuku", style = MaterialTheme.typography.titleMedium)
+                    when (shizuku) {
+                        0 -> {
+                            Text(
+                                if (state.shizukuInstalled) "Shizuku est installé mais pas démarré."
+                                else "Shizuku n'est pas installé.",
+                            )
+                            Button(onClick = { showGuide.value = true }) { Text("Installer et activer Shizuku (pas à pas)") }
+                            if (state.shizukuInstalled) {
+                                OutlinedButton(onClick = {
+                                    packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let { startActivity(it) }
+                                }) { Text("Ouvrir Shizuku") }
+                            }
+                        }
+                        1 -> Button(onClick = { Shizuku.requestPermission(1) }) { Text("Autoriser l'accès Shizuku") }
+                        else -> Text("✓ Shizuku prêt")
+                    }
+                }
+            }
+
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("2. Type de manette émulée", style = MaterialTheme.typography.titleMedium)
+                    val labels = listOf("Xbox", "PS5", "Switch Pro")
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        labels.forEachIndexed { i, label ->
+                            SegmentedButton(
+                                selected = profile == i,
+                                onClick = { profile = i },
+                                shape = SegmentedButtonDefaults.itemShape(i, labels.size),
+                                enabled = !running,
+                            ) { Text(label) }
+                        }
+                    }
+                    ToggleRow("Boutons selon l'étiquette Nintendo (A = A)", layout, !running) { layout = it }
+                    Text(
+                        if (layout) "Le bouton A de la Joy-Con envoie A (Xbox) / Croix (PS5)."
+                        else "Disposition par position : le bouton du bas (B) envoie A (Xbox) / Croix (PS5).",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (profile == Profile.DUALSENSE) {
+                        Text(
+                            "Pavé tactile : Capture = clic. Maintenir C (Joy-Con 2) ou SR = doigt posé, " +
+                                "déplacé par le stick droit et par le capteur optique des Joy-Con 2 glissées sur une table.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("3. Manettes sources", style = MaterialTheme.typography.titleMedium)
+                    ToggleRow("Joy-Con Switch 1", s1, !running) { s1 = it }
+                    Text(
+                        "Appairez-les d'abord dans Paramètres › Bluetooth (bouton SYNC sur la tranche).",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedButton(onClick = { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }) {
+                        Text("Ouvrir les réglages Bluetooth")
+                    }
+                    ToggleRow("Joy-Con Switch 2", s2, !running) { s2 = it }
+                    Text(
+                        "Pas d'appairage système : après « Démarrer », maintenez le bouton SYNC de chaque Joy-Con 2.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    ToggleRow("Manettes Xbox / PS / autres", pads, !running) { pads = it }
+                    Text(
+                        "Une vraie manette appairée en Bluetooth ou USB est masquée et ré-exposée " +
+                            "sous le type choisi ci-dessus (ex. Xbox → PS5).",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+
+            if (!running) {
+                Button(
+                    onClick = {
+                        val c = BridgeForegroundService.Config(profile, layout, s1, s2, pads)
+                        onSave(c)
+                        if (missingPermissions().isEmpty()) {
+                            BridgeForegroundService.start(this@MainActivity, c)
+                        } else {
+                            pendingStart = c
+                            requestRuntimePermissions()
+                        }
+                    },
+                    enabled = shizuku == 2 && (s1 || s2 || pads),
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Démarrer") }
+            } else {
+                OutlinedButton(
+                    onClick = { BridgeForegroundService.stop(this@MainActivity) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Arrêter") }
+            }
+
+            if (status.isNotBlank()) {
+                Card(Modifier.fillMaxWidth()) {
+                    Text(
+                        status,
+                        Modifier.padding(16.dp),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                    )
+                }
+            }
+            Spacer(Modifier.padding(8.dp))
+        }
+    }
+
+    @Composable
+    private fun ToggleRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f))
+            Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+        }
+    }
+}

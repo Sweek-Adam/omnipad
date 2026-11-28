@@ -1,0 +1,285 @@
+package com.omnipad.ble
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattCallback
+import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattDescriptor
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanFilter
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanSettings
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import com.omnipad.shell.Btn
+import java.util.UUID
+import kotlin.math.abs
+
+/**
+ * Switch 2 Joy-Cons talk BLE with a vendor GATT protocol (not HID), so Android never sees them as
+ * controllers. This class connects to them and decodes their input packets.
+ *
+ * Protocol facts (community reverse engineering, cross-checked with the Linux hid-nintendo
+ * Switch 2 "unified" button layout):
+ * - advertisement: manufacturer id 0x0553, payload 01 00 03 7E 05 <pid LE>, pid 0x2067 = left, 0x2066 = right
+ * - notify  ab7de9be-…-7fd2 : 63-byte input packets
+ * - write   649d4ac9-…-f005 : commands (write without response)
+ * - packet: buttons bytes 4..6, left stick bytes 10..12, right stick bytes 13..15 (2 × 12 bit packed),
+ *   optical (mouse) sensor counters int16 LE at 0x10 (X) and 0x12 (Y) — used for the touchpad
+ */
+@SuppressLint("MissingPermission")
+class Switch2JoyCons(
+    context: Context,
+    private val onState: (side: Int, buttons: Int, x: Int, y: Int, connected: Boolean, touchDx: Int, touchDy: Int) -> Unit,
+    private val log: (String) -> Unit,
+) {
+    private val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+    private val appContext = context.applicationContext
+    private val main = Handler(Looper.getMainLooper())
+    private val links = arrayOfNulls<Link>(2) // 0 = left, 1 = right
+    private var scanning = false
+    private val retryAt = LongArray(2)
+    private val failures = IntArray(2)
+    private val syncHintShown = BooleanArray(2)
+    private var running = false
+
+    fun start() {
+        running = true
+        startScan()
+    }
+
+    fun stop() {
+        running = false
+        stopScan()
+        links.forEachIndexed { i, l -> l?.close(); links[i] = null }
+    }
+
+    fun describe(): List<String> = links.mapIndexedNotNull { i, l ->
+        l?.let { "Switch 2 ${if (i == 0) "gauche" else "droit"} : ${it.stateText}" }
+    }
+
+    private fun startScan() {
+        if (!running || scanning || links.all { it != null }) return
+        val scanner = adapter?.bluetoothLeScanner ?: return log("Bluetooth désactivé")
+        val filter = ScanFilter.Builder().setManufacturerData(NINTENDO_COMPANY_ID, byteArrayOf()).build()
+        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+        try {
+            scanner.startScan(listOf(filter), settings, scanCallback)
+            scanning = true
+        } catch (e: SecurityException) {
+            log("Permission Bluetooth manquante")
+        }
+    }
+
+    private fun stopScan() {
+        if (!scanning) return
+        adapter?.bluetoothLeScanner?.stopScan(scanCallback)
+        scanning = false
+    }
+
+    private val scanCallback = object : ScanCallback() {
+        override fun onScanResult(callbackType: Int, result: ScanResult) {
+            val data = result.scanRecord?.getManufacturerSpecificData(NINTENDO_COMPANY_ID) ?: return
+            if (data.size < 7 || data[3] != 0x7E.toByte() || data[4] != 0x05.toByte()) return
+            val pid = (data[5].toInt() and 0xFF) or ((data[6].toInt() and 0xFF) shl 8)
+            val side = when (pid) {
+                PID_LEFT -> 0
+                PID_RIGHT -> 1
+                else -> return
+            }
+            if (links[side] != null || !result.isConnectable) return
+            // Bytes 10..15 hold the bonded host address; they are zeroed only while SYNC is held.
+            // Connecting to a "wake" advert (non-zero host) always fails with GATT error 133.
+            if (data.size >= 16 && (10..15).any { data[it] != 0.toByte() }) {
+                if (!syncHintShown[side]) {
+                    syncHintShown[side] = true
+                    log("Joy-Con 2 ${if (side == 0) "gauche" else "droite"} vue : maintenez son bouton SYNC pour la connecter")
+                }
+                return
+            }
+            if (System.currentTimeMillis() < retryAt[side]) return
+            syncHintShown[side] = false
+            log("Joy-Con 2 ${if (side == 0) "gauche" else "droite"} trouvée, connexion…")
+            links[side] = Link(side, result.device).also { it.connect() }
+            if (links.all { it != null }) stopScan()
+        }
+
+        override fun onScanFailed(errorCode: Int) {
+            scanning = false
+            log("Scan BLE échoué ($errorCode)")
+        }
+    }
+
+    private fun linkLost(side: Int, everConnected: Boolean) {
+        if (everConnected) failures[side] = 0 else failures[side]++
+        // Back off after failed attempts so a controller that is not in pairing mode doesn't loop.
+        retryAt[side] = System.currentTimeMillis() + minOf(1000L * failures[side], 5000L)
+        if (failures[side] == 3) {
+            log("Échecs répétés : maintenez le bouton SYNC de la Joy-Con 2 ${if (side == 0) "gauche" else "droite"}")
+        }
+        links[side]?.close()
+        links[side] = null
+        onState(side, 0, 0, 0, false, 0, 0)
+        if (running) main.postDelayed({ startScan() }, 500)
+    }
+
+    private inner class Link(val side: Int, val device: BluetoothDevice) : BluetoothGattCallback() {
+        private var gatt: BluetoothGatt? = null
+        private var writeChar: BluetoothGattCharacteristic? = null
+        var stateText = "connexion…"
+        var streaming = false
+        private val cal = arrayOf(AxisCal(), AxisCal())
+        private var lastMouseX = Int.MIN_VALUE
+        private var lastMouseY = 0
+
+        fun connect() {
+            gatt = device.connectGatt(appContext, false, this, BluetoothDevice.TRANSPORT_LE)
+            // Free the slot if the controller never starts streaming (e.g. not in pairing mode).
+            main.postDelayed({
+                if (!streaming && links[side] === this) {
+                    log("Joy-Con 2 ${if (side == 0) "gauche" else "droite"} : aucune donnée, nouvel essai")
+                    linkLost(side, false)
+                }
+            }, 10_000)
+        }
+
+        fun close() {
+            gatt?.disconnect()
+            gatt?.close()
+            gatt = null
+        }
+
+        override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+            if (newState == BluetoothProfile.STATE_CONNECTED) {
+                stateText = "connectée, initialisation…"
+                g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
+                main.post { g.requestMtu(247) }
+            } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                main.post {
+                    log("Joy-Con 2 ${if (side == 0) "gauche" else "droite"} déconnectée (status $status)")
+                    if (links[side] === this) linkLost(side, streaming)
+                }
+            }
+        }
+
+        override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+            main.post { g.discoverServices() }
+        }
+
+        override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            val chars = g.services.flatMap { it.characteristics }
+            val notify = chars.firstOrNull { it.uuid == INPUT_NOTIFY }
+            writeChar = chars.firstOrNull { it.uuid == COMMAND_WRITE }
+            if (notify == null || writeChar == null) {
+                stateText = "service Nintendo introuvable"
+                log("Joy-Con 2 : caractéristiques GATT introuvables")
+                main.post { if (links[side] === this) linkLost(side, false) }
+                return
+            }
+            g.setCharacteristicNotification(notify, true)
+            val cccd = notify.getDescriptor(CCCD) ?: return
+            g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+        }
+
+        override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
+            // Enable input reports, then light the player LED (1 = left, 2 = right).
+            val led = if (side == 0) 0x01 else 0x02
+            val commands = listOf(
+                bytes(0x0C, 0x91, 0x01, 0x02, 0x00, 0x04, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00),
+                bytes(0x0C, 0x91, 0x01, 0x04, 0x00, 0x04, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00),
+                bytes(0x09, 0x91, 0x01, 0x07, 0x00, 0x08, 0x00, 0x00, led, 0, 0, 0, 0, 0, 0, 0),
+            )
+            commands.forEachIndexed { i, cmd -> main.postDelayed({ send(cmd) }, 300L + 500L * i) }
+            stateText = "connectée"
+        }
+
+        private fun send(cmd: ByteArray) {
+            val g = gatt ?: return
+            val c = writeChar ?: return
+            g.writeCharacteristic(c, cmd, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
+        }
+
+        override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {
+            if (c.uuid != INPUT_NOTIFY || value.size < 16) return
+            streaming = true
+            val b4 = value[4].toInt() and 0xFF
+            val b5 = value[5].toInt() and 0xFF
+            val b6 = value[6].toInt() and 0xFF
+            var buttons = 0
+            fun bit(byte: Int, mask: Int, btn: Int) { if (byte and mask != 0) buttons = buttons or btn }
+            if (side == 1) {
+                bit(b4, 0x01, Btn.Y); bit(b4, 0x02, Btn.X); bit(b4, 0x04, Btn.B); bit(b4, 0x08, Btn.A)
+                bit(b4, 0x10, Btn.SR); bit(b4, 0x20, Btn.SL); bit(b4, 0x40, Btn.R); bit(b4, 0x80, Btn.ZR)
+                bit(b5, 0x02, Btn.PLUS); bit(b5, 0x04, Btn.RS); bit(b5, 0x10, Btn.HOME); bit(b5, 0x40, Btn.C)
+            } else {
+                bit(b5, 0x01, Btn.MINUS); bit(b5, 0x08, Btn.LS); bit(b5, 0x20, Btn.CAPTURE)
+                bit(b6, 0x01, Btn.DOWN); bit(b6, 0x02, Btn.UP); bit(b6, 0x04, Btn.RIGHT); bit(b6, 0x08, Btn.LEFT)
+                bit(b6, 0x10, Btn.SR); bit(b6, 0x20, Btn.SL); bit(b6, 0x40, Btn.L); bit(b6, 0x80, Btn.ZL)
+            }
+            val o = if (side == 0) 10 else 13
+            val s0 = value[o].toInt() and 0xFF
+            val s1 = value[o + 1].toInt() and 0xFF
+            val s2 = value[o + 2].toInt() and 0xFF
+            val rawX = s0 or ((s1 and 0x0F) shl 8)
+            val rawY = (s1 shr 4) or (s2 shl 4)
+            // Optical sensor: wrapping 16-bit counters → per-packet motion.
+            var dx = 0
+            var dy = 0
+            if (value.size >= 0x14) {
+                val mx = ((value[0x10].toInt() and 0xFF) or (value[0x11].toInt() shl 8)).toShort().toInt()
+                val my = ((value[0x12].toInt() and 0xFF) or (value[0x13].toInt() shl 8)).toShort().toInt()
+                if (lastMouseX != Int.MIN_VALUE) {
+                    dx = (mx - lastMouseX).toShort().toInt()
+                    dy = (my - lastMouseY).toShort().toInt()
+                }
+                lastMouseX = mx; lastMouseY = my
+            }
+            // Raw Y grows upwards; Linux/Android sticks use up = negative.
+            onState(side, buttons, cal[0].map(rawX), -cal[1].map(rawY), true, dx, dy)
+        }
+
+        @Deprecated("Pre-Android 13 callback")
+        @Suppress("DEPRECATION")
+        override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) {
+            onCharacteristicChanged(g, c, c.value ?: return)
+        }
+    }
+
+    /** Learns the stick centre from the first samples and widens the range as the stick is moved. */
+    private class AxisCal {
+        private var samples = 0
+        private var center = 2048.0
+        private var spanPos = 1250.0
+        private var spanNeg = 1250.0
+
+        fun map(raw: Int): Int {
+            if (samples < 10) {
+                if (raw in 1200..2900) {
+                    center = if (samples == 0) raw.toDouble() else (center * samples + raw) / (samples + 1)
+                    samples++
+                }
+                return 0
+            }
+            val d = raw - center
+            if (d > spanPos) spanPos = d
+            if (-d > spanNeg) spanNeg = -d
+            val v = if (d >= 0) d / spanPos else d / spanNeg
+            return (v * 32767).toInt().coerceIn(-32767, 32767).let { if (abs(it) < 200) 0 else it }
+        }
+    }
+
+    companion object {
+        private const val NINTENDO_COMPANY_ID = 0x0553
+        private const val PID_LEFT = 0x2067
+        private const val PID_RIGHT = 0x2066
+        private val INPUT_NOTIFY = UUID.fromString("ab7de9be-89fe-49ad-828f-118f09df7fd2")
+        private val COMMAND_WRITE = UUID.fromString("649d4ac9-8eb7-4e6c-af44-1ea54fe5f005")
+        private val CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
+
+        private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
+    }
+}

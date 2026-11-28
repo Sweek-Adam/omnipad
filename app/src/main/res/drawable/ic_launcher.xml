@@ -1,0 +1,8 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <gradient android:startColor="#FF00B7E6" android:endColor="#FFFF4554" android:angle="0" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ic_gamepad" android:left="10dp" android:right="10dp" android:top="10dp" android:bottom="10dp" />
+</layer-list>
