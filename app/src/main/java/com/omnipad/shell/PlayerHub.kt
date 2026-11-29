@@ -27,6 +27,7 @@ class PlayerHub(
     private val rejected = HashSet<String>()                  // sources refused (4 players already), logged once
     private val placed = HashMap<String, Pair<Int, String>>() // source → (slot, key used on that pad)
     private val motionPlaced = HashMap<String, Int>()
+    @Volatile private var remap = Remap.IDENTITY
     private var speed = 1500
     private var sensitivity = 5
     private var rumbleOn = true
@@ -72,6 +73,13 @@ class PlayerHub(
     fun setRumble(enabled: Boolean, intensity: Int) {
         rumbleOn = enabled; rumbleIntensity = intensity
         routers.values.forEach { it.setSettings(enabled, intensity) }
+    }
+
+    /** Active remap profile; applied to every source before routing (gestures still read raw buttons). */
+    @Synchronized
+    fun setRemap(r: Remap) {
+        remap = r
+        rerouteAll()
     }
 
     @Synchronized
@@ -188,7 +196,8 @@ class PlayerHub(
         val prev = placed[key]
         if (prev != null && prev != slot to padKey) pads[prev.first]?.update(prev.second, null)
         placed[key] = slot to padKey
-        pad.update(padKey, if (side) sideways(input, kindOf(key) == SourceKind.JOYCON_LEFT) else input)
+        val mapped = remap.apply(input)
+        pad.update(padKey, if (side) sideways(mapped, kindOf(key) == SourceKind.JOYCON_LEFT) else mapped)
     }
 
     private fun unroute(key: String) {

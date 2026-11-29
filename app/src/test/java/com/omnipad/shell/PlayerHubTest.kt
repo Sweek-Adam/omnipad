@@ -107,4 +107,27 @@ class PlayerHubTest {
         repeat(10) { h.update("F:pad:/dev/input/event5", PadInput(true, it)) }
         assertEquals(1, logs.count { it.contains("4 joueurs maximum") })
     }
+
+    @Test
+    fun remap_isApplied() {
+        val h = hub()
+        h.setRemap(Remap(mapOf(Btn.B to Btn.A), false, false, false))
+        h.update("F:pad:/dev/input/event9", PadInput(true, Btn.B))
+        val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
+        // Joy-Con A (east) → Xbox B (305) in positional layout; B itself (304) is not pressed
+        assertEquals(listOf(1), sink.emitted(pad1, Native.EV_KEY, 305))
+        assertEquals(listOf(0), sink.emitted(pad1, Native.EV_KEY, 304))
+    }
+
+    @Test
+    fun gestures_useRawButtons() {
+        val h = hub()
+        h.setRemap(Remap(mapOf(Btn.SL to 0, Btn.SR to 0), false, false, false))
+        h.update("L:jc2", PadInput(true))
+        h.update("R:jc2", PadInput(true))
+        h.update("R:jc2", PadInput(true, Btn.SL or Btn.SR))
+        nowNs += 1_600_000_000L
+        h.tick()
+        assertEquals(2, h.snapshot().count { it.sources.isNotEmpty() })
+    }
 }

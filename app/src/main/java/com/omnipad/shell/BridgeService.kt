@@ -50,6 +50,7 @@ class BridgeService : IBridge.Stub() {
         h.setPointer(c.speed, c.sensitivity)
         h.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         h.players.mergeAll = c.mergeAll
+        h.setRemap(Remap.parse(c.remap))
         h.onPlayer = { key, slot ->
             when {
                 key.endsWith(":jc2") -> runCatching { callback?.onPlayerLed(if (key.startsWith("L:")) 0 else 1, slot) }
@@ -109,6 +110,7 @@ class BridgeService : IBridge.Stub() {
         hub?.setPointer(c.speed, c.sensitivity)
         hub?.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         hub?.setMergeAll(c.mergeAll)
+        hub?.setRemap(Remap.parse(c.remap))
     }
 
     override fun setCallback(cb: IBridgeCallback?) {

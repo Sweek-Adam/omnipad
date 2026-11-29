@@ -18,6 +18,8 @@ data class BridgeConfig(
     val motionEnabled: Boolean = true,
     val mergeAll: Boolean = false,
     val autoStart: Boolean = false,
+    /** Active remap profile, text form of shell.Remap ("" = none). */
+    val remap: String = "",
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -25,13 +27,14 @@ data class BridgeConfig(
         "cursorMode" to cursorMode, "speed" to speed, "sensitivity" to sensitivity,
         "rumbleEnabled" to rumbleEnabled, "rumbleIntensity" to rumbleIntensity,
         "phoneRumbleFallback" to phoneRumbleFallback, "motionEnabled" to motionEnabled,
-        "mergeAll" to mergeAll, "autoStart" to autoStart,
+        "mergeAll" to mergeAll, "autoStart" to autoStart, "remap" to remap,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
         for ((k, v) in toMap()) when (v) {
             is Int -> putInt(k, v)
             is Boolean -> putBoolean(k, v)
+            is String -> putString(k, v)
         }
     }
 
@@ -41,6 +44,7 @@ data class BridgeConfig(
         fun fromMap(m: Map<String, Any?>): BridgeConfig {
             fun int(k: String, d: Int) = (m[k] as? Int) ?: d
             fun bool(k: String, d: Boolean) = (m[k] as? Boolean) ?: d
+            fun str(k: String, d: String) = (m[k] as? String) ?: d
             return BridgeConfig(
                 int("profileId", defaults.profileId), bool("nintendoLayout", defaults.nintendoLayout),
                 bool("switch1", defaults.switch1), bool("switch2", defaults.switch2), bool("gamepads", defaults.gamepads),
@@ -50,6 +54,7 @@ data class BridgeConfig(
                 bool("motionEnabled", defaults.motionEnabled),
                 bool("mergeAll", defaults.mergeAll),
                 bool("autoStart", defaults.autoStart),
+                str("remap", defaults.remap),
             )
         }
 
