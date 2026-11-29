@@ -1,0 +1,124 @@
+package com.omnipad.shell
+
+enum class SourceKind { JOYCON_LEFT, JOYCON_RIGHT, FULL }
+
+/** "L:…" left Joy-Con half, "R:…" right half, anything else ("F:…") a full controller. */
+fun kindOf(key: String): SourceKind = when {
+    key.startsWith("L:") -> SourceKind.JOYCON_LEFT
+    key.startsWith("R:") -> SourceKind.JOYCON_RIGHT
+    else -> SourceKind.FULL
+}
+
+/**
+ * Decides which player (slot 1..[maxSlots]) each source controller belongs to.
+ * - a full controller gets the first empty slot;
+ * - a Joy-Con half joins a slot holding a lone opposite half (not sideways), else its previous slot,
+ *   else the first empty slot: two halves connecting seconds apart form one player;
+ * - a lone half is never turned sideways automatically ([setSideways] / [split] do it);
+ * - slots are stable: emptying a slot never renumbers the others;
+ * - [mergeAll] puts every source in slot 1 (v0.9 behaviour).
+ */
+class PlayerManager(private val maxSlots: Int = 4) {
+    var mergeAll = false
+    private val slots = ArrayList<MutableList<String>>()
+    private val sideways = HashSet<String>()
+    private val lastSlot = HashMap<String, Int>()
+
+    @Synchronized
+    fun connect(key: String): Int? {
+        slotOf(key)?.let { return it }
+        val index = when {
+            mergeAll -> 0.also { ensureSlot(0) }
+            kindOf(key) == SourceKind.FULL -> firstEmptyOrNew()
+            else -> halfSlot(key)
+        } ?: return null
+        slots[index] += key
+        return index + 1
+    }
+
+    @Synchronized
+    fun disconnect(key: String) {
+        val s = slotOf(key) ?: return
+        slots[s - 1].remove(key)
+        lastSlot[key] = s
+        sideways.remove(key)
+    }
+
+    @Synchronized
+    fun slotOf(key: String): Int? = slots.indexOfFirst { key in it }.takeIf { it >= 0 }?.plus(1)
+
+    @Synchronized
+    fun isSideways(key: String) = key in sideways
+
+    /** Turns a half sideways (own slot) or back to a regular half. */
+    @Synchronized
+    fun setSideways(key: String, on: Boolean) {
+        if (kindOf(key) == SourceKind.FULL) return
+        if (!on) { sideways.remove(key); return }
+        sideways += key
+        val s = slotOf(key) ?: return
+        if (slots[s - 1].size > 1) {
+            val target = firstEmptyOrNew() ?: return
+            slots[s - 1].remove(key)
+            slots[target] += key
+        }
+    }
+
+    /** Puts [b] in [a]'s slot as one player (both no longer sideways). */
+    @Synchronized
+    fun pair(a: String, b: String) {
+        val sa = slotOf(a) ?: return
+        val sb = slotOf(b) ?: return
+        if (sa != sb) { slots[sb - 1].remove(b); slots[sa - 1] += b }
+        sideways.remove(a); sideways.remove(b)
+    }
+
+    /** Splits the Joy-Con pair of [slot] into two sideways players. */
+    @Synchronized
+    fun split(slot: Int) {
+        val halves = slots.getOrNull(slot - 1)?.filter { kindOf(it) != SourceKind.FULL } ?: return
+        if (halves.size < 2) return
+        sideways += halves
+        val moving = halves[1]
+        val target = firstEmptyOrNew() ?: return
+        slots[slot - 1].remove(moving)
+        slots[target] += moving
+    }
+
+    /** Swaps the controllers of [slot] with the neighbouring slot ([delta] = -1 up, +1 down). */
+    @Synchronized
+    fun move(slot: Int, delta: Int) {
+        val i = slot - 1
+        val j = i + delta
+        if (i !in slots.indices || j !in slots.indices) return
+        val tmp = slots[i]; slots[i] = slots[j]; slots[j] = tmp
+    }
+
+    /** Copy of the slots; index 0 = player 1. */
+    @Synchronized
+    fun slots(): List<List<String>> = slots.map { it.toList() }
+
+    private fun halfSlot(key: String): Int? {
+        val opposite = if (kindOf(key) == SourceKind.JOYCON_LEFT) SourceKind.JOYCON_RIGHT else SourceKind.JOYCON_LEFT
+        slots.indexOfFirst { s -> s.size == 1 && kindOf(s[0]) == opposite && s[0] !in sideways }
+            .takeIf { it >= 0 }?.let { return it }
+        lastSlot[key]?.let { prev ->
+            val s = slots.getOrNull(prev - 1)
+            if (s != null && s.none { kindOf(it) == kindOf(key) || kindOf(it) == SourceKind.FULL || it in sideways }) {
+                return prev - 1
+            }
+        }
+        return firstEmptyOrNew()
+    }
+
+    private fun firstEmptyOrNew(): Int? {
+        slots.indexOfFirst { it.isEmpty() }.takeIf { it >= 0 }?.let { return it }
+        if (slots.size >= maxSlots) return null
+        slots += mutableListOf<String>()
+        return slots.size - 1
+    }
+
+    private fun ensureSlot(i: Int) {
+        while (slots.size <= i) slots += mutableListOf<String>()
+    }
+}
