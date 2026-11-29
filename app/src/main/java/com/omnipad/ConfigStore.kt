@@ -1,0 +1,29 @@
+package com.omnipad
+
+import android.content.Context
+
+/** The last configuration chosen in the app (same preferences MainActivity writes). */
+object ConfigStore {
+    private const val PREFS = "settings"
+
+    fun load(context: Context): BridgeConfig {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val profile = p.getInt("profile", 0)
+        return BridgeConfig(
+            profileId = profile,
+            nintendoLayout = p.getBoolean("layout", false),
+            switch1 = p.getBoolean("s1", true),
+            switch2 = p.getBoolean("s2", true),
+            gamepads = p.getBoolean("pads", false),
+            cursorMode = if (profile == 1) p.getInt("cursor", 0) else 0,
+            speed = p.getInt("speed", 1500),
+            sensitivity = p.getInt("sens", 5),
+            rumbleEnabled = p.getBoolean("rumble", true),
+            rumbleIntensity = p.getInt("rumbleIntensity", 100),
+            phoneRumbleFallback = p.getBoolean("phoneRumble", false),
+            motionEnabled = p.getBoolean("motion", true),
+            mergeAll = p.getBoolean("mergeAll", false),
+            autoStart = p.getBoolean("autoStart", false),
+        )
+    }
+}

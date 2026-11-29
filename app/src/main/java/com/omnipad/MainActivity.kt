@@ -65,6 +65,11 @@ import rikka.shizuku.Shizuku
 
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        /** Extra set by the tile when Shizuku is not ready: open the setup manual. */
+        const val EXTRA_OPEN_GUIDE = "open_guide"
+    }
+
     private var pendingStart: BridgeConfig? = null
 
     private val permissionLauncher =
@@ -104,7 +109,9 @@ class MainActivity : ComponentActivity() {
         Shizuku.addBinderDeadListener(binderDeadListener)
         requestRuntimePermissions()
         // First launch without Shizuku ready: open the setup manual directly.
-        if (savedInstanceState == null && !SetupState.read(this).ready) showGuide.value = true
+        if (savedInstanceState == null && (!SetupState.read(this).ready || intent.getBooleanExtra(EXTRA_OPEN_GUIDE, false))) {
+            showGuide.value = true
+        }
 
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
         setContent {
