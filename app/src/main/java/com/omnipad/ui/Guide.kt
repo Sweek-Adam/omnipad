@@ -279,6 +279,18 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
             )
         }
 
+        CollapsibleCard("guide_remap", "Remappage des boutons", defaultExpanded = false) {
+            BulletList(
+                listOf(
+                    "Carte « Remappage » : créez un profil avec « Nouveau », touchez un bouton puis choisissez ce qu'il envoie.",
+                    "Vous pouvez aussi échanger les deux sticks ou inverser leur axe vertical.",
+                    "Le profil coché s'applique à toutes les manettes, immédiatement, même en pleine partie.",
+                    "Le profil « Par défaut » ne change rien et ne peut pas être supprimé.",
+                    "Les gestes SL+SR / L+R restent lus sur les vrais boutons, même remappés.",
+                ),
+            )
+        }
+
         CollapsibleCard("guide_players", "Jouer à plusieurs", defaultExpanded = false) {
             BulletList(
                 listOf(

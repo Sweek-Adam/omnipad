@@ -97,6 +97,8 @@ class MainActivity : ComponentActivity() {
     private val setup = mutableStateOf<SetupState?>(null)
     private val showGuide = mutableStateOf(false)
     private val showTest = mutableStateOf(false)
+    private val editing = mutableStateOf<RemapProfile?>(null)
+    private val remapVersion = androidx.compose.runtime.mutableIntStateOf(0)
 
     private val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, _ -> refreshShizuku() }
     private val binderListener = Shizuku.OnBinderReceivedListener { refreshShizuku() }
@@ -121,6 +123,20 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
                 Surface(Modifier.fillMaxSize()) {
                     val state = setup.value ?: SetupState.read(this).also { setup.value = it }
+                    editing.value?.let { prof ->
+                        BackHandler { editing.value = null }
+                        com.omnipad.ui.RemapScreen(prof, onSave = { saved ->
+                            val list = RemapStore.profiles(this).toMutableList()
+                            val i = list.indexOfFirst { it.name == prof.name }
+                            if (i >= 0) list[i] = saved else list += saved
+                            RemapStore.saveProfiles(this, list)
+                            if (RemapStore.activeName(this) == prof.name || i < 0) RemapStore.setActive(this, saved.name)
+                            remapVersion.intValue++
+                            BridgeForegroundService.update(this, ConfigStore.load(this))
+                            editing.value = null
+                        }) { editing.value = null }
+                        return@Surface
+                    }
                     if (showTest.value) {
                         BackHandler { showTest.value = false }
                         val runningNow by BridgeForegroundService.running.collectAsState()
@@ -226,7 +242,7 @@ class MainActivity : ComponentActivity() {
             cursorMode = if (profile == Profile.DUALSENSE) cursor else 0,
             speed = speed.toInt(), sensitivity = sens.toInt(),
             rumbleEnabled = rumbleOn, rumbleIntensity = rumbleIntensity.toInt(), phoneRumbleFallback = phoneRumble,
-            motionEnabled = motionOn, mergeAll = mergeAll,
+            motionEnabled = motionOn, mergeAll = mergeAll, remap = RemapStore.activeText(this@MainActivity),
         )
         fun pushRumble() {
             onSaveRumble(rumbleOn, rumbleIntensity.toInt(), phoneRumble)
@@ -434,6 +450,43 @@ class MainActivity : ComponentActivity() {
                     "Le test fait vibrer la manette virtuelle comme le ferait un jeu.",
                     style = MaterialTheme.typography.bodySmall,
                 )
+            }
+
+            @Suppress("UNUSED_VARIABLE") val rv = remapVersion.intValue // recompose after edits
+            val profiles = RemapStore.profiles(this@MainActivity)
+            val active = RemapStore.activeName(this@MainActivity)
+            CollapsibleCard("card_remap", "7. Remappage", summary = active) {
+                for (prof in profiles) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(selected = prof.name == active, onClick = {
+                            RemapStore.setActive(this@MainActivity, prof.name)
+                            remapVersion.intValue++
+                            BridgeForegroundService.update(this@MainActivity, currentConfig())
+                        })
+                        Text(prof.name, Modifier.weight(1f))
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { editing.value = profiles.first { it.name == active } },
+                        enabled = active != DEFAULT_PROFILE,
+                    ) { Text("Modifier") }
+                    OutlinedButton(onClick = {
+                        var n = profiles.size
+                        while (profiles.any { it.name == "Profil $n" }) n++
+                        editing.value = RemapProfile("Profil $n", "")
+                    }) { Text("Nouveau") }
+                    OutlinedButton(
+                        onClick = {
+                            RemapStore.saveProfiles(this@MainActivity, profiles.filter { it.name != active })
+                            RemapStore.setActive(this@MainActivity, DEFAULT_PROFILE)
+                            remapVersion.intValue++
+                            BridgeForegroundService.update(this@MainActivity, currentConfig())
+                        },
+                        enabled = active != DEFAULT_PROFILE,
+                    ) { Text("Supprimer") }
+                }
+                Text("Le profil actif s'applique à toutes les manettes, même pendant le jeu.", style = MaterialTheme.typography.bodySmall)
             }
 
             val hasGyro = profile != Profile.XBOX

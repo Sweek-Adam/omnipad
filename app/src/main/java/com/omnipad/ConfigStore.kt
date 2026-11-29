@@ -24,6 +24,7 @@ object ConfigStore {
             motionEnabled = p.getBoolean("motion", true),
             mergeAll = p.getBoolean("mergeAll", false),
             autoStart = p.getBoolean("autoStart", false),
+            remap = RemapStore.activeText(context),
         )
     }
 }

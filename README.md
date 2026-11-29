@@ -35,6 +35,11 @@ Une manette pour tous vos jeux. OmniPad prend vos manettes et les expose à Andr
 - **Batterie** de chaque manette dans la carte Joueurs et la notification ; alerte sous 15 %.
 - **Écran « Tester »** : boutons, sticks et gâchettes de chaque manette virtuelle en direct, et test de vibration.
 
+### Remappage
+
+Profils nommés (carte « Remappage ») : chaque bouton peut envoyer un autre bouton ou rien, les sticks peuvent être
+échangés ou inversés. Le profil actif s'applique à chaud à toutes les manettes.
+
 ### Jouer à plusieurs
 
 Jusqu'à 4 joueurs, chacun avec sa propre manette virtuelle :
@@ -70,6 +75,7 @@ jeux qui le lisent.
 | Gyroscope (capteurs Android, profils PS5 / Switch Pro) | ⏳ codé ; orientation des axes Joy-Con à régler sur matériel |
 | Plusieurs joueurs, gestes, voyants | ⏳ codés et testés en unitaire, à essayer sur matériel |
 | Tuile, démarrage auto, batterie, écran de test | ⏳ codés, à essayer sur matériel |
+| Remappage | ⏳ codé et testé en unitaire, à essayer sur matériel |
 | Joy-Con Switch 1 | ⏳ non testé (pas de matériel) |
 | Manette Xbox / PS ré-exposée | ⏳ non testé (pas de matériel) |
 | Guide Shizuku (détection automatique des étapes) | ✅ testé |
