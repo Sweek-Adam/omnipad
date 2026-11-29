@@ -170,4 +170,14 @@ class VirtualPadTest {
         p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 10f))
         assertEquals(10f, p.lastMotion()!!.gz, 1e-4f)
     }
+
+    @Test
+    fun liveState_includesMotion() {
+        val p = psPad()
+        p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 90f))
+        val st = p.liveState()
+        assertEquals(13, st.size)
+        assertEquals(100, st[9])   // az in hundredths of g
+        assertEquals(9000, st[12]) // gz in hundredths of deg/s
+    }
 }

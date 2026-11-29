@@ -154,4 +154,26 @@ class PlayerHubTest {
         assertEquals(true, sink.emitted(pad1, Native.EV_ABS, Codes.ABS_X).any { it > 0 })
         assertEquals(true, sink.emitted(mouse, Native.EV_REL, Codes.REL_X).isEmpty())
     }
+
+    @Test
+    fun uprightAction() {
+        val h = hub()
+        h.update("L:jc2", PadInput(true)); h.update("R:jc2", PadInput(true))
+        h.playerAction("split", 1, 0)
+        h.playerAction("upright", 2, 0)
+        assertEquals(emptyList<String>(), h.snapshot().first { it.slot == 2 }.sideways)
+    }
+
+    @Test
+    fun sameRemap_doesNotReroute() {
+        val h = hub()
+        var calls = 0
+        h.onPlayer = { _, _ -> calls++ }
+        h.update("F:pad:/dev/input/event9", PadInput(true))
+        val r = Remap(mapOf(Btn.A to Btn.B), false, false, false)
+        h.setRemap(r)
+        val after = calls
+        h.setRemap(Remap.parse(r.serialize()))
+        assertEquals(after, calls)
+    }
 }

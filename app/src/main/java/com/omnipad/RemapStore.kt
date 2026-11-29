@@ -31,6 +31,12 @@ fun profileName(desired: String, existing: List<String>, current: String?): Stri
     return "$base ($n)"
 }
 
+/** The profile after [current] in [names], wrapping around (unknown current → first). */
+fun nextProfile(names: List<String>, current: String): String {
+    val i = names.indexOf(current)
+    return if (i < 0 || names.isEmpty()) names.firstOrNull() ?: current else names[(i + 1) % names.size]
+}
+
 /** Remap profiles and the active one, in the app's preferences. */
 object RemapStore {
     private const val PREFS = "settings"

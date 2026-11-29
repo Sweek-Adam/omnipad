@@ -105,6 +105,11 @@ fun PlayersContent(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (halves.size == 1 && halves[0] in p.sideways) {
+                    OutlinedButton(onClick = { onAction("upright", p.slot, 0) }) {
+                        Text(androidx.compose.ui.res.stringResource(com.omnipad.R.string.players_upright))
+                    }
+                }
                 if (p == sidewaysLeft && sidewaysRight != null && sidewaysRight != p) {
                     OutlinedButton(onClick = { onAction("pair", p.slot, sidewaysRight.slot) }) { Text(stringResource(R.string.players_pair)) }
                 }

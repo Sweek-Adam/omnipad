@@ -199,7 +199,7 @@
     <string-array name="guide_step_dev_lines">
         <item>Open \"About phone\" with the button below.</item>
         <item>Tap \"Software information\".</item>
-        <item>Tap \"Build number\" 7 times until the message \"Developer mode enabled\".</item>
+        <item>Tap \"Build number\" 7 times until the message \"Developer mode has been turned on\".</item>
     </string-array>
     <string name="guide_step_dev_action">Open \"About phone\"</string>
     <string name="guide_step_wifi_title">Connect to a Wi-Fi network</string>
@@ -274,7 +274,7 @@
     </string-array>
     <string name="guide_comfort_title">Shortcuts and comfort</string>
     <string-array name="guide_comfort_lines">
-        <item>OmniPad tile: pull down the top shade, tap the pencil and add the \"OmniPad\" tile. One tap starts or stops OmniPad with your last settings.</item>
+        <item>OmniPad tile: open the Quick Settings panel, tap the pencil and add the \"OmniPad\" tile. One tap starts or stops OmniPad with your last settings.</item>
         <item>Auto start: turn on the option in \"Source controllers\". OmniPad starts when a Bluetooth controller connects (not Joy-Con 2, which connect through OmniPad).</item>
         <item>Battery: shown in the \"Players\" card and the notification. An alert warns below 15 %.</item>
         <item>\"Test\" button: shows live what each virtual controller receives and lets you test vibration.</item>
@@ -353,21 +353,30 @@
     <string name="notif_autostart_unknown_pad">A controller</string>
     <string name="tile_active">Active</string>
     <string name="tile_stopped">Stopped</string>
-    <string name="ble_joycon2_left">Left Joy-Con 2</string>
-    <string name="ble_joycon2_right">Right Joy-Con 2</string>
+    <string name="ble_joycon2_left">left Joy-Con 2</string>
+    <string name="ble_joycon2_right">right Joy-Con 2</string>
     <string name="ble_describe_left">Switch 2 left: %1$s</string>
     <string name="ble_describe_right">Switch 2 right: %1$s</string>
     <string name="ble_bluetooth_off">Bluetooth is off</string>
     <string name="ble_permission_missing">Bluetooth permission missing</string>
-    <string name="ble_seen_hold_sync">%1$s seen: hold its SYNC button to connect it</string>
-    <string name="ble_found_connecting">%1$s found, connecting…</string>
+    <string name="ble_seen_hold_sync">Saw the %1$s: hold its SYNC button to connect it</string>
+    <string name="ble_found_connecting">Found the %1$s, connecting…</string>
     <string name="ble_scan_failed">BLE scan failed (%1$d)</string>
     <string name="ble_repeated_failures">Repeated failures: hold the SYNC button of the %1$s</string>
     <string name="ble_state_connecting">connecting…</string>
-    <string name="ble_no_data_retry">%1$s: no data, retrying</string>
+    <string name="ble_no_data_retry">No data from the %1$s, retrying</string>
     <string name="ble_state_initializing">connected, initializing…</string>
-    <string name="ble_disconnected">%1$s disconnected (status %2$d)</string>
+    <string name="ble_disconnected">The %1$s disconnected (status %2$d)</string>
     <string name="ble_state_no_service">Nintendo service not found</string>
     <string name="ble_gatt_missing">Joy-Con 2: GATT characteristics not found</string>
     <string name="ble_state_connected">connected</string>
+    <string name="players_upright">Upright</string>
+    <string name="notif_profile">Profile: %1$s</string>
+    <string name="remap_delete_confirm">Delete the profile \"%1$s\"?</string>
+    <string name="remap_leave_confirm">Leave without saving?</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_leave">Leave</string>
+    <string name="test_gyro">Gyroscope</string>
+    <string name="test_battery">Battery: %1$s</string>
 </resources>

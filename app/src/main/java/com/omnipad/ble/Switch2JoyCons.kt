@@ -68,6 +68,11 @@ class Switch2JoyCons(
         main.post { links.getOrNull(side)?.rumble(strong, weak) }
     }
 
+    /** Blinks the player LEDs of one side (gesture confirmation). */
+    fun blinkPlayerLed(side: Int, player: Int) {
+        main.post { links.getOrNull(side)?.blink(player) }
+    }
+
     /** Shows the player number (1..4) on one side's LEDs. */
     fun setPlayerLed(side: Int, player: Int) {
         main.post { links.getOrNull(side)?.setPlayer(player) }
@@ -189,6 +194,14 @@ class Switch2JoyCons(
         fun setPlayer(p: Int) {
             player = p.coerceIn(1, 4)
             if (initDone) send(ledCommand(player))
+        }
+
+        /** Blinks the player LED for 1.5 s (gesture confirmation), then back to solid. */
+        fun blink(p: Int) {
+            player = p.coerceIn(1, 4)
+            if (!initDone) return
+            send(ledCommand(player, blink = true))
+            main.postDelayed({ if (gatt != null) send(ledCommand(player)) }, 1500)
         }
 
         @Volatile var battery: Int? = null
@@ -375,7 +388,13 @@ class Switch2JoyCons(
         private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
 
         /** Player LEDs: low nibble = solid LEDs, bit (player - 1). */
-        private fun ledCommand(player: Int) =
-            bytes(0x09, 0x91, 0x01, 0x07, 0x00, 0x08, 0x00, 0x00, 1 shl (player - 1), 0, 0, 0, 0, 0, 0, 0)
+        private fun ledCommand(player: Int, blink: Boolean = false) =
+            bytes(0x09, 0x91, 0x01, 0x07, 0x00, 0x08, 0x00, 0x00, ledMask(player, blink), 0, 0, 0, 0, 0, 0, 0)
     }
+}
+
+/** Joy-Con 2 player LED mask: bit (player - 1) in the low nibble = solid, in the high nibble = blinking. */
+fun ledMask(player: Int, blink: Boolean): Int {
+    val bit = 1 shl (player.coerceIn(1, 4) - 1)
+    return if (blink) bit shl 4 else bit
 }

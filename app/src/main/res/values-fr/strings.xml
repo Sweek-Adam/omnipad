@@ -333,7 +333,7 @@
     </string-array>
     <string name="guide_footer">OmniPad v%1$s - développée par Adam SOUIKI</string>
     <string name="notif_shizuku_service_stopped">Service Shizuku arrêté</string>
-    <string name="notif_error">Erreur: %1$s</string>
+    <string name="notif_error">Erreur : %1$s</string>
     <string name="notif_virtual_pad_ready">Manette virtuelle prête</string>
     <string name="notif_searching_joycon2">Recherche des Joy-Con 2 : maintenez le bouton SYNC</string>
     <string name="notif_shizuku_not_allowed">Shizuku n\'autorise pas encore OmniPad : ouvrez l\'app</string>
@@ -370,4 +370,13 @@
     <string name="ble_state_no_service">service Nintendo introuvable</string>
     <string name="ble_gatt_missing">Joy-Con 2 : caractéristiques GATT introuvables</string>
     <string name="ble_state_connected">connectée</string>
+    <string name="players_upright">Verticale</string>
+    <string name="notif_profile">Profil : %1$s</string>
+    <string name="remap_delete_confirm">Supprimer le profil « %1$s » ?</string>
+    <string name="remap_leave_confirm">Quitter sans enregistrer ?</string>
+    <string name="common_delete">Supprimer</string>
+    <string name="common_cancel">Annuler</string>
+    <string name="common_leave">Quitter</string>
+    <string name="test_gyro">Gyroscope</string>
+    <string name="test_battery">Batterie : %1$s</string>
 </resources>

@@ -78,6 +78,7 @@ class PlayerHub(
     /** Active remap profile; applied to every source before routing (gestures still read raw buttons). */
     @Synchronized
     fun setRemap(r: Remap) {
+        if (r.serialize() == remap.serialize()) return // unchanged (e.g. a speed slider update): no reroute
         remap = r
         rerouteAll()
     }
@@ -132,6 +133,8 @@ class PlayerHub(
                 if (x != null && y != null) players.pair(x, y)
             }
             "move" -> players.move(a, b)
+            "upright" -> slots.getOrNull(a - 1)?.firstOrNull { players.isSideways(it) }
+                ?.let { players.setSideways(it, false) }
             "sideways" -> slots.getOrNull(a - 1)?.firstOrNull { kindOf(it) != SourceKind.FULL }
                 ?.let { players.setSideways(it, true) }
         }

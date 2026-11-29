@@ -27,7 +27,7 @@ interface IBridge {
     oneway void playerAction(String action, int a, int b) = 10;
     // Battery percent per source key as JSON: {"L:jc1:/dev/input/event5": 80, ...}
     String batteries() = 11;
-    // What player [slot]'s virtual pad sends: [buttons, lx, ly, rx, ry, lt, rt] (empty if none).
+    // What player [slot]'s virtual pad sends: [buttons, lx, ly, rx, ry, lt, rt, ax, ay, az, gx, gy, gz] (empty if none).
     int[] liveState(int slot) = 12;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;

@@ -20,11 +20,11 @@ class AutoStartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != BluetoothDevice.ACTION_ACL_CONNECTED) return
         val config = ConfigStore.load(context)
-        if (!config.autoStart || BridgeForegroundService.running.value) return
+        if (BridgeForegroundService.running.value) return
         val device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java) ?: return
         val name = runCatching { device.name }.getOrNull()
         val cls = runCatching { device.bluetoothClass }.getOrNull()
-        if (!isController(name, cls?.majorDeviceClass ?: 0, cls?.deviceClass ?: 0)) return
+        if (!shouldAutoStart(config, name, cls?.majorDeviceClass ?: 0, cls?.deviceClass ?: 0)) return
         // No Shizuku check here: in a freshly started process its binder arrives a moment later;
         // the service waits for it.
         try {

@@ -41,6 +41,7 @@ class BridgeForegroundService : Service() {
         private const val ACTION_UPDATE = "update"
         private const val ACTION_RECENTER = "recenter"
         private const val ACTION_PLAYER = "player"
+        private const val ACTION_NEXT_PROFILE = "next_profile"
         private const val CHANNEL = "bridge"
         private const val ALERT_CHANNEL = "battery"
         private const val ACTION_STOP = "stop"
@@ -78,7 +79,7 @@ class BridgeForegroundService : Service() {
 
         /** Live state of a player's virtual pad (test screen), null when unavailable. Blocking binder call. */
         fun liveState(slot: Int): IntArray? = instance?.bridge?.let { b ->
-            runCatching { b.liveState(slot) }.getOrNull()?.takeIf { it.size >= 7 }
+            runCatching { b.liveState(slot) }.getOrNull()?.takeIf { it.size >= 13 }
         }
 
         @Volatile private var instance: BridgeForegroundService? = null
@@ -132,6 +133,10 @@ class BridgeForegroundService : Service() {
         override fun onPlayerLed(side: Int, player: Int) {
             switch2?.setPlayerLed(side, player)
         }
+
+        override fun onPlayerLedBlink(side: Int, player: Int) {
+            switch2?.blinkPlayerLed(side, player)
+        }
     }
 
     /** Vibrates the phone when no controller can (option "Vibrate the phone"). */
@@ -160,6 +165,15 @@ class BridgeForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_NEXT_PROFILE) {
+            val names = RemapStore.profiles(this).map { it.name }
+            RemapStore.setActive(this, nextProfile(names, RemapStore.activeName(this)))
+            val c = (config ?: ConfigStore.load(this)).copy(remap = RemapStore.activeText(this))
+            config = c
+            bridge?.let { b -> runCatching { b.updateConfig(c.toBundle()) } }
+            getSystemService(NotificationManager::class.java).notify(1, buildNotification())
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_PLAYER) {
             val action = intent.getStringExtra("action") ?: return START_NOT_STICKY
             bridge?.let { b -> runCatching { b.playerAction(action, intent.getIntExtra("a", 0), intent.getIntExtra("b", 0)) } }
@@ -181,7 +195,7 @@ class BridgeForegroundService : Service() {
             return START_NOT_STICKY
         }
         startForeground(1, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-        val c = intent?.getBundleExtra(EXTRA_CONFIG)?.let { BridgeConfig.fromBundle(it) } ?: BridgeConfig()
+        val c = intent?.getBundleExtra(EXTRA_CONFIG)?.let { BridgeConfig.fromBundle(it) } ?: ConfigStore.load(this)
         switch2?.stop()
         switch2 = null
         config = c
@@ -350,6 +364,16 @@ class BridgeForegroundService : Service() {
             .setContentText(lastNotificationText.ifEmpty { getString(R.string.notif_default_text) })
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, getString(R.string.notif_stop), stop).build())
+            .also { b ->
+                if (RemapStore.profiles(this).size > 1) {
+                    val next = PendingIntent.getService(
+                        this, 4, Intent(this, BridgeForegroundService::class.java).setAction(ACTION_NEXT_PROFILE),
+                        PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    val label = getString(R.string.notif_profile, RemapStore.displayName(this, RemapStore.activeName(this)))
+                    b.addAction(Notification.Action.Builder(null, label, next).build())
+                }
+            }
             .setOngoing(true)
             .build()
     }

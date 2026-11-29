@@ -100,12 +100,6 @@ class VirtualPad(
     @Volatile var onRumble: ((Int, Int) -> Unit)? = null
     private val rumbleMixer = RumbleMixer()
 
-    val pointerDevice: String get() = when {
-        mouseFd >= 0 -> "souris"
-        touchFd >= 0 -> "pavé tactile"
-        else -> "aucun"
-    }
-
     @Synchronized
     fun setPointer(speed: Int, sensitivity: Int) {
         maxSpeed = speed.coerceIn(200, 5000).toDouble()
@@ -335,9 +329,16 @@ class VirtualPad(
 
     private var live = IntArray(7)
 
-    /** What the pad currently sends: [logical buttons, lx, ly, rx, ry, lt, rt] (for the test screen). */
+    /**
+     * What the pad currently sends, for the test screen: [logical buttons, lx, ly, rx, ry, lt, rt,
+     * ax, ay, az (hundredths of g), gx, gy, gz (hundredths of deg/s)].
+     */
     @Synchronized
-    fun liveState(): IntArray = live.copyOf()
+    fun liveState(): IntArray {
+        val m = lastMotionValue
+        fun c(v: Float?) = ((v ?: 0f) * 100).toInt()
+        return live.copyOf() + intArrayOf(c(m?.ax), c(m?.ay), c(m?.az), c(m?.gx), c(m?.gy), c(m?.gz))
+    }
 
     private fun trackShift(key: String, prev: PadInput?, now: PadInput?) {
         val was = prev != null && prev.buttons and Btn.MINUS != 0

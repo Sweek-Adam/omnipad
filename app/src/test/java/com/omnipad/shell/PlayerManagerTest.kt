@@ -97,4 +97,14 @@ class PlayerManagerTest {
         assertEquals(listOf("L:jc2", "R:jc2"), pm.slots()[0])
         assertEquals(false, pm.isSideways("L:jc2"))
     }
+
+    @Test
+    fun upright_clearsSideways() {
+        pm.connect("L:jc2"); pm.connect("R:jc2")
+        pm.split(1)
+        pm.disconnect("R:jc2")
+        pm.setSideways("L:jc2", false)
+        assertEquals(false, pm.isSideways("L:jc2"))
+        assertEquals(1, pm.slotOf("L:jc2"))
+    }
 }

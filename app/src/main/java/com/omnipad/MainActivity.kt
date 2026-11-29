@@ -239,6 +239,7 @@ class MainActivity : ComponentActivity() {
         var phoneRumble by remember { mutableStateOf(initialPhoneRumble) }
         var motionOn by remember { mutableStateOf(initialMotion) }
         var mergeAll by remember { mutableStateOf(initialMergeAll) }
+        var confirmDelete by remember { mutableStateOf(false) }
         var dsuOn by remember { mutableStateOf(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("dsu", false)) }
         var autoStart by remember { mutableStateOf(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("autoStart", false)) }
         val playersJson by BridgeForegroundService.players.collectAsState()
@@ -464,43 +465,6 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            @Suppress("UNUSED_VARIABLE") val rv = remapVersion.intValue // recompose after edits
-            val profiles = RemapStore.profiles(this@MainActivity)
-            val active = RemapStore.activeName(this@MainActivity)
-            CollapsibleCard("card_remap", stringResource(R.string.card_remap_title), summary = RemapStore.displayName(this@MainActivity, active)) {
-                for (prof in profiles) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.RadioButton(selected = prof.name == active, onClick = {
-                            RemapStore.setActive(this@MainActivity, prof.name)
-                            remapVersion.intValue++
-                            BridgeForegroundService.update(this@MainActivity, currentConfig())
-                        })
-                        Text(RemapStore.displayName(this@MainActivity, prof.name), Modifier.weight(1f))
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { editing.value = profiles.firstOrNull { it.name == active } },
-                        enabled = active != DEFAULT_PROFILE,
-                    ) { Text(stringResource(R.string.card_remap_edit)) }
-                    OutlinedButton(onClick = {
-                        var n = profiles.size
-                        while (profiles.any { it.name == getString(R.string.card_remap_new_profile, n) }) n++
-                        editing.value = RemapProfile(getString(R.string.card_remap_new_profile, n), "")
-                    }) { Text(stringResource(R.string.card_remap_new)) }
-                    OutlinedButton(
-                        onClick = {
-                            RemapStore.saveProfiles(this@MainActivity, profiles.filter { it.name != active })
-                            RemapStore.setActive(this@MainActivity, DEFAULT_PROFILE)
-                            remapVersion.intValue++
-                            BridgeForegroundService.update(this@MainActivity, currentConfig())
-                        },
-                        enabled = active != DEFAULT_PROFILE,
-                    ) { Text(stringResource(R.string.card_remap_delete)) }
-                }
-                Text(stringResource(R.string.card_remap_hint), style = MaterialTheme.typography.bodySmall)
-            }
-
             val hasGyro = profile != Profile.XBOX
             CollapsibleCard(
                 "card_motion", stringResource(R.string.card_motion_title),
@@ -535,6 +499,56 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
+            @Suppress("UNUSED_VARIABLE") val rv = remapVersion.intValue // recompose after edits
+            val profiles = RemapStore.profiles(this@MainActivity)
+            val active = RemapStore.activeName(this@MainActivity)
+            CollapsibleCard("card_remap", stringResource(R.string.card_remap_title), summary = RemapStore.displayName(this@MainActivity, active)) {
+                for (prof in profiles) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(selected = prof.name == active, onClick = {
+                            RemapStore.setActive(this@MainActivity, prof.name)
+                            remapVersion.intValue++
+                            BridgeForegroundService.update(this@MainActivity, currentConfig())
+                        })
+                        Text(RemapStore.displayName(this@MainActivity, prof.name), Modifier.weight(1f))
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { editing.value = profiles.firstOrNull { it.name == active } },
+                        enabled = active != DEFAULT_PROFILE,
+                    ) { Text(stringResource(R.string.card_remap_edit)) }
+                    OutlinedButton(onClick = {
+                        var n = profiles.size
+                        while (profiles.any { it.name == getString(R.string.card_remap_new_profile, n) }) n++
+                        editing.value = RemapProfile(getString(R.string.card_remap_new_profile, n), "")
+                    }) { Text(stringResource(R.string.card_remap_new)) }
+                    OutlinedButton(
+                        onClick = { confirmDelete = true },
+                        enabled = active != DEFAULT_PROFILE,
+                    ) { Text(stringResource(R.string.card_remap_delete)) }
+                }
+                Text(stringResource(R.string.card_remap_hint), style = MaterialTheme.typography.bodySmall)
+            }
+
+            if (confirmDelete) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmDelete = false },
+                    title = { Text(stringResource(R.string.remap_delete_confirm, RemapStore.displayName(this@MainActivity, active))) },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(onClick = {
+                            confirmDelete = false
+                            RemapStore.saveProfiles(this@MainActivity, profiles.filter { it.name != active })
+                            RemapStore.setActive(this@MainActivity, DEFAULT_PROFILE)
+                            remapVersion.intValue++
+                            BridgeForegroundService.update(this@MainActivity, currentConfig())
+                        }) { Text(stringResource(R.string.common_delete)) }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.common_cancel)) }
+                    },
+                )
+            }
             val updateAvailable by com.omnipad.update.UpdateManager.available.collectAsState()
             CollapsibleCard(
                 "card_updates", stringResource(R.string.card_updates_title),

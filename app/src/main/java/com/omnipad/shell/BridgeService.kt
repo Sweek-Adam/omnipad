@@ -59,6 +59,12 @@ class BridgeService : IBridge.Stub() {
                 key.contains(":jc1:") -> reader?.setPlayerLed(key, slot)
             }
         }
+        h.onGesture = {
+            // Confirm pair / split / sideways on every Joy-Con 2 by blinking its (new) player number.
+            for (info in h.snapshot()) for (k in info.sources) if (k.endsWith(":jc2")) {
+                runCatching { callback?.onPlayerLedBlink(if (k.startsWith("L:")) 0 else 1, info.slot) }
+            }
+        }
         val fd = h.start()
         if (fd < 0) return ShellText.t("pad_create_failed")
         hub = h

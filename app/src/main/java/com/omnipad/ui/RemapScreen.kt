@@ -60,11 +60,15 @@ fun RemapScreen(profile: RemapProfile, onSave: (RemapProfile) -> Unit, onBack: (
     var invL by remember(profile) { mutableStateOf(initial.invertLeftY) }
     var invR by remember(profile) { mutableStateOf(initial.invertRightY) }
     var picking by remember { mutableStateOf<Int?>(null) }
+    var confirmLeave by remember { mutableStateOf(false) }
+    val dirty = name != profile.name || Remap(map.toMap(), swap, invL, invR).serialize() != initial.serialize()
+    val back = { if (dirty) confirmLeave = true else onBack() }
+    androidx.activity.compose.BackHandler(onBack = back)
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 6.dp) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onClick = onBack) {
+                FilledTonalButton(onClick = back) {
                     Text("←", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text("  " + stringResource(R.string.remap_back), style = MaterialTheme.typography.titleSmall)
                 }
@@ -104,6 +108,23 @@ fun RemapScreen(profile: RemapProfile, onSave: (RemapProfile) -> Unit, onBack: (
             }
             OutlinedButton(onClick = { map.clear(); swap = false; invL = false; invR = false }) { Text(stringResource(R.string.remap_reset)) }
         }
+    }
+
+    if (confirmLeave) {
+        AlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text(androidx.compose.ui.res.stringResource(com.omnipad.R.string.remap_leave_confirm)) },
+            confirmButton = {
+                TextButton(onClick = { confirmLeave = false; onBack() }) {
+                    Text(androidx.compose.ui.res.stringResource(com.omnipad.R.string.common_leave))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmLeave = false }) {
+                    Text(androidx.compose.ui.res.stringResource(com.omnipad.R.string.common_cancel))
+                }
+            },
+        )
     }
 
     picking?.let { from ->
