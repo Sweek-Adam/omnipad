@@ -160,4 +160,14 @@ class VirtualPadTest {
         assertTrue(st[0] and Btn.B != 0)
         assertTrue(st[3] > 0)
     }
+
+    @Test
+    fun motionWithoutNode_isKeptForDsu() {
+        val p = VirtualPad(
+            Profile.forId(Profile.XBOX), false, VirtualPad.CURSOR_MOUSE, sink = sink, clockNs = { nowNs },
+            ticker = false, motion = true,
+        ).also { it.open() }
+        p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 10f))
+        assertEquals(10f, p.lastMotion()!!.gz, 1e-4f)
+    }
 }

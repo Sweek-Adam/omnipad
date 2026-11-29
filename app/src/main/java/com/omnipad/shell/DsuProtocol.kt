@@ -74,10 +74,16 @@ object DsuProtocol {
         b.put(trigger(s.rt, r2)); b.put(trigger(s.lt, l2))
         repeat(12) { b.put(0) }                       // two touch points, inactive
         b.putLong(s.timestampUs)
-        val m = s.motion
+        val m = s.motion?.let { toDsu(it) }
         b.putFloat(m?.ax ?: 0f); b.putFloat(m?.ay ?: 0f); b.putFloat(m?.az ?: 0f)
         b.putFloat(m?.gx ?: 0f); b.putFloat(m?.gy ?: 0f); b.putFloat(m?.gz ?: 0f) // pitch, yaw, roll
     }
+
+    /**
+     * hid-playstation frame → DSU convention. Confirmed: lying flat must read accel Y = -1 g (Dolphin maps
+     * "Accel Up" to -Y). Other signs are kept as-is until checked in an emulator (single place to adjust).
+     */
+    fun toDsu(m: Motion): Motion = m.copy(ay = -m.ay)
 
     /** Client packet → request, or null when truncated, not "DSUC", or the CRC is wrong. */
     fun parseRequest(p: ByteArray): DsuRequest? {

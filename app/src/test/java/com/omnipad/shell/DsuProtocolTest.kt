@@ -39,7 +39,7 @@ class DsuProtocolTest {
     @Test fun padData_encodesMotion() {
         val p = DsuProtocol.padData(1, slot(m = Motion(0f, 0f, 1f, 0f, 0f, 90f)), 0)
         assertEquals(1234L, le(p).getLong(68))
-        assertEquals(1f, le(p).getFloat(84), 1e-6f)  // accel Z
+        assertEquals(1f, le(p).getFloat(84), 1e-6f)  // accel Z (unchanged)
         assertEquals(90f, le(p).getFloat(96), 1e-6f) // roll
     }
 
@@ -73,4 +73,10 @@ class DsuProtocolTest {
     }
 
     @Test fun truncated_isRejected() = assertNull(DsuProtocol.parseRequest(ByteArray(10)))
+
+    @Test fun flatPad_accelYIsMinus1g() {
+        // hid-playstation frame: lying flat reads +1 g on Y; DSU clients (Dolphin "Accel Up" = -Y) expect -1 g.
+        val p = DsuProtocol.padData(1, slot(m = Motion(0f, 1f, 0f, 0f, 0f, 0f)), 0)
+        assertEquals(-1f, le(p).getFloat(80), 1e-6f)
+    }
 }

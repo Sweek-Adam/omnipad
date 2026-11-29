@@ -513,16 +513,17 @@ class MainActivity : ComponentActivity() {
                         enabled = running && motionOn,
                     ) { Text("Recentrer (manette posée à plat)") }
                     if (running && motionOn) MotionReadout(profile)
-                    ToggleRow("Serveur DSU pour émulateurs", dsuOn, !running) {
-                        dsuOn = it
-                        getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("dsu", it).apply()
-                    }
-                    Text(
-                        "Pour les émulateurs qui lisent le gyroscope en « DSU / Cemuhook » : adresse 127.0.0.1, port 26760. " +
-                            "Joueurs 1 à 4 = emplacements 1 à 4.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
                 }
+                // DSU works with every profile (it is the only gyro path for the Xbox profile).
+                ToggleRow("Serveur DSU pour émulateurs", dsuOn, !running) {
+                    dsuOn = it
+                    getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("dsu", it).apply()
+                }
+                Text(
+                    "Pour les émulateurs qui lisent le gyroscope en « DSU / Cemuhook » : adresse 127.0.0.1, port 26760. " +
+                        "Joueurs 1 à 4 = emplacements 1 à 4.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
 
             if (status.isNotBlank()) {

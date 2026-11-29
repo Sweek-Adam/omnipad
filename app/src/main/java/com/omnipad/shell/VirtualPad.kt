@@ -182,7 +182,7 @@ class VirtualPad(
     fun updateMotion(key: String, m: Motion?) {
         if (m == null) { motionSelector.remove(key); checkMotionLost(); return }
         motionSelector.update(key, m)
-        if (motionFd < 0 || motionSelector.currentKey() != key) return
+        if (motionSelector.currentKey() != key) return
         lastMotionKey = key
         val frame = when {
             key.startsWith("R:") -> MotionFrame.JOYCON_RIGHT
@@ -190,7 +190,8 @@ class VirtualPad(
             else -> MotionFrame.DUALSENSE
         }
         val corrected = gyroBiases.getOrPut(key) { GyroBias() }.feed(orient(m, frame))
-        lastMotionValue = corrected
+        lastMotionValue = corrected // also used by the DSU server, even without a motion node (Xbox profile)
+        if (motionFd < 0) return
         val v = MotionEncoder.toEvents(corrected)
         lastAccel = intArrayOf(v[0], v[1], v[2])
         emitMotion(v)
@@ -206,9 +207,10 @@ class VirtualPad(
 
     /** The source that drove the node is gone and none replaces it: stop the rotation once (gyro 0). */
     private fun checkMotionLost() {
-        if (motionFd < 0 || lastMotionKey == null || motionSelector.currentKey() != null) return
+        if (lastMotionKey == null || motionSelector.currentKey() != null) return
         lastMotionKey = null
         lastMotionValue = lastMotionValue?.copy(gx = 0f, gy = 0f, gz = 0f)
+        if (motionFd < 0) return
         emitMotion(intArrayOf(lastAccel[0], lastAccel[1], lastAccel[2], 0, 0, 0))
     }
 
