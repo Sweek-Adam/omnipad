@@ -15,6 +15,8 @@ class DeviceSpec(
     val rels: IntArray,
     /** Number of force-feedback effects (0 = no rumble). */
     val ffEffects: Int = 0,
+    /** MSC event codes (e.g. MSC_TIMESTAMP) the device sends. */
+    val msc: IntArray = IntArray(0),
 )
 
 /** Where VirtualPad writes: real uinput devices in production, a recorder in tests. */
@@ -30,7 +32,7 @@ interface InputSink {
 object NativeSink : InputSink {
     override fun create(spec: DeviceSpec): Int = Native.uinputCreate(
         spec.name, spec.bus, spec.vendor, spec.product, spec.version,
-        spec.keys, spec.axes, spec.props, spec.phys, spec.rels, spec.ffEffects,
+        spec.keys, spec.axes, spec.props, spec.phys, spec.rels, spec.ffEffects, spec.msc,
     )
 
     override fun emit(handle: Int, events: IntArray) {

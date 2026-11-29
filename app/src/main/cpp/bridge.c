@@ -15,7 +15,7 @@
 JNIEXPORT jint JNICALL
 JNI(uinputCreate)(JNIEnv *env, jclass clazz, jstring jname, jint bus, jint vendor,
                   jint product, jint version, jintArray jkeys, jintArray jaxes,
-                  jintArray jprops, jstring jphys, jintArray jrels, jint ffEffects) {
+                  jintArray jprops, jstring jphys, jintArray jrels, jint ffEffects, jintArray jmsc) {
     // Read/write: force-feedback requests from games are read back from this fd.
     int fd = open("/dev/uinput", O_RDWR | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) return -errno;
@@ -45,6 +45,14 @@ JNI(uinputCreate)(JNIEnv *env, jclass clazz, jstring jname, jint bus, jint vendo
     jint *keys = (*env)->GetIntArrayElements(env, jkeys, NULL);
     for (jsize i = 0; i < nk; i++) ioctl(fd, UI_SET_KEYBIT, keys[i]);
     (*env)->ReleaseIntArrayElements(env, jkeys, keys, JNI_ABORT);
+
+    jsize nm = (*env)->GetArrayLength(env, jmsc);
+    if (nm > 0) {
+        ioctl(fd, UI_SET_EVBIT, EV_MSC);
+        jint *msc = (*env)->GetIntArrayElements(env, jmsc, NULL);
+        for (jsize i = 0; i < nm; i++) ioctl(fd, UI_SET_MSCBIT, msc[i]);
+        (*env)->ReleaseIntArrayElements(env, jmsc, msc, JNI_ABORT);
+    }
 
     if (ffEffects > 0) {
         ioctl(fd, UI_SET_EVBIT, EV_FF);
@@ -173,15 +181,15 @@ JNI(evdevHasCode)(JNIEnv *env, jclass clazz, jint fd, jint type, jint code) {
     return (bits[code / 8] & (1 << (code % 8))) ? JNI_TRUE : JNI_FALSE;
 }
 
-// returns [value, minimum, maximum] of an absolute axis
+// returns [value, minimum, maximum, resolution] of an absolute axis
 JNIEXPORT jintArray JNICALL
 JNI(evdevAbsInfo)(JNIEnv *env, jclass clazz, jint fd, jint code) {
     struct input_absinfo info;
     memset(&info, 0, sizeof(info));
     ioctl(fd, EVIOCGABS(code), &info);
-    jint vals[3] = {info.value, info.minimum, info.maximum};
-    jintArray out = (*env)->NewIntArray(env, 3);
-    (*env)->SetIntArrayRegion(env, out, 0, 3, vals);
+    jint vals[4] = {info.value, info.minimum, info.maximum, info.resolution};
+    jintArray out = (*env)->NewIntArray(env, 4);
+    (*env)->SetIntArrayRegion(env, out, 0, 4, vals);
     return out;
 }
 

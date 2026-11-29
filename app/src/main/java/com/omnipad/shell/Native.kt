@@ -4,7 +4,7 @@ package com.omnipad.shell
 object Native {
     @JvmStatic external fun uinputCreate(
         name: String, bus: Int, vendor: Int, product: Int, version: Int,
-        keys: IntArray, axes: IntArray, props: IntArray, phys: String, rels: IntArray, ffEffects: Int,
+        keys: IntArray, axes: IntArray, props: IntArray, phys: String, rels: IntArray, ffEffects: Int, msc: IntArray,
     ): Int
 
     @JvmStatic external fun uinputEmit(fd: Int, events: IntArray): Int
