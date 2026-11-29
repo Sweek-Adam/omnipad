@@ -1,0 +1,51 @@
+package com.omnipad
+
+import android.os.Bundle
+
+/** Everything the bridge needs to run; travels app → shell service as a Bundle. */
+data class BridgeConfig(
+    val profileId: Int = 0,
+    val nintendoLayout: Boolean = false,
+    val switch1: Boolean = true,
+    val switch2: Boolean = true,
+    val gamepads: Boolean = false,
+    val cursorMode: Int = 0,
+    val speed: Int = 1500,
+    val sensitivity: Int = 5,
+    val rumbleEnabled: Boolean = true,
+    val rumbleIntensity: Int = 100,
+    val phoneRumbleFallback: Boolean = false,
+) {
+    fun toMap(): Map<String, Any> = mapOf(
+        "profileId" to profileId, "nintendoLayout" to nintendoLayout,
+        "switch1" to switch1, "switch2" to switch2, "gamepads" to gamepads,
+        "cursorMode" to cursorMode, "speed" to speed, "sensitivity" to sensitivity,
+        "rumbleEnabled" to rumbleEnabled, "rumbleIntensity" to rumbleIntensity,
+        "phoneRumbleFallback" to phoneRumbleFallback,
+    )
+
+    fun toBundle(): Bundle = Bundle().apply {
+        for ((k, v) in toMap()) when (v) {
+            is Int -> putInt(k, v)
+            is Boolean -> putBoolean(k, v)
+        }
+    }
+
+    companion object {
+        private val defaults = BridgeConfig()
+
+        fun fromMap(m: Map<String, Any?>): BridgeConfig {
+            fun int(k: String, d: Int) = (m[k] as? Int) ?: d
+            fun bool(k: String, d: Boolean) = (m[k] as? Boolean) ?: d
+            return BridgeConfig(
+                int("profileId", defaults.profileId), bool("nintendoLayout", defaults.nintendoLayout),
+                bool("switch1", defaults.switch1), bool("switch2", defaults.switch2), bool("gamepads", defaults.gamepads),
+                int("cursorMode", defaults.cursorMode), int("speed", defaults.speed), int("sensitivity", defaults.sensitivity),
+                bool("rumbleEnabled", defaults.rumbleEnabled), int("rumbleIntensity", defaults.rumbleIntensity),
+                bool("phoneRumbleFallback", defaults.phoneRumbleFallback),
+            )
+        }
+
+        fun fromBundle(b: Bundle): BridgeConfig = fromMap(b.keySet().associateWith { @Suppress("DEPRECATION") b.get(it) })
+    }
+}

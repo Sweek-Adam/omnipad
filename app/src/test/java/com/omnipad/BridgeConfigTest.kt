@@ -1,0 +1,25 @@
+package com.omnipad
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class BridgeConfigTest {
+    @Test
+    fun roundTrip() {
+        val c = BridgeConfig(
+            profileId = 1, nintendoLayout = true, switch1 = false, switch2 = true, gamepads = true,
+            cursorMode = 1, speed = 2300, sensitivity = 7,
+            rumbleEnabled = false, rumbleIntensity = 40, phoneRumbleFallback = true,
+        )
+        assertEquals(c, BridgeConfig.fromMap(c.toMap()))
+    }
+
+    @Test
+    fun missingKeys_useDefaults() {
+        val c = BridgeConfig.fromMap(emptyMap())
+        assertEquals(100, c.rumbleIntensity)
+        assertEquals(true, c.rumbleEnabled)
+        assertEquals(false, c.phoneRumbleFallback)
+        assertEquals(1500, c.speed)
+    }
+}

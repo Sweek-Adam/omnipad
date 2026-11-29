@@ -22,7 +22,7 @@ object Native {
     const val EV_KEY = 1
     const val EV_REL = 2
     const val EV_ABS = 3
-
-    /** phys string set on our own uinput devices, so the reader never captures them. */
-    const val OUR_PHYS = "omnipad/virtual"
 }
+
+/** True for our own uinput devices (phys "omnipad/p<N>", "omnipad/mouse"), which the reader must never capture. */
+fun isOwnDevice(phys: String): Boolean = phys.startsWith("omnipad/")

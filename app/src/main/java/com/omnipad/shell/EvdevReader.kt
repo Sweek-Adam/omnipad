@@ -208,7 +208,7 @@ class EvdevReader(
     }
 
     private fun classify(path: String, fd: Int, androidKl: () -> Map<String, String>): Dev? {
-        if (Native.evdevPhys(fd) == Native.OUR_PHYS) return null // our own virtual pad
+        if (isOwnDevice(Native.evdevPhys(fd))) return null // our own virtual devices
         val id = Native.evdevId(fd)
         val name = Native.evdevName(fd)
         val (vendor, product, version) = Triple(id[1], id[2], id[3])

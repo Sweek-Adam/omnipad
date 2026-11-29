@@ -65,7 +65,7 @@ import rikka.shizuku.Shizuku
 
 class MainActivity : ComponentActivity() {
 
-    private var pendingStart: BridgeForegroundService.Config? = null
+    private var pendingStart: BridgeConfig? = null
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
     ).filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
 
     /** Starts the bridge only once Bluetooth permissions are granted (the service needs them). */
-    private fun startIfAllowed(c: BridgeForegroundService.Config) {
+    private fun startIfAllowed(c: BridgeConfig) {
         if (missingPermissions().isEmpty()) {
             BridgeForegroundService.start(this, c)
         } else {
@@ -171,7 +171,7 @@ class MainActivity : ComponentActivity() {
         initialPads: Boolean,
         initialCursor: Int, initialSpeed: Int, initialSens: Int,
         onSavePointer: (Int, Int, Int) -> Unit,
-        onSave: (BridgeForegroundService.Config) -> Unit,
+        onSave: (BridgeConfig) -> Unit,
     ) {
         var profile by remember { mutableIntStateOf(initialProfile) }
         var layout by remember { mutableStateOf(initialLayout) }
@@ -181,9 +181,14 @@ class MainActivity : ComponentActivity() {
         var cursor by remember { mutableIntStateOf(initialCursor) }
         var speed by remember { mutableFloatStateOf(initialSpeed.toFloat()) }
         var sens by remember { mutableFloatStateOf(initialSens.toFloat()) }
+        fun currentConfig() = BridgeConfig(
+            profileId = profile, nintendoLayout = layout, switch1 = s1, switch2 = s2, gamepads = pads,
+            cursorMode = if (profile == Profile.DUALSENSE) cursor else 0,
+            speed = speed.toInt(), sensitivity = sens.toInt(),
+        )
         fun pushPointer() {
             onSavePointer(cursor, speed.toInt(), sens.toInt())
-            BridgeForegroundService.updatePointer(this@MainActivity, speed.toInt(), sens.toInt())
+            BridgeForegroundService.update(this@MainActivity, currentConfig())
         }
         val running by BridgeForegroundService.running.collectAsState()
         val status by BridgeForegroundService.status.collectAsState()
@@ -371,10 +376,7 @@ class MainActivity : ComponentActivity() {
                 if (!running) {
                     Button(
                         onClick = {
-                            val effectiveCursor = if (profile == Profile.DUALSENSE) cursor else 0
-                            val c = BridgeForegroundService.Config(
-                                profile, layout, s1, s2, pads, effectiveCursor, speed.toInt(), sens.toInt(),
-                            )
+                            val c = currentConfig()
                             onSave(c)
                             if (missingPermissions().isEmpty()) {
                                 BridgeForegroundService.start(this@MainActivity, c)

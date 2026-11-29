@@ -25,44 +25,29 @@ import rikka.shizuku.Shizuku
  */
 class BridgeForegroundService : Service() {
 
-    data class Config(
-        val profileId: Int, val nintendoLayout: Boolean,
-        val switch1: Boolean, val switch2: Boolean, val gamepads: Boolean,
-        val cursorMode: Int, val speed: Int, val sensitivity: Int,
-    )
-
     companion object {
         private val _status = MutableStateFlow("")
         val status: StateFlow<String> = _status
         private val _running = MutableStateFlow(false)
         val running: StateFlow<Boolean> = _running
 
-        private const val EXTRA_PROFILE = "profile"
-        private const val EXTRA_LAYOUT = "layout"
-        private const val EXTRA_S1 = "s1"
-        private const val EXTRA_S2 = "s2"
-        private const val EXTRA_PADS = "pads"
-        private const val EXTRA_CURSOR = "cursor"
-        private const val EXTRA_SPEED = "speed"
-        private const val EXTRA_SENS = "sens"
-        private const val ACTION_POINTER = "pointer"
+        private const val EXTRA_CONFIG = "config"
+        private const val ACTION_UPDATE = "update"
         private const val CHANNEL = "bridge"
         private const val ACTION_STOP = "stop"
 
-        fun start(context: Context, c: Config) {
-            val i = Intent(context, BridgeForegroundService::class.java)
-                .putExtra(EXTRA_PROFILE, c.profileId).putExtra(EXTRA_LAYOUT, c.nintendoLayout)
-                .putExtra(EXTRA_S1, c.switch1).putExtra(EXTRA_S2, c.switch2).putExtra(EXTRA_PADS, c.gamepads)
-                .putExtra(EXTRA_CURSOR, c.cursorMode).putExtra(EXTRA_SPEED, c.speed).putExtra(EXTRA_SENS, c.sensitivity)
-            context.startForegroundService(i)
+        fun start(context: Context, c: BridgeConfig) {
+            context.startForegroundService(
+                Intent(context, BridgeForegroundService::class.java).putExtra(EXTRA_CONFIG, c.toBundle()),
+            )
         }
 
-        /** Applies new pointer speed / sensitivity to a running bridge. */
-        fun updatePointer(context: Context, speed: Int, sensitivity: Int) {
+        /** Applies live settings (pointer speed / sensitivity, rumble) to a running bridge. */
+        fun update(context: Context, c: BridgeConfig) {
             if (!running.value) return
             context.startService(
-                Intent(context, BridgeForegroundService::class.java).setAction(ACTION_POINTER)
-                    .putExtra(EXTRA_SPEED, speed).putExtra(EXTRA_SENS, sensitivity),
+                Intent(context, BridgeForegroundService::class.java).setAction(ACTION_UPDATE)
+                    .putExtra(EXTRA_CONFIG, c.toBundle()),
             )
         }
 
@@ -73,7 +58,7 @@ class BridgeForegroundService : Service() {
 
     private val main = Handler(Looper.getMainLooper())
     private var bridge: IBridge? = null
-    private var config: Config? = null
+    private var config: BridgeConfig? = null
     private var switch2: Switch2JoyCons? = null
     private val appLog = ArrayDeque<String>()
 
@@ -98,8 +83,8 @@ class BridgeForegroundService : Service() {
         }
     }
 
-    private fun startPad(b: IBridge, c: Config) = Thread {
-        val result = runCatching { b.start(c.profileId, c.nintendoLayout, c.switch1, c.gamepads, c.cursorMode, c.speed, c.sensitivity) }
+    private fun startPad(b: IBridge, c: BridgeConfig) = Thread {
+        val result = runCatching { b.start(c.toBundle()) }
             .getOrElse { "Erreur: ${it.message}" }
         log(if (result == "OK") "Manette virtuelle prête" else result)
     }.start()
@@ -114,11 +99,10 @@ class BridgeForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_POINTER) {
-            val speed = intent.getIntExtra(EXTRA_SPEED, 1500)
-            val sens = intent.getIntExtra(EXTRA_SENS, 5)
-            config = config?.copy(speed = speed, sensitivity = sens)
-            bridge?.let { b -> runCatching { b.setPointer(speed, sens) } }
+        if (intent?.action == ACTION_UPDATE) {
+            val c = intent.getBundleExtra(EXTRA_CONFIG)?.let { BridgeConfig.fromBundle(it) } ?: return START_NOT_STICKY
+            config = c
+            bridge?.let { b -> runCatching { b.updateConfig(c.toBundle()) } }
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_STOP) {
@@ -127,16 +111,7 @@ class BridgeForegroundService : Service() {
             return START_NOT_STICKY
         }
         startForeground(1, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-        val c = Config(
-            intent?.getIntExtra(EXTRA_PROFILE, 0) ?: 0,
-            intent?.getBooleanExtra(EXTRA_LAYOUT, false) ?: false,
-            intent?.getBooleanExtra(EXTRA_S1, true) ?: true,
-            intent?.getBooleanExtra(EXTRA_S2, true) ?: true,
-            intent?.getBooleanExtra(EXTRA_PADS, false) ?: false,
-            intent?.getIntExtra(EXTRA_CURSOR, 0) ?: 0,
-            intent?.getIntExtra(EXTRA_SPEED, 1500) ?: 1500,
-            intent?.getIntExtra(EXTRA_SENS, 5) ?: 5,
-        )
+        val c = intent?.getBundleExtra(EXTRA_CONFIG)?.let { BridgeConfig.fromBundle(it) } ?: BridgeConfig()
         switch2?.stop()
         switch2 = null
         config = c
