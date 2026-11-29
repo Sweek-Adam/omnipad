@@ -36,6 +36,10 @@ class VirtualPad(
     private val profile: Profile,
     private val nintendoLayout: Boolean,
     private val cursorMode: Int,
+    private val phys: String = "omnipad/p1",
+    private val sink: InputSink = NativeSink,
+    private val clockNs: () -> Long = System::nanoTime,
+    private val ticker: Boolean = true,
 ) {
     private var fd = -1
     private var mouseFd = -1
@@ -94,7 +98,7 @@ class VirtualPad(
     fun open(): Int {
         val axes = ArrayList<Int>()
         fun axis(code: Int, min: Int, max: Int, fuzz: Int, flat: Int) {
-            axes += listOf(code, min, max, fuzz, flat)
+            axes += listOf(code, min, max, fuzz, flat, 0)
         }
         axis(Codes.ABS_X, -32768, 32767, 16, 1024)
         axis(Codes.ABS_Y, -32768, 32767, 16, 1024)
@@ -105,39 +109,45 @@ class VirtualPad(
         axis(Codes.ABS_HAT0X, -1, 1, 0, 0)
         axis(Codes.ABS_HAT0Y, -1, 1, 0, 0)
 
-        fd = Native.uinputCreate(
-            profile.deviceName, Codes.BUS_USB, profile.vendor, profile.product, 0x0111,
-            profile.keyCodes(), axes.toIntArray(), IntArray(0), Native.OUR_PHYS, IntArray(0),
+        fd = sink.create(
+            DeviceSpec(
+                profile.deviceName, Codes.BUS_USB, profile.vendor, profile.product, 0x0111,
+                profile.keyCodes(), axes.toIntArray(), IntArray(0), phys, IntArray(0),
+            ),
         )
         if (fd < 0) return fd
         if (cursorMode == CURSOR_TOUCHPAD && profile.id == Profile.DUALSENSE) openTouchpad() else openMouse()
-        startTicker()
+        if (ticker) startTicker()
         return fd
     }
 
     private fun openMouse() {
-        mouseFd = Native.uinputCreate(
-            "OmniPad Mouse", Codes.BUS_USB, 0x1d6b, 0x0104, 0x0001,
-            intArrayOf(Codes.BTN_LEFT, Codes.BTN_RIGHT, Codes.BTN_MIDDLE), IntArray(0), IntArray(0),
-            Native.OUR_PHYS, intArrayOf(Codes.REL_X, Codes.REL_Y, Codes.REL_WHEEL, Codes.REL_HWHEEL),
+        mouseFd = sink.create(
+            DeviceSpec(
+                "OmniPad Mouse", Codes.BUS_USB, 0x1d6b, 0x0104, 0x0001,
+                intArrayOf(Codes.BTN_LEFT, Codes.BTN_RIGHT, Codes.BTN_MIDDLE), IntArray(0), IntArray(0),
+                MOUSE_PHYS, intArrayOf(Codes.REL_X, Codes.REL_Y, Codes.REL_WHEEL, Codes.REL_HWHEEL),
+            ),
         )
     }
 
     /** Same shape as the touchpad node hid-playstation creates for a real DualSense. */
     private fun openTouchpad() {
         val axes = intArrayOf(
-            Codes.ABS_X, 0, TP_W - 1, 0, 0,
-            Codes.ABS_Y, 0, TP_H - 1, 0, 0,
-            Codes.ABS_MT_SLOT, 0, 1, 0, 0,
-            Codes.ABS_MT_TRACKING_ID, 0, 65535, 0, 0,
-            Codes.ABS_MT_POSITION_X, 0, TP_W - 1, 0, 0,
-            Codes.ABS_MT_POSITION_Y, 0, TP_H - 1, 0, 0,
+            Codes.ABS_X, 0, TP_W - 1, 0, 0, 0,
+            Codes.ABS_Y, 0, TP_H - 1, 0, 0, 0,
+            Codes.ABS_MT_SLOT, 0, 1, 0, 0, 0,
+            Codes.ABS_MT_TRACKING_ID, 0, 65535, 0, 0, 0,
+            Codes.ABS_MT_POSITION_X, 0, TP_W - 1, 0, 0, 0,
+            Codes.ABS_MT_POSITION_Y, 0, TP_H - 1, 0, 0, 0,
         )
         val keys = intArrayOf(Codes.BTN_LEFT, Codes.BTN_TOUCH, Codes.BTN_TOOL_FINGER, Codes.BTN_TOOL_DOUBLETAP)
         val props = intArrayOf(Codes.INPUT_PROP_POINTER, Codes.INPUT_PROP_BUTTONPAD)
-        touchFd = Native.uinputCreate(
-            profile.deviceName + " Touchpad", Codes.BUS_USB, profile.vendor, profile.product, 0x0111,
-            keys, axes, props, Native.OUR_PHYS, IntArray(0),
+        touchFd = sink.create(
+            DeviceSpec(
+                profile.deviceName + " Touchpad", Codes.BUS_USB, profile.vendor, profile.product, 0x0111,
+                keys, axes, props, phys, IntArray(0),
+            ),
         )
     }
 
@@ -147,24 +157,26 @@ class VirtualPad(
         Thread({
             while (tickerRunning) {
                 try { Thread.sleep(4) } catch (_: InterruptedException) { break }
-                synchronized(this) {
-                    if (!tickerRunning) return@synchronized
-                    val now = System.nanoTime()
-                    if (selectPulseUntil != 0L && System.currentTimeMillis() >= selectPulseUntil) {
-                        selectPulseUntil = 0; flush(0, 0)
-                    }
-                    pointerStep(now)
-                }
+                if (tickerRunning) tick()
             }
         }, "virtual-pad-ticker").apply { isDaemon = true; start() }
+    }
+
+    /** One ticker step: ends the short Select pulse and moves the pointer. */
+    @Synchronized
+    fun tick() {
+        if (selectPulseUntil != 0L && System.currentTimeMillis() >= selectPulseUntil) {
+            selectPulseUntil = 0; flush(0, 0)
+        }
+        pointerStep(clockNs())
     }
 
     @Synchronized
     fun close() {
         tickerRunning = false
-        if (fd >= 0) Native.uinputDestroy(fd)
-        if (mouseFd >= 0) Native.uinputDestroy(mouseFd)
-        if (touchFd >= 0) Native.uinputDestroy(touchFd)
+        if (fd >= 0) sink.destroy(fd)
+        if (mouseFd >= 0) sink.destroy(mouseFd)
+        if (touchFd >= 0) sink.destroy(touchFd)
         fd = -1; mouseFd = -1; touchFd = -1
     }
 
@@ -286,9 +298,9 @@ class VirtualPad(
         val events = ArrayList<Int>()
         for ((code, v) in keys) if (lastKeys[code] != v) { events += listOf(Native.EV_KEY, code, v); lastKeys[code] = v }
         for ((code, v) in axes) if (lastAxes[code] != v) { events += listOf(Native.EV_ABS, code, v); lastAxes[code] = v }
-        if (events.isNotEmpty()) Native.uinputEmit(fd, events.toIntArray())
+        if (events.isNotEmpty()) sink.emit(fd, events.toIntArray())
 
-        pointerStep(System.nanoTime())
+        pointerStep(clockNs())
     }
 
     private fun pointerStep(nowNs: Long) {
@@ -320,7 +332,7 @@ class VirtualPad(
         val r = if (rightClick) 1 else 0
         if (l != sentLeft) { ev += listOf(Native.EV_KEY, Codes.BTN_LEFT, l); sentLeft = l }
         if (r != sentRight) { ev += listOf(Native.EV_KEY, Codes.BTN_RIGHT, r); sentRight = r }
-        if (ev.isNotEmpty()) Native.uinputEmit(mouseFd, ev.toIntArray())
+        if (ev.isNotEmpty()) sink.emit(mouseFd, ev.toIntArray())
     }
 
     /**
@@ -367,7 +379,7 @@ class VirtualPad(
         val state = intArrayOf(x, y, click)
         if (state.contentEquals(lastTouch)) return
         lastTouch = state
-        Native.uinputEmit(
+        sink.emit(
             touchFd,
             intArrayOf(
                 Native.EV_ABS, Codes.ABS_MT_SLOT, 0,
@@ -386,7 +398,7 @@ class VirtualPad(
     private fun liftFinger() {
         touching = false
         lastTouch = IntArray(0)
-        Native.uinputEmit(
+        sink.emit(
             touchFd,
             intArrayOf(
                 Native.EV_ABS, Codes.ABS_MT_SLOT, 0,
@@ -410,6 +422,7 @@ class VirtualPad(
     }
 
     companion object {
+        const val MOUSE_PHYS = "omnipad/mouse"
         const val CURSOR_MOUSE = 0
         const val CURSOR_TOUCHPAD = 1
 

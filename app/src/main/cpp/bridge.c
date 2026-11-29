@@ -15,7 +15,7 @@
 JNIEXPORT jint JNICALL
 JNI(uinputCreate)(JNIEnv *env, jclass clazz, jstring jname, jint bus, jint vendor,
                   jint product, jint version, jintArray jkeys, jintArray jaxes,
-                  jintArray jprops, jstring jphys, jintArray jrels) {
+                  jintArray jprops, jstring jphys, jintArray jrels, jint ffEffects) {
     int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) return -errno;
 
@@ -45,10 +45,16 @@ JNI(uinputCreate)(JNIEnv *env, jclass clazz, jstring jname, jint bus, jint vendo
     for (jsize i = 0; i < nk; i++) ioctl(fd, UI_SET_KEYBIT, keys[i]);
     (*env)->ReleaseIntArrayElements(env, jkeys, keys, JNI_ABORT);
 
-    // axes: [code, min, max, fuzz, flat] * n
+    if (ffEffects > 0) {
+        ioctl(fd, UI_SET_EVBIT, EV_FF);
+        ioctl(fd, UI_SET_FFBIT, FF_RUMBLE);
+        ioctl(fd, UI_SET_FFBIT, FF_GAIN);
+    }
+
+    // axes: [code, min, max, fuzz, flat, resolution] * n
     jsize na = (*env)->GetArrayLength(env, jaxes);
     jint *ax = (*env)->GetIntArrayElements(env, jaxes, NULL);
-    for (jsize i = 0; i + 4 < na; i += 5) {
+    for (jsize i = 0; i + 5 < na; i += 6) {
         ioctl(fd, UI_SET_ABSBIT, ax[i]);
         struct uinput_abs_setup abs;
         memset(&abs, 0, sizeof(abs));
@@ -57,6 +63,7 @@ JNI(uinputCreate)(JNIEnv *env, jclass clazz, jstring jname, jint bus, jint vendo
         abs.absinfo.maximum = ax[i + 2];
         abs.absinfo.fuzz = ax[i + 3];
         abs.absinfo.flat = ax[i + 4];
+        abs.absinfo.resolution = ax[i + 5];
         if (ioctl(fd, UI_ABS_SETUP, &abs) < 0) {
             int e = errno;
             (*env)->ReleaseIntArrayElements(env, jaxes, ax, JNI_ABORT);
@@ -71,6 +78,7 @@ JNI(uinputCreate)(JNIEnv *env, jclass clazz, jstring jname, jint bus, jint vendo
     setup.id.vendor = (__u16) vendor;
     setup.id.product = (__u16) product;
     setup.id.version = (__u16) version;
+    setup.ff_effects_max = ffEffects > 0 ? (__u32) ffEffects : 0;
     const char *name = (*env)->GetStringUTFChars(env, jname, NULL);
     strncpy(setup.name, name, UINPUT_MAX_NAME_SIZE - 1);
     (*env)->ReleaseStringUTFChars(env, jname, name);
