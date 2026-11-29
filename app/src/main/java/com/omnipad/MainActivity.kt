@@ -267,6 +267,7 @@ class MainActivity : ComponentActivity() {
         }
 
         LaunchedEffect(Unit) { while (true) { refreshShizuku(); delay(2000) } }
+        LaunchedEffect(Unit) { com.omnipad.update.UpdateManager.checkIfDue(this@MainActivity) }
 
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(
@@ -526,7 +527,11 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            CollapsibleCard("card_updates", "8. Mises à jour", summary = "Version ${BuildConfig.VERSION_NAME}") {
+            val updateAvailable by com.omnipad.update.UpdateManager.available.collectAsState()
+            CollapsibleCard(
+                "card_updates", "8. Mises à jour",
+                summary = updateAvailable?.let { "Version ${it.tag} disponible" } ?: "Version ${BuildConfig.VERSION_NAME}",
+            ) {
                 com.omnipad.ui.UpdatesContent(this@MainActivity)
             }
 

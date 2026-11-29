@@ -16,6 +16,17 @@ sealed class UpdateError(message: String) : Exception(message) {
     class NoRelease : UpdateError("Aucune version publiée")
 }
 
+/**
+ * HTTP status → error. Only a 401/403/404 from api.github.com (not rate-limited) means the token is refused;
+ * a rate limit, a 429 or an error from the download host is a network problem.
+ */
+fun httpError(code: Int, fromApi: Boolean, rateLimited: Boolean): UpdateError? = when {
+    code in 200..299 -> null
+    fromApi && !rateLimited && (code == 401 || code == 403 || code == 404) -> UpdateError.TokenRejected()
+    code == 403 || code == 429 -> UpdateError.Network(if (rateLimited || code == 429) "limite de requêtes GitHub atteinte, réessayez plus tard" else "accès refusé ($code)")
+    else -> UpdateError.Network("HTTP $code")
+}
+
 /** GitHub releases of the private repository, read with the user's fine-grained token. */
 object UpdateChecker {
     private const val API = "https://api.github.com/repos/Sweek-Adam/omnipad"
@@ -30,13 +41,24 @@ object UpdateChecker {
             if (token != null) setRequestProperty("Authorization", "Bearer $token")
         }
 
+    private fun HttpURLConnection.rateLimited() = getHeaderField("X-RateLimit-Remaining") == "0"
+
+    /** Runs [block], turning I/O and JSON failures into [UpdateError.Network] (never a null message). */
+    private inline fun <T> guarded(block: () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (e: UpdateError) {
+        Result.failure(e)
+    } catch (e: IOException) {
+        Result.failure(UpdateError.Network(e.message ?: "connexion impossible"))
+    } catch (e: org.json.JSONException) {
+        Result.failure(UpdateError.Network("réponse GitHub illisible"))
+    }
+
     /** Latest non-draft release (pre-releases included: /releases/latest would skip them). */
     suspend fun latest(token: String): Result<RemoteRelease> = withContext(Dispatchers.IO) {
-        runCatching {
+        guarded {
             val c = open("$API/releases?per_page=10", token, "application/vnd.github+json")
-            val code = try { c.responseCode } catch (e: IOException) { throw UpdateError.Network(e.message ?: "erreur") }
-            if (code == 401 || code == 403 || code == 404) throw UpdateError.TokenRejected()
-            if (code !in 200..299) throw UpdateError.Network("HTTP $code")
+            httpError(c.responseCode, fromApi = true, rateLimited = c.rateLimited())?.let { throw it }
             val arr = JSONArray(c.inputStream.bufferedReader().use { it.readText() })
             val rel = (0 until arr.length()).map { arr.getJSONObject(it) }.firstOrNull { !it.optBoolean("draft") }
                 ?: throw UpdateError.NoRelease()
@@ -54,17 +76,18 @@ object UpdateChecker {
      */
     suspend fun download(token: String, asset: ReleaseAsset, dest: File, progress: (Int) -> Unit): Result<File> =
         withContext(Dispatchers.IO) {
-            runCatching {
+            guarded {
                 var c = open("$API/releases/assets/${asset.id}", token, "application/octet-stream")
                 var code = c.responseCode
+                var fromApi = true
                 if (code in 300..399) {
                     val location = c.getHeaderField("Location") ?: throw UpdateError.Network("redirection vide")
                     c.disconnect()
                     c = open(location, null, "application/octet-stream")
                     code = c.responseCode
+                    fromApi = false
                 }
-                if (code == 401 || code == 403 || code == 404) throw UpdateError.TokenRejected()
-                if (code !in 200..299) throw UpdateError.Network("HTTP $code")
+                httpError(code, fromApi, c.rateLimited())?.let { throw it }
                 val total = if (c.contentLengthLong > 0) c.contentLengthLong else asset.size
                 c.inputStream.use { input ->
                     dest.outputStream().use { out ->

@@ -15,20 +15,32 @@ object Installer {
     /** Last install result for the UI (null = nothing to show). */
     val message: StateFlow<String?> = _message
 
+    /** Copies the APK into an install session (call off the main thread). Failures are reported, never thrown. */
     fun install(context: Context, apk: File) {
         val pi = context.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-        params.setAppPackageName(context.packageName)
-        val id = pi.createSession(params)
-        pi.openSession(id).use { session ->
-            session.openWrite("omnipad.apk", 0, apk.length()).use { out -> apk.inputStream().use { it.copyTo(out) } }
-            val intent = Intent(context, InstallResultReceiver::class.java)
-            val sender = PendingIntent.getBroadcast(
-                context, id, intent, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            ).intentSender
-            session.commit(sender)
+        var id = -1
+        try {
+            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+            params.setAppPackageName(context.packageName)
+            id = pi.createSession(params)
+            pi.openSession(id).use { session ->
+                session.openWrite("omnipad.apk", 0, apk.length()).use { out ->
+                    apk.inputStream().use { it.copyTo(out) }
+                    session.fsync(out)
+                }
+                val intent = Intent(context, InstallResultReceiver::class.java)
+                val sender = PendingIntent.getBroadcast(
+                    context, id, intent, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ).intentSender
+                session.commit(sender)
+            }
+            _message.value = "Installation en cours…"
+        } catch (e: Exception) {
+            if (id >= 0) runCatching { pi.abandonSession(id) }
+            _message.value = "Installation impossible : ${e.message ?: e.javaClass.simpleName}"
+        } finally {
+            apk.delete()
         }
-        _message.value = "Installation en cours…"
     }
 
     internal fun report(text: String) { _message.value = text }
@@ -43,11 +55,12 @@ class InstallResultReceiver : BroadcastReceiver() {
                 context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             PackageInstaller.STATUS_SUCCESS -> Installer.report("Mise à jour installée")
-            PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
-                Installer.report(
-                    "Installation refusée : la version installée est signée avec une autre clé. " +
-                        "Désinstallez OmniPad une fois puis installez la nouvelle version.",
-                )
+            PackageInstaller.STATUS_FAILURE_CONFLICT -> Installer.report(
+                "Installation refusée : la version installée est probablement signée avec une autre clé. " +
+                    "Désinstallez OmniPad une fois puis installez la nouvelle version. (" +
+                    (intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "") + ")",
+            )
+            PackageInstaller.STATUS_FAILURE_ABORTED -> Installer.report("Installation annulée")
             else -> Installer.report(
                 "Installation échouée ($status) : " + (intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""),
             )
