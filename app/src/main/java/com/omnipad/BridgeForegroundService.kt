@@ -28,12 +28,16 @@ class BridgeForegroundService : Service() {
     companion object {
         private val _status = MutableStateFlow("")
         val status: StateFlow<String> = _status
+        private val _players = MutableStateFlow("[]")
+        /** Players as JSON (see IBridge.players). */
+        val players: StateFlow<String> = _players
         private val _running = MutableStateFlow(false)
         val running: StateFlow<Boolean> = _running
 
         private const val EXTRA_CONFIG = "config"
         private const val ACTION_UPDATE = "update"
         private const val ACTION_RECENTER = "recenter"
+        private const val ACTION_PLAYER = "player"
         private const val CHANNEL = "bridge"
         private const val ACTION_STOP = "stop"
 
@@ -56,6 +60,15 @@ class BridgeForegroundService : Service() {
         fun recenterGyro(context: Context) {
             if (!running.value) return
             context.startService(Intent(context, BridgeForegroundService::class.java).setAction(ACTION_RECENTER))
+        }
+
+        /** Player card actions: "split", "pair", "move", "sideways". */
+        fun playerAction(context: Context, action: String, a: Int, b: Int) {
+            if (!running.value) return
+            context.startService(
+                Intent(context, BridgeForegroundService::class.java).setAction(ACTION_PLAYER)
+                    .putExtra("action", action).putExtra("a", a).putExtra("b", b),
+            )
         }
 
         fun stop(context: Context) {
@@ -130,6 +143,11 @@ class BridgeForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_PLAYER) {
+            val action = intent.getStringExtra("action") ?: return START_NOT_STICKY
+            bridge?.let { b -> runCatching { b.playerAction(action, intent.getIntExtra("a", 0), intent.getIntExtra("b", 0)) } }
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_RECENTER) {
             bridge?.let { b -> runCatching { b.recenterGyro() } }
             return START_NOT_STICKY
@@ -207,6 +225,7 @@ class BridgeForegroundService : Service() {
     }
 
     private fun refreshStatus() {
+        _players.value = bridge?.let { b -> runCatching { b.players() }.getOrNull() } ?: "[]"
         val shell = bridge?.let { b -> runCatching { b.status() }.getOrNull() } ?: "Manette virtuelle : non connectée au service Shizuku\n"
         val ble = switch2?.describe()?.joinToString("\n")?.takeIf { it.isNotEmpty() }
         _status.value = buildString {

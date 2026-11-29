@@ -115,6 +115,22 @@ class BridgeService : IBridge.Stub() {
         callback = cb
     }
 
+    override fun players(): String {
+        val arr = org.json.JSONArray()
+        for (info in hub?.snapshot().orEmpty()) {
+            arr.put(
+                org.json.JSONObject().put("slot", info.slot)
+                    .put("sources", org.json.JSONArray(info.sources))
+                    .put("sideways", org.json.JSONArray(info.sideways)),
+            )
+        }
+        return arr.toString()
+    }
+
+    override fun playerAction(action: String, a: Int, b: Int) {
+        hub?.playerAction(action, a, b)
+    }
+
     override fun status(): String {
         val h = hub
         val sb = StringBuilder()

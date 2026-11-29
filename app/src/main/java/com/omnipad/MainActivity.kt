@@ -126,6 +126,8 @@ class MainActivity : ComponentActivity() {
                         initialCursor = prefs.getInt("cursor", 0),
                         initialSpeed = prefs.getInt("speed", 1500),
                         initialSens = prefs.getInt("sens", 5),
+                        initialMergeAll = prefs.getBoolean("mergeAll", false),
+                        onSaveMergeAll = { prefs.edit().putBoolean("mergeAll", it).apply() },
                         initialMotion = prefs.getBoolean("motion", true),
                         onSaveMotion = { prefs.edit().putBoolean("motion", it).apply() },
                         initialRumble = prefs.getBoolean("rumble", true),
@@ -179,6 +181,7 @@ class MainActivity : ComponentActivity() {
         initialProfile: Int, initialLayout: Boolean, initialS1: Boolean, initialS2: Boolean,
         initialPads: Boolean,
         initialCursor: Int, initialSpeed: Int, initialSens: Int,
+        initialMergeAll: Boolean, onSaveMergeAll: (Boolean) -> Unit,
         initialMotion: Boolean, onSaveMotion: (Boolean) -> Unit,
         initialRumble: Boolean, initialRumbleIntensity: Int, initialPhoneRumble: Boolean,
         onSaveRumble: (Boolean, Int, Boolean) -> Unit,
@@ -197,12 +200,14 @@ class MainActivity : ComponentActivity() {
         var rumbleIntensity by remember { mutableFloatStateOf(initialRumbleIntensity.toFloat()) }
         var phoneRumble by remember { mutableStateOf(initialPhoneRumble) }
         var motionOn by remember { mutableStateOf(initialMotion) }
+        var mergeAll by remember { mutableStateOf(initialMergeAll) }
+        val playersJson by BridgeForegroundService.players.collectAsState()
         fun currentConfig() = BridgeConfig(
             profileId = profile, nintendoLayout = layout, switch1 = s1, switch2 = s2, gamepads = pads,
             cursorMode = if (profile == Profile.DUALSENSE) cursor else 0,
             speed = speed.toInt(), sensitivity = sens.toInt(),
             rumbleEnabled = rumbleOn, rumbleIntensity = rumbleIntensity.toInt(), phoneRumbleFallback = phoneRumble,
-            motionEnabled = motionOn,
+            motionEnabled = motionOn, mergeAll = mergeAll,
         )
         fun pushRumble() {
             onSaveRumble(rumbleOn, rumbleIntensity.toInt(), phoneRumble)
@@ -324,6 +329,21 @@ class MainActivity : ComponentActivity() {
                             "sous le type choisi ci-dessus (ex. Xbox → PS5).",
                         style = MaterialTheme.typography.bodySmall,
                     )
+                }
+            }
+
+            val playerRows = com.omnipad.ui.parsePlayers(playersJson)
+            val activePlayers = playerRows.count { it.sources.isNotEmpty() }
+            CollapsibleCard(
+                "card_players", "Joueurs",
+                summary = if (mergeAll) "Tout sur le joueur 1" else if (activePlayers <= 1) "1 joueur" else "$activePlayers joueurs",
+            ) {
+                ToggleRow("Tout sur le joueur 1", mergeAll, true) {
+                    mergeAll = it; onSaveMergeAll(it)
+                    BridgeForegroundService.update(this@MainActivity, currentConfig())
+                }
+                com.omnipad.ui.PlayersContent(playerRows, running) { action, a, b ->
+                    BridgeForegroundService.playerAction(this@MainActivity, action, a, b)
                 }
             }
 
