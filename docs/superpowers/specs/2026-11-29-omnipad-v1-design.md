@@ -213,3 +213,25 @@ possible, commit et push. Release GitHub **v1.0.0** à la fin (pré-version si d
 Disponible : Galaxy S25 Ultra + 2 Joy-Con 2 (Adam). Non disponible : Joy-Con 1, manettes Xbox/PS/Stadia, second
 téléphone. Tout ce qui ne peut pas être vérifié est marqué « non testé » dans le README et les notes de release.
 Le pilotage de l'écran du téléphone par adb ne se fait pas pendant qu'Adam l'utilise.
+
+## 10. Décisions prises après relecture (choix de Claude, à vérifier par Adam)
+
+1. **Joy-Con seule = demi-manette, jamais horizontale d'office.** Une Joy-Con dont la partenaire n'est pas (encore)
+   connectée ou s'est déconnectée reste dans son joueur, en demi-manette (comportement actuel) : rien ne pivote en
+   pleine partie, et les deux Joy-Con 2 qui se connectent à quelques secondes d'écart forment bien une paire. Le passage
+   à l'horizontale est toujours explicite : geste SL+SR ou bouton dans l'app. L'app affiche alors « Joy-Con seule -
+   maintenez SL+SR pour la passer à l'horizontale ».
+   Une manette complète et des Joy-Con connectées ensemble deviennent deux joueurs ; un interrupteur « Tout sur le
+   joueur 1 » (désactivé par défaut) restaure la fusion de la v0.9.
+2. **Gestes = appuis maintenus, pas de conflit avec la souris.** SL ou SR seul reste un modificateur souris.
+   Séparer : maintenir **SL+SR ensemble 1,5 s** sur une Joy-Con d'une paire (la souris peut s'activer pendant le
+   maintien, sans gêne). Associer : sur deux Joy-Con horizontales, maintenir **L (gauche) + R (droite) ensemble 1 s**
+   (ces boutons ne servent pas en mode horizontal, ils sont absorbés). Les voyants clignotent pour confirmer.
+3. **Joy-Con 2 : au plus une gauche et une droite** (le matériel disponible). Le jeu à deux avec une paire de
+   Joy-Con 2 passe par le mode horizontal. Plusieurs paires de Joy-Con 2 : hors périmètre v1 (refonte BLE non testable).
+   Les Joy-Con 1 et manettes réelles ne sont pas limitées.
+4. **Emplacements de joueurs stables.** La manette virtuelle J1 existe dès le démarrage (comme aujourd'hui) ; celle
+   d'un joueur N est créée à sa première apparition puis conservée, inactive, jusqu'à l'arrêt d'OmniPad (les jeux ne
+   perdent ni ne réordonnent les manettes en cours de partie). Si la manette de J1 se déconnecte, J2 reste J2.
+   « Monter / Descendre » échange les manettes physiques entre emplacements sans recréer les manettes virtuelles.
+   Voyants et emplacements DSU suivent le numéro d'emplacement.
