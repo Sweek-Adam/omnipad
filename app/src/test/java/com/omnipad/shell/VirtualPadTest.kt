@@ -69,23 +69,24 @@ class VirtualPadTest {
         assertTrue(got.isEmpty())
     }
 
-    private fun psPad() = VirtualPad(
+    private fun psPad(phys: String = "omnipad/p1") = VirtualPad(
         Profile.forId(Profile.DUALSENSE), nintendoLayout = false, cursorMode = VirtualPad.CURSOR_MOUSE,
-        phys = "omnipad/p1", sink = sink, clockNs = { nowNs }, ticker = false, motion = true,
+        phys = phys, sink = sink, clockNs = { nowNs }, ticker = false, motion = true,
     ).also { it.open() }
 
     private val dsName = "Sony Interactive Entertainment DualSense Wireless Controller"
 
     @Test
     fun motionNode_sharesPadIdentity() {
-        psPad()
+        psPad(phys = "omnipad/p2")
         val padSpec = sink.specs.getValue(sink.handleNamed(dsName))
         val m = sink.specs.getValue(sink.handleNamed("$dsName Motion Sensors"))
         assertEquals(padSpec.vendor, m.vendor)
         assertEquals(padSpec.product, m.product)
         assertEquals(padSpec.version, m.version)
         assertEquals(padSpec.bus, m.bus)
-        assertEquals("omnipad/p1", m.phys)
+        assertEquals("omnipad/p2", padSpec.phys)
+        assertEquals("omnipad/p2", m.phys)
         assertTrue(m.props.contains(Codes.INPUT_PROP_ACCELEROMETER))
         assertTrue(m.msc.contains(Codes.MSC_TIMESTAMP))
     }
@@ -115,5 +116,38 @@ class VirtualPadTest {
         p.updateMotion("L:jc2", Motion(0f, 0f, 0.5f, 0f, 0f, 0f))
         val h = sink.handleNamed("$dsName Motion Sensors")
         assertEquals(listOf(8192), sink.emitted(h, Native.EV_ABS, Codes.ABS_Z))
+    }
+
+    @Test
+    fun lostSource_emitsZeroGyroOnce() {
+        val p = psPad()
+        p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 90f))
+        nowNs += 1_000_000_000L // 1 s without samples
+        p.tick(); p.tick()
+        val h = sink.handleNamed("$dsName Motion Sensors")
+        assertEquals(listOf(92160, 0), sink.emitted(h, Native.EV_ABS, Codes.ABS_RZ))
+    }
+
+    @Test
+    fun rightRemoved_leftDrivesNode() {
+        val p = psPad()
+        p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 0f))
+        p.updateMotion("R:jc2", null)
+        p.updateMotion("L:jc2", Motion(0f, 0f, 0.5f, 0f, 0f, 0f))
+        val h = sink.handleNamed("$dsName Motion Sensors")
+        // right sample, then "rotation stopped" (same accel) when it leaves, then the left Joy-Con
+        assertEquals(listOf(8192, 8192, 4096), sink.emitted(h, Native.EV_ABS, Codes.ABS_Z))
+    }
+
+    @Test
+    fun gyroBias_isPerSource() {
+        val p = psPad()
+        p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 2f))
+        p.recenterGyro()
+        repeat(100) { p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 2f)) }
+        p.updateMotion("R:jc2", null)
+        p.updateMotion("L:jc2", Motion(0f, 0f, 1f, 0f, 0f, 2f)) // left has no bias: 2 deg/s stays
+        val h = sink.handleNamed("$dsName Motion Sensors")
+        assertEquals(2048, sink.emitted(h, Native.EV_ABS, Codes.ABS_RZ).last())
     }
 }

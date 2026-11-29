@@ -98,7 +98,10 @@ class BridgeService : IBridge.Stub() {
     override fun updateMotion(side: Int, motion: FloatArray) {
         if (motion.size < 6) return
         val key = (if (side == 0) "L:" else "R:") + "jc2"
-        pad?.updateMotion(key, Motion(motion[0], motion[1], motion[2], motion[3], motion[4], motion[5]))
+        val p = pad ?: return
+        // A late sample after the disconnect must not bring the source back.
+        if (!p.snapshot().containsKey(key)) return
+        p.updateMotion(key, Motion(motion[0], motion[1], motion[2], motion[3], motion[4], motion[5]))
     }
 
     override fun recenterGyro() {

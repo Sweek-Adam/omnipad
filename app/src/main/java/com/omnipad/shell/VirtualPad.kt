@@ -44,8 +44,10 @@ class VirtualPad(
     private val motion: Boolean = false,
 ) {
     private var motionFd = -1
-    private val motionSelector = MotionSelector()
-    private val gyroBias = GyroBias()
+    private val motionSelector = MotionSelector { clockNs() / 1_000_000 }
+    private val gyroBiases = HashMap<String, GyroBias>() // one drift measurement per source
+    private var lastMotionKey: String? = null
+    private var lastAccel = intArrayOf(0, 0, 0)
 
     private var fd = -1
     private var mouseFd = -1
@@ -169,15 +171,21 @@ class VirtualPad(
     /** New motion sample from a source (null = the source went away). Only the chosen source is emitted. */
     @Synchronized
     fun updateMotion(key: String, m: Motion?) {
-        if (m == null) { motionSelector.remove(key); return }
+        if (m == null) { motionSelector.remove(key); checkMotionLost(); return }
         motionSelector.update(key, m)
         if (motionFd < 0 || motionSelector.currentKey() != key) return
+        lastMotionKey = key
         val frame = when {
             key.startsWith("R:") -> MotionFrame.JOYCON_RIGHT
             key.startsWith("L:") -> MotionFrame.JOYCON_LEFT
             else -> MotionFrame.DUALSENSE
         }
-        val v = MotionEncoder.toEvents(gyroBias.feed(orient(m, frame)))
+        val v = MotionEncoder.toEvents(gyroBiases.getOrPut(key) { GyroBias() }.feed(orient(m, frame)))
+        lastAccel = intArrayOf(v[0], v[1], v[2])
+        emitMotion(v)
+    }
+
+    private fun emitMotion(v: IntArray) {
         val codes = intArrayOf(Codes.ABS_X, Codes.ABS_Y, Codes.ABS_Z, Codes.ABS_RX, Codes.ABS_RY, Codes.ABS_RZ)
         val ev = IntArray(6 * 3 + 3)
         for (i in 0 until 6) { ev[i * 3] = Native.EV_ABS; ev[i * 3 + 1] = codes[i]; ev[i * 3 + 2] = v[i] }
@@ -185,8 +193,19 @@ class VirtualPad(
         sink.emit(motionFd, ev)
     }
 
-    /** Measures the gyro drift on the next samples (controller lying still). */
-    fun recenterGyro() = gyroBias.startRecenter()
+    /** The source that drove the node is gone and none replaces it: stop the rotation once (gyro 0). */
+    private fun checkMotionLost() {
+        if (motionFd < 0 || lastMotionKey == null || motionSelector.currentKey() != null) return
+        lastMotionKey = null
+        emitMotion(intArrayOf(lastAccel[0], lastAccel[1], lastAccel[2], 0, 0, 0))
+    }
+
+    /** Measures the drift of the source currently driving the gyro (controller lying still). */
+    @Synchronized
+    fun recenterGyro() {
+        val key = motionSelector.currentKey() ?: return
+        gyroBiases.getOrPut(key) { GyroBias() }.startRecenter()
+    }
 
     /** Same shape as the touchpad node hid-playstation creates for a real DualSense. */
     private fun openTouchpad() {
@@ -266,6 +285,7 @@ class VirtualPad(
     /** One ticker step: ends the short Select pulse and moves the pointer. */
     @Synchronized
     fun tick() {
+        checkMotionLost()
         if (selectPulseUntil != 0L && System.currentTimeMillis() >= selectPulseUntil) {
             selectPulseUntil = 0; flush(0, 0)
         }

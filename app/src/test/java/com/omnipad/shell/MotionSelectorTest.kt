@@ -41,4 +41,16 @@ class MotionSelectorTest {
         val m = Motion(0.1f, 0.2f, 0.3f, 4f, 5f, 6f)
         assertEquals(m, orient(m, MotionFrame.DUALSENSE))
     }
+
+    @Test
+    fun staleSource_isIgnored() {
+        var now = 0L
+        val s = MotionSelector { now }
+        s.update("R:jc2", right)
+        now = 100; s.update("L:jc2", left)
+        now = 450 // right silent for 450 ms, left for 350 ms
+        assertNull(s.current())
+        s.update("L:jc2", left)
+        assertEquals(left, s.current())
+    }
 }

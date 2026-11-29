@@ -481,8 +481,18 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun MotionReadout(profileId: Int) {
         var text by remember { mutableStateOf("Recherche des capteurs…") }
-        androidx.compose.runtime.DisposableEffect(profileId) {
-            val sm = virtualPadDevice(profileId)?.sensorManager
+        // The virtual pad appears a moment after "Démarrer": look it up again every 500 ms until found.
+        var device by remember { mutableStateOf<android.view.InputDevice?>(null) }
+        LaunchedEffect(profileId) {
+            while (device == null) {
+                device = virtualPadDevice(profileId)?.takeIf {
+                    it.sensorManager.getDefaultSensor(android.hardware.Sensor.TYPE_GYROSCOPE) != null
+                }
+                if (device == null) delay(500)
+            }
+        }
+        androidx.compose.runtime.DisposableEffect(profileId, device) {
+            val sm = device?.sensorManager
             val accel = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
             val gyro = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_GYROSCOPE)
             var a = FloatArray(3)

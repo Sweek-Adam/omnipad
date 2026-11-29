@@ -13,25 +13,31 @@ fun orient(m: Motion, frame: MotionFrame): Motion = when (frame) {
     MotionFrame.JOYCON_LEFT -> m
 }
 
-/** Picks which source drives the gyro: right Joy-Con (like the Switch) > full controller > left Joy-Con. */
-class MotionSelector {
-    private val latest = LinkedHashMap<String, Motion>()
+/**
+ * Picks which source drives the gyro: right Joy-Con (like the Switch) > full controller > left Joy-Con.
+ * A source silent for more than [STALE_MS] is ignored (lost link, frozen sensor, late sample after a disconnect).
+ */
+class MotionSelector(private val clockMs: () -> Long = { System.nanoTime() / 1_000_000 }) {
+    private val latest = LinkedHashMap<String, Pair<Motion, Long>>()
 
-    @Synchronized fun update(key: String, m: Motion) { latest[key] = m }
+    @Synchronized fun update(key: String, m: Motion) { latest[key] = m to clockMs() }
     @Synchronized fun remove(key: String) { latest.remove(key) }
 
     @Synchronized
-    fun current(): Motion? {
-        latest.entries.firstOrNull { it.key.startsWith("R:") }?.let { return it.value }
-        latest.entries.firstOrNull { it.key.startsWith("F:") }?.let { return it.value }
-        return latest.entries.firstOrNull { it.key.startsWith("L:") }?.value
-    }
+    fun current(): Motion? = currentKey()?.let { latest[it]?.first }
 
     /** Key of the source [current] uses, or null. */
     @Synchronized
-    fun currentKey(): String? =
-        latest.keys.firstOrNull { it.startsWith("R:") } ?: latest.keys.firstOrNull { it.startsWith("F:") }
-            ?: latest.keys.firstOrNull { it.startsWith("L:") }
+    fun currentKey(): String? {
+        val now = clockMs()
+        val fresh = latest.filter { now - it.value.second <= STALE_MS }.keys
+        return fresh.firstOrNull { it.startsWith("R:") } ?: fresh.firstOrNull { it.startsWith("F:") }
+            ?: fresh.firstOrNull { it.startsWith("L:") }
+    }
+
+    companion object {
+        const val STALE_MS = 300L
+    }
 }
 
 /**
