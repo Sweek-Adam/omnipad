@@ -16,7 +16,8 @@ JNIEXPORT jint JNICALL
 JNI(uinputCreate)(JNIEnv *env, jclass clazz, jstring jname, jint bus, jint vendor,
                   jint product, jint version, jintArray jkeys, jintArray jaxes,
                   jintArray jprops, jstring jphys, jintArray jrels, jint ffEffects) {
-    int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    // Read/write: force-feedback requests from games are read back from this fd.
+    int fd = open("/dev/uinput", O_RDWR | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) return -errno;
 
     const char *phys = (*env)->GetStringUTFChars(env, jphys, NULL);
@@ -121,7 +122,9 @@ JNI(uinputDestroy)(JNIEnv *env, jclass clazz, jint fd) {
 JNIEXPORT jint JNICALL
 JNI(evdevOpen)(JNIEnv *env, jclass clazz, jstring jpath) {
     const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
-    int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    // Read/write so rumble effects can be sent back to the real controller.
+    int fd = open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
     int e = errno;
     (*env)->ReleaseStringUTFChars(env, jpath, path);
     return fd < 0 ? -e : fd;
@@ -237,4 +240,102 @@ JNI(evdevPoll)(JNIEnv *env, jclass clazz, jintArray jfds, jint timeoutMs, jintAr
     }
     (*env)->ReleaseIntArrayElements(env, jout, out, 0);
     return n;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Force feedback
+
+// Reads force-feedback requests sent by games to a virtual pad and completes the uinput upload /
+// erase handshakes. Fills out with [kind, effectId, a, b, c] records:
+//   1 upload (a = strong, b = weak, c = length ms), 2 erase,
+//   3 play (a = repeat count, 0 = stop), 4 gain (a = 0..0xFFFF).
+// Returns the number of records.
+JNIEXPORT jint JNICALL
+JNI(uinputPollFf)(JNIEnv *env, jclass clazz, jint fd, jint timeoutMs, jintArray jout) {
+    struct pollfd p = {.fd = fd, .events = POLLIN, .revents = 0};
+    if (poll(&p, 1, timeoutMs) <= 0 || !(p.revents & POLLIN)) return 0;
+
+    jsize cap = (*env)->GetArrayLength(env, jout) / 5;
+    jint *out = (*env)->GetIntArrayElements(env, jout, NULL);
+    int n = 0;
+    struct input_event ev;
+    while (n < cap && read(fd, &ev, sizeof(ev)) == (ssize_t) sizeof(ev)) {
+        jint *r = &out[n * 5];
+        if (ev.type == EV_UINPUT && ev.code == UI_FF_UPLOAD) {
+            struct uinput_ff_upload up;
+            memset(&up, 0, sizeof(up));
+            up.request_id = (__u32) ev.value;
+            if (ioctl(fd, UI_BEGIN_FF_UPLOAD, &up) < 0) continue;
+            up.retval = 0;
+            if (up.effect.type == FF_RUMBLE) {
+                r[0] = 1; r[1] = up.effect.id;
+                r[2] = up.effect.u.rumble.strong_magnitude;
+                r[3] = up.effect.u.rumble.weak_magnitude;
+                r[4] = up.effect.replay.length;
+                n++;
+            } else {
+                up.retval = -EINVAL; // only rumble is declared
+            }
+            ioctl(fd, UI_END_FF_UPLOAD, &up);
+        } else if (ev.type == EV_UINPUT && ev.code == UI_FF_ERASE) {
+            struct uinput_ff_erase er;
+            memset(&er, 0, sizeof(er));
+            er.request_id = (__u32) ev.value;
+            if (ioctl(fd, UI_BEGIN_FF_ERASE, &er) < 0) continue;
+            er.retval = 0;
+            ioctl(fd, UI_END_FF_ERASE, &er);
+            r[0] = 2; r[1] = (jint) er.effect_id; r[2] = r[3] = r[4] = 0;
+            n++;
+        } else if (ev.type == EV_FF && ev.code == FF_GAIN) {
+            r[0] = 4; r[1] = 0; r[2] = ev.value; r[3] = r[4] = 0;
+            n++;
+        } else if (ev.type == EV_FF) {
+            r[0] = 3; r[1] = ev.code; r[2] = ev.value; r[3] = r[4] = 0;
+            n++;
+        }
+    }
+    (*env)->ReleaseIntArrayElements(env, jout, out, 0);
+    return n;
+}
+
+// One rumble effect id per real controller fd.
+#define MAX_FDS 1024
+static int rumble_ids[MAX_FDS];
+static int rumble_ids_init = 0;
+
+// Plays (or stops, when both magnitudes are 0) a rumble effect on a real controller's evdev node.
+JNIEXPORT jint JNICALL
+JNI(evdevRumble)(JNIEnv *env, jclass clazz, jint fd, jint strong, jint weak, jint lengthMs) {
+    if (fd < 0 || fd >= MAX_FDS) return -EBADF;
+    if (!rumble_ids_init) {
+        for (int i = 0; i < MAX_FDS; i++) rumble_ids[i] = -1;
+        rumble_ids_init = 1;
+    }
+    struct input_event play;
+    memset(&play, 0, sizeof(play));
+    play.type = EV_FF;
+    if (strong <= 0 && weak <= 0) {
+        if (rumble_ids[fd] < 0) return 0;
+        play.code = (__u16) rumble_ids[fd];
+        play.value = 0;
+        return write(fd, &play, sizeof(play)) < 0 ? -errno : 0;
+    }
+    struct ff_effect e;
+    memset(&e, 0, sizeof(e));
+    e.type = FF_RUMBLE;
+    e.id = (__s16) rumble_ids[fd];
+    e.u.rumble.strong_magnitude = (__u16) (strong > 0xFFFF ? 0xFFFF : strong);
+    e.u.rumble.weak_magnitude = (__u16) (weak > 0xFFFF ? 0xFFFF : weak);
+    e.replay.length = (__u16) (lengthMs > 0xFFFF ? 0xFFFF : (lengthMs < 0 ? 0 : lengthMs));
+    if (ioctl(fd, EVIOCSFF, &e) < 0) return -errno;
+    rumble_ids[fd] = e.id;
+    play.code = (__u16) e.id;
+    play.value = 1;
+    return write(fd, &play, sizeof(play)) < 0 ? -errno : 0;
+}
+
+// Forgets the rumble effect of a closed fd (fd numbers are reused).
+JNIEXPORT void JNICALL
+JNI(evdevForgetRumble)(JNIEnv *env, jclass clazz, jint fd) {
+    if (rumble_ids_init && fd >= 0 && fd < MAX_FDS) rumble_ids[fd] = -1;
 }

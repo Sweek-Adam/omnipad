@@ -19,6 +19,17 @@ object Native {
     @JvmStatic external fun evdevPoll(fds: IntArray, timeoutMs: Int, out: IntArray): Int
     @JvmStatic external fun closeFd(fd: Int)
 
+    /** Force-feedback requests from games on a virtual pad: [kind, id, a, b, c] records (see bridge.c). */
+    @JvmStatic external fun uinputPollFf(fd: Int, timeoutMs: Int, out: IntArray): Int
+    /** Plays a rumble on a real controller's evdev node; 0/0 stops it. */
+    @JvmStatic external fun evdevRumble(fd: Int, strong: Int, weak: Int, lengthMs: Int): Int
+    @JvmStatic external fun evdevForgetRumble(fd: Int)
+
+    const val FF_UPLOAD = 1
+    const val FF_ERASE = 2
+    const val FF_PLAY = 3
+    const val FF_GAIN = 4
+
     const val EV_KEY = 1
     const val EV_REL = 2
     const val EV_ABS = 3
