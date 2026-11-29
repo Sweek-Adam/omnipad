@@ -42,6 +42,8 @@ class VirtualPad(
     private val ticker: Boolean = true,
     /** Expose motion sensors (PS5 / Switch Pro profiles only). */
     private val motion: Boolean = false,
+    /** Mouse / touchpad and their modifiers (player 1 only). */
+    private val withPointer: Boolean = true,
 ) {
     private var motionFd = -1
     private val motionSelector = MotionSelector { clockNs() / 1_000_000 }
@@ -128,7 +130,9 @@ class VirtualPad(
             ),
         )
         if (fd < 0) return fd
-        if (cursorMode == CURSOR_TOUCHPAD && profile.id == Profile.DUALSENSE) openTouchpad() else openMouse()
+        if (withPointer) {
+            if (cursorMode == CURSOR_TOUCHPAD && profile.id == Profile.DUALSENSE) openTouchpad() else openMouse()
+        }
         if (motion && (profile.id == Profile.DUALSENSE || profile.id == Profile.SWITCH_PRO)) openMotion()
         if (ticker) { startTicker(); startRumbleThread() }
         return fd
@@ -312,7 +316,7 @@ class VirtualPad(
     fun update(key: String, state: PadInput?) {
         val prev = sources[key]
         if (state == null || !state.connected) sources.remove(key) else sources[key] = state
-        if (key.startsWith("F:")) trackShift(key, prev, state)
+        if (withPointer && key.startsWith("F:") && !key.startsWith("F:side:")) trackShift(key, prev, state)
         flush(state?.touchDx ?: 0, state?.touchDy ?: 0)
     }
 
@@ -362,8 +366,8 @@ class VirtualPad(
         if (System.currentTimeMillis() < selectPulseUntil) b = b or Btn.MINUS
 
         // Joy-Con mouse modifiers
-        val leftMod = b and (Btn.C or Btn.SL) != 0
-        val rightMod = b and Btn.SR != 0
+        val leftMod = withPointer && b and (Btn.C or Btn.SL) != 0
+        val rightMod = withPointer && b and Btn.SR != 0
         var cx = sCx; var cy = sCy; var scx = sSx; var scy = sSy
         if (leftMod) {
             if (mag(lx, ly) > mag(cx, cy)) { cx = lx; cy = ly }

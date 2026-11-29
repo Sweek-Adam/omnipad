@@ -1,0 +1,86 @@
+package com.omnipad.shell
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class PlayerHubTest {
+    private var nowNs = 1_000_000_000L
+    private val sink = FakeSink()
+    private val creates = mutableListOf<DeviceSpec>()
+    private val countingSink = object : InputSink by sink {
+        override fun create(spec: DeviceSpec): Int { creates += spec; return sink.create(spec) }
+    }
+    private val noRumble = object : RumbleTarget {
+        override fun rumble(sourceKey: String, strong: Int, weak: Int) = true
+    }
+    private val xbox = "Xbox Wireless Controller"
+
+    private fun hub() = PlayerHub(
+        Profile.forId(Profile.XBOX), nintendoLayout = false, cursorMode = VirtualPad.CURSOR_MOUSE, motion = false,
+        sink = countingSink, clockNs = { nowNs }, ticker = false, rumbleTarget = noRumble,
+    ).also { it.start() }
+
+    private fun padSpecs() = creates.filter { it.name == xbox }
+
+    @Test
+    fun soloPair_singlePad() {
+        val h = hub()
+        h.update("L:jc2", PadInput(true))
+        nowNs += 5_000_000_000L
+        h.update("R:jc2", PadInput(true))
+        assertEquals(1, padSpecs().size)
+    }
+
+    @Test
+    fun twoPlayers_twoPadsWithOwnPhys() {
+        val h = hub()
+        h.update("F:pad:/dev/input/event9", PadInput(true))
+        h.update("L:jc2", PadInput(true))
+        h.update("R:jc2", PadInput(true))
+        assertEquals(listOf("omnipad/p1", "omnipad/p2"), padSpecs().map { it.phys })
+        assertEquals(1, creates.count { it.name == "OmniPad Mouse" })
+    }
+
+    @Test
+    fun sidewaysInput_isTransformed() {
+        val h = hub()
+        h.update("L:jc2", PadInput(true))
+        h.update("R:jc2", PadInput(true))
+        h.playerAction("split", 1, 0)
+        h.update("L:jc2", PadInput(true, Btn.LEFT))
+        val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
+        assertEquals(1, sink.emitted(pad1, Native.EV_KEY, 304).last())
+    }
+
+    @Test
+    fun slotsAreNeverRecreated() {
+        val h = hub()
+        h.update("F:pad:/dev/input/event9", PadInput(true))
+        h.update("F:pad:/dev/input/event10", PadInput(true))
+        h.update("F:pad:/dev/input/event10", null)
+        h.update("F:pad:/dev/input/event10", PadInput(true))
+        assertEquals(2, padSpecs().size)
+    }
+
+    @Test
+    fun player2Modifier_doesNotHijackSticks() {
+        val h = hub()
+        h.update("F:pad:/dev/input/event9", PadInput(true))
+        h.update("L:jc2", PadInput(true, Btn.SL, lx = 32767))
+        val pad2 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p2" }.key
+        assertEquals(true, sink.emitted(pad2, Native.EV_ABS, Codes.ABS_X).any { it > 0 })
+    }
+
+    @Test
+    fun imuMotion_followsItsJoycon() {
+        val h = PlayerHub(
+            Profile.forId(Profile.DUALSENSE), false, VirtualPad.CURSOR_MOUSE, motion = true,
+            sink = countingSink, clockNs = { nowNs }, ticker = false, rumbleTarget = noRumble,
+        ).also { it.start() }
+        h.update("L:jc1:/dev/input/event5", PadInput(true))
+        h.update("R:jc1:/dev/input/event6", PadInput(true))
+        h.updateMotion("R:jc1:/dev/input/event7", Motion(0f, 0f, 1f, 0f, 0f, 0f)) // IMU node of the right Joy-Con
+        val node = sink.specs.entries.first { it.value.name.endsWith("Motion Sensors") }.key
+        assertEquals(listOf(8192), sink.emitted(node, Native.EV_ABS, Codes.ABS_Z))
+    }
+}

@@ -9,7 +9,7 @@ import java.io.File
  * - optionally any other gamepad (Xbox, DualSense, DualShock 4, …), decoded through its Android .kl.
  */
 class EvdevReader(
-    private val pad: VirtualPad,
+    private val pad: InputRouter,
     private val readJoyCons: Boolean,
     private val readGamepads: Boolean,
     private val log: (String) -> Unit,

@@ -12,7 +12,7 @@ import kotlin.system.exitProcess
  */
 class BridgeService : IBridge.Stub() {
 
-    @Volatile private var pad: VirtualPad? = null
+    @Volatile private var hub: PlayerHub? = null
     @Volatile private var reader: EvdevReader? = null
     private var profileLabel = ""
     @Volatile private var callback: IBridgeCallback? = null
@@ -23,9 +23,6 @@ class BridgeService : IBridge.Stub() {
             else -> reader?.rumble(sourceKey, strong, weak) ?: false
         }
     }
-    @Volatile private var router = newRouter()
-
-    private fun newRouter() = RumbleRouter(rumbleTarget, clockMs = { System.nanoTime() / 1_000_000 })
 
     private fun callAppRumble(side: Int, strong: Int, weak: Int): Boolean {
         val cb = callback ?: return false
@@ -49,22 +46,17 @@ class BridgeService : IBridge.Stub() {
         loadError?.let { return "Erreur: bibliothèque native introuvable ($it)" }
         stopInternal()
         val profile = Profile.forId(c.profileId)
-        val p = VirtualPad(profile, c.nintendoLayout, c.cursorMode, phys = "omnipad/p1", motion = c.motionEnabled)
-        p.setPointer(c.speed, c.sensitivity)
-        val r = newRouter().also { router = it }
-        r.setSettings(c.rumbleEnabled, c.rumbleIntensity)
-        p.onRumble = { strong, weak ->
-            r.setSources(p.snapshot().keys)
-            r.update(strong, weak)
-            r.tick()
-        }
-        val fd = p.open()
-        if (fd < 0) return "Erreur: impossible de créer la manette virtuelle (errno ${-fd})"
-        pad = p
+        val h = PlayerHub(profile, c.nintendoLayout, c.cursorMode, c.motionEnabled, rumbleTarget = rumbleTarget, log = ::log)
+        h.setPointer(c.speed, c.sensitivity)
+        h.setRumble(c.rumbleEnabled, c.rumbleIntensity)
+        h.players.mergeAll = c.mergeAll
+        val fd = h.start()
+        if (fd < 0) return "Erreur: impossible de créer la manette virtuelle"
+        hub = h
         profileLabel = profile.label
-        log("Manette virtuelle créée : ${profile.deviceName} + ${p.pointerDevice}")
+        log("Manette virtuelle créée : ${profile.deviceName}")
         if (c.switch1 || c.gamepads) {
-            reader = EvdevReader(p, c.switch1, c.gamepads, ::log).also { it.start() }
+            reader = EvdevReader(h, c.switch1, c.gamepads, ::log).also { it.start() }
         }
         return "OK"
     }
@@ -74,12 +66,11 @@ class BridgeService : IBridge.Stub() {
 
     /** Ordered teardown: no more rumble reports, controllers silenced, readers stopped, devices destroyed. */
     private fun stopInternal() {
-        pad?.stopRumble()
-        router.stopAll()
+        val h = hub
+        hub = null
+        h?.stop() // silences rumble before the readers go away
         reader?.stop()
         reader = null
-        pad?.close()
-        pad = null
     }
 
     override fun updateRemote(
@@ -91,27 +82,27 @@ class BridgeService : IBridge.Stub() {
         } else {
             PadInput(connected, buttons, rx = stickX, ry = stickY, touchDx = touchDx, touchDy = touchDy)
         }
-        pad?.update(key, input)
-        if (!connected) pad?.updateMotion(key, null)
+        hub?.update(key, input)
     }
 
     override fun updateMotion(side: Int, motion: FloatArray) {
         if (motion.size < 6) return
         val key = (if (side == 0) "L:" else "R:") + "jc2"
-        val p = pad ?: return
+        val h = hub ?: return
         // A late sample after the disconnect must not bring the source back.
-        if (!p.snapshot().containsKey(key)) return
-        p.updateMotion(key, Motion(motion[0], motion[1], motion[2], motion[3], motion[4], motion[5]))
+        if (!h.isConnected(key)) return
+        h.updateMotion(key, Motion(motion[0], motion[1], motion[2], motion[3], motion[4], motion[5]))
     }
 
     override fun recenterGyro() {
-        pad?.recenterGyro()
+        hub?.recenterGyro()
     }
 
     override fun updateConfig(bundle: Bundle) {
         val c = BridgeConfig.fromBundle(bundle)
-        pad?.setPointer(c.speed, c.sensitivity)
-        router.setSettings(c.rumbleEnabled, c.rumbleIntensity)
+        hub?.setPointer(c.speed, c.sensitivity)
+        hub?.setRumble(c.rumbleEnabled, c.rumbleIntensity)
+        hub?.setMergeAll(c.mergeAll)
     }
 
     override fun setCallback(cb: IBridgeCallback?) {
@@ -119,21 +110,23 @@ class BridgeService : IBridge.Stub() {
     }
 
     override fun status(): String {
-        val p = pad
+        val h = hub
         val sb = StringBuilder()
-        if (p == null) {
+        if (h == null) {
             sb.append("Manette virtuelle : arrêtée\n")
         } else {
             sb.append("Manette virtuelle : active ($profileLabel)\n")
             reader?.describe()?.forEach { sb.append(it).append('\n') }
-            for ((k, s) in p.snapshot().toSortedMap()) {
+            val inputs = h.inputsSnapshot()
+            for (info in h.snapshot()) for (k in info.sources) {
+                val s = inputs[k] ?: continue
                 val label = when {
                     k.startsWith("F:") -> "Manette"
                     k.contains("jc2") -> (if (k.startsWith("L:")) "G" else "D") + " · Switch 2"
                     else -> (if (k.startsWith("L:")) "G" else "D") + " · Switch 1"
                 }
                 val (x, y) = if (k.startsWith("R:")) s.rx to s.ry else s.lx to s.ly
-                sb.append("[$label] ${Btn.describe(s.buttons)}  stick ${x / 328},${y / 328}\n")
+                sb.append("J${info.slot} [$label] ${Btn.describe(s.buttons)}  stick ${x / 328},${y / 328}\n")
             }
         }
         synchronized(logLines) {

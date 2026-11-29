@@ -1,0 +1,208 @@
+package com.omnipad.shell
+
+/** What the UI shows for one player. */
+data class SlotInfo(val slot: Int, val sources: List<String>, val sideways: List<String>)
+
+/**
+ * One virtual pad per player. Assigns sources to players ([PlayerManager]), turns sideways Joy-Cons
+ * into small full controllers, and routes inputs, motion and rumble to the right pad.
+ * Player 1's pad exists from [start]; the others are created when first needed and kept until [stop],
+ * so games never lose or reorder controllers mid-session. Only player 1 has the mouse / touchpad.
+ */
+class PlayerHub(
+    private val profile: Profile,
+    private val nintendoLayout: Boolean,
+    private val cursorMode: Int,
+    private val motion: Boolean,
+    private val sink: InputSink = NativeSink,
+    private val clockNs: () -> Long = System::nanoTime,
+    private val ticker: Boolean = true,
+    private val rumbleTarget: RumbleTarget,
+    private val log: (String) -> Unit = {},
+) : InputRouter {
+    val players = PlayerManager()
+    private val pads = HashMap<Int, VirtualPad>()
+    private val routers = HashMap<Int, RumbleRouter>()
+    private val inputs = HashMap<String, PadInput>()          // last raw input per connected source
+    private val placed = HashMap<String, Pair<Int, String>>() // source → (slot, key used on that pad)
+    private val motionPlaced = HashMap<String, Int>()
+    private var speed = 1500
+    private var sensitivity = 5
+    private var rumbleOn = true
+    private var rumbleIntensity = 100
+    @Volatile private var running = false
+
+    /** Called when a gesture completed (for LED blinking / UI refresh). */
+    @Volatile var onGesture: ((GestureEvent) -> Unit)? = null
+    /** Called with (source key, player number) whenever a source's player changes. */
+    @Volatile var onPlayer: ((String, Int) -> Unit)? = null
+
+    /** Creates player 1's pad; returns its handle (negative errno on failure). */
+    @Synchronized
+    fun start(): Int {
+        running = true
+        val fd = padFor(1)?.let { 0 } ?: -1
+        if (ticker) Thread({
+            while (running) {
+                try { Thread.sleep(50) } catch (_: InterruptedException) { break }
+                tick()
+            }
+        }, "player-hub").apply { isDaemon = true; start() }
+        return fd
+    }
+
+    fun stop() {
+        running = false
+        val all = synchronized(this) { pads.values.toList().also { pads.clear() } }
+        all.forEach { it.stopRumble() }
+        synchronized(this) { routers.values.forEach { it.stopAll() }; routers.clear() }
+        all.forEach { it.close() }
+    }
+
+    @Synchronized
+    fun setPointer(speed: Int, sensitivity: Int) {
+        this.speed = speed; this.sensitivity = sensitivity
+        pads.values.forEach { it.setPointer(speed, sensitivity) }
+    }
+
+    @Synchronized
+    fun setRumble(enabled: Boolean, intensity: Int) {
+        rumbleOn = enabled; rumbleIntensity = intensity
+        routers.values.forEach { it.setSettings(enabled, intensity) }
+    }
+
+    @Synchronized
+    fun setMergeAll(on: Boolean) {
+        if (players.mergeAll == on) return
+        players.mergeAll = on
+        val keys = inputs.keys.toList()
+        keys.forEach { players.disconnect(it) }
+        keys.forEach { players.connect(it) }
+        rerouteAll()
+    }
+
+    @Synchronized
+    fun recenterGyro() = pads.values.forEach { it.recenterGyro() }
+
+    @Synchronized
+    fun isConnected(key: String) = key in inputs
+
+    @Synchronized
+    fun snapshot(): List<SlotInfo> = players.slots().mapIndexed { i, keys ->
+        SlotInfo(i + 1, keys, keys.filter { players.isSideways(it) })
+    }
+
+    /** Last raw inputs per source (for the status panel). */
+    @Synchronized
+    fun inputsSnapshot(): Map<String, PadInput> = HashMap(inputs)
+
+    /** UI actions: "split" (slot), "pair" (slot a, slot b), "move" (slot, delta), "sideways" (slot). */
+    @Synchronized
+    fun playerAction(action: String, a: Int, b: Int) {
+        val slots = players.slots()
+        when (action) {
+            "split" -> players.split(a)
+            "pair" -> {
+                val x = slots.getOrNull(a - 1)?.firstOrNull { kindOf(it) != SourceKind.FULL }
+                val y = slots.getOrNull(b - 1)?.firstOrNull { kindOf(it) != SourceKind.FULL }
+                if (x != null && y != null) players.pair(x, y)
+            }
+            "move" -> players.move(a, b)
+            "sideways" -> slots.getOrNull(a - 1)?.firstOrNull { kindOf(it) != SourceKind.FULL }
+                ?.let { players.setSideways(it, true) }
+        }
+        rerouteAll()
+    }
+
+    @Synchronized
+    override fun update(key: String, input: PadInput?) {
+        if (input == null || !input.connected) {
+            inputs.remove(key)
+            unroute(key)
+            players.disconnect(key)
+            return
+        }
+        if (players.slotOf(key) == null) {
+            val slot = players.connect(key)
+            if (slot == null) { log("4 joueurs maximum : manette ignorée"); return }
+            onPlayer?.invoke(key, slot)
+        }
+        inputs[key] = input
+        val gesture = players.onButtons(key, input.buttons, clockNs() / 1_000_000)
+        if (gesture != null) { rerouteAll(); onGesture?.invoke(gesture) } else route(key)
+    }
+
+    @Synchronized
+    override fun updateMotion(key: String, m: Motion?) {
+        val slot = if (m == null) null else motionSlot(key)
+        val prev = motionPlaced[key]
+        if (prev != null && prev != slot) pads[prev]?.updateMotion(key, null)
+        if (slot == null) { motionPlaced.remove(key); return }
+        motionPlaced[key] = slot
+        padFor(slot)?.updateMotion(key, m)
+    }
+
+    /**
+     * Player of a motion source. Joy-Con 2 motion uses the same key as its buttons; a Joy-Con 1 IMU node or a
+     * DualSense motion node has its own /dev/input path, so it follows the first source of the same kind
+     * ("R:jc1:", "L:jc1:", "F:pad:").
+     */
+    private fun motionSlot(key: String): Int? {
+        players.slotOf(key)?.let { return it }
+        val prefix = key.substringBeforeLast(':') + ":"
+        val sibling = inputs.keys.firstOrNull { it.startsWith(prefix) } ?: return null
+        return players.slotOf(sibling)
+    }
+
+    /** Completes held gestures (ticker, ~20 Hz). */
+    @Synchronized
+    fun tick() {
+        val gesture = players.tick(clockNs() / 1_000_000) ?: return
+        rerouteAll()
+        onGesture?.invoke(gesture)
+    }
+
+    private fun rerouteAll() {
+        for (key in inputs.keys.toList()) route(key)
+        for ((i, keys) in players.slots().withIndex()) keys.forEach { onPlayer?.invoke(it, i + 1) }
+    }
+
+    private fun route(key: String) {
+        val input = inputs[key] ?: return
+        val slot = players.slotOf(key) ?: return
+        val pad = padFor(slot) ?: return
+        val side = players.isSideways(key)
+        val padKey = if (side) "F:side:$key" else key
+        val prev = placed[key]
+        if (prev != null && prev != slot to padKey) pads[prev.first]?.update(prev.second, null)
+        placed[key] = slot to padKey
+        pad.update(padKey, if (side) sideways(input, kindOf(key) == SourceKind.JOYCON_LEFT) else input)
+    }
+
+    private fun unroute(key: String) {
+        placed.remove(key)?.let { (slot, padKey) -> pads[slot]?.update(padKey, null) }
+        motionPlaced.remove(key)?.let { pads[it]?.updateMotion(key, null) }
+    }
+
+    private fun padFor(slot: Int): VirtualPad? {
+        pads[slot]?.let { return it }
+        if (!running) return null
+        val pad = VirtualPad(
+            profile, nintendoLayout, cursorMode, phys = "omnipad/p$slot", sink = sink, clockNs = clockNs,
+            ticker = ticker, motion = motion, withPointer = slot == 1,
+        )
+        pad.setPointer(speed, sensitivity)
+        val router = RumbleRouter(rumbleTarget, clockMs = { clockNs() / 1_000_000 })
+        router.setSettings(rumbleOn, rumbleIntensity)
+        pad.onRumble = { strong, weak ->
+            router.setSources(pad.snapshot().keys.map { it.removePrefix("F:side:") })
+            router.update(strong, weak)
+            router.tick()
+        }
+        if (pad.open() < 0) { log("Impossible de créer la manette du joueur $slot"); return null }
+        pads[slot] = pad
+        routers[slot] = router
+        if (slot > 1) log("Joueur $slot : nouvelle manette virtuelle")
+        return pad
+    }
+}
