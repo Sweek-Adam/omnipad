@@ -19,10 +19,23 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
+    // Release key kept outside the repository: ~/.gradle/gradle.properties (OMNIPAD_*) + ~/.android/omnipad-release.jks.
+    val storeFilePath = providers.gradleProperty("OMNIPAD_STORE_FILE").orNull
+    signingConfigs {
+        if (storeFilePath != null) {
+            create("release") {
+                storeFile = file(storeFilePath)
+                storePassword = providers.gradleProperty("OMNIPAD_STORE_PASSWORD").get()
+                keyAlias = providers.gradleProperty("OMNIPAD_KEY_ALIAS").get()
+                keyPassword = providers.gradleProperty("OMNIPAD_KEY_PASSWORD").get()
+            }
+        }
+    }
+
     buildTypes {
         release {
             optimization { enable = false }
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {
