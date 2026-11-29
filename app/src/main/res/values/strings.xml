@@ -1,4 +1,373 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OmniPad</string>
+    <string name="main_toast_nearby_permission">Allow \"Nearby devices\" to use the Joy-Con</string>
+    <string name="main_test">Test</string>
+    <string name="main_manual">Manual</string>
+    <string name="main_tagline">One controller for all your games: Switch 1 or 2 Joy-Con, Xbox or PS5, exposed as an Xbox, PS5 or Switch Pro controller.</string>
+    <string name="main_credits">Developed by Adam SOUIKI · v%1$s</string>
+    <string name="card_shizuku_title">1. Shizuku</string>
+    <string name="card_shizuku_ready_summary">✓ ready</string>
+    <string name="card_shizuku_todo_summary">to set up</string>
+    <string name="card_shizuku_installed_not_started">Shizuku is installed but not started.</string>
+    <string name="card_shizuku_not_installed">Shizuku is not installed.</string>
+    <string name="card_shizuku_install_steps">Install and enable Shizuku (step by step)</string>
+    <string name="card_shizuku_open">Open Shizuku</string>
+    <string name="card_shizuku_grant">Allow Shizuku access</string>
+    <string name="card_shizuku_ready">✓ Shizuku ready</string>
+    <string name="card_profile_title">2. Emulated controller type</string>
+    <string name="card_profile_nintendo_layout">Buttons by Nintendo label (A = A)</string>
+    <string name="card_profile_layout_label">The Joy-Con A button sends A (Xbox) / Cross (PS5).</string>
+    <string name="card_profile_layout_position">Layout by position: the bottom button (B) sends A (Xbox) / Cross (PS5).</string>
+    <string name="card_sources_title">3. Source controllers</string>
+    <string name="card_sources_joycon1">Joy-Con 1</string>
+    <string name="card_sources_joycon2">Joy-Con 2</string>
+    <string name="card_sources_others">Xbox / PS / others</string>
+    <string name="card_sources_none">none</string>
+    <string name="card_sources_switch1">Switch 1 Joy-Con</string>
+    <string name="card_sources_switch1_hint">Pair them first in Settings › Bluetooth (SYNC button on the side).</string>
+    <string name="card_sources_open_bluetooth">Open Bluetooth settings</string>
+    <string name="card_sources_switch2">Switch 2 Joy-Con</string>
+    <string name="card_sources_switch2_hint">No system pairing: after \"Start\", hold the SYNC button of each Joy-Con 2.</string>
+    <string name="card_sources_autostart">Start automatically when a controller connects</string>
+    <string name="card_sources_gamepads">Xbox / PS / Stadia / other controllers</string>
+    <string name="card_sources_gamepads_hint">A real controller paired over Bluetooth or USB is hidden and re-exposed as the type chosen above (e.g. Xbox → PS5).</string>
+    <string name="card_players_title">Players</string>
+    <string name="card_players_merge_all">Everything on player 1</string>
+    <string name="card_players_one">1 player</string>
+    <string name="card_players_count">%1$d players</string>
+    <string name="card_cursor_mouse">Mouse</string>
+    <string name="card_cursor_touchpad">PS5 touchpad</string>
+    <string name="card_cursor_title">4. Cursor / mouse</string>
+    <string name="card_cursor_summary">%1$s · %2$d px/s · sensitivity %3$d/10</string>
+    <string name="card_cursor_touchpad_hint">Emulates the DualSense touchpad (for games that read it). Tap briefly = click.</string>
+    <string name="card_cursor_mouse_hint">Smooth cursor, works with every controller type.</string>
+    <string name="card_cursor_speed">Speed: %1$d px/s</string>
+    <string name="card_cursor_sensitivity">Sensitivity: %1$d / 10 \u0020(low = precise near the center, high = responsive)</string>
+    <string name="card_cursor_live">Settings apply live.</string>
+    <string name="card_cursor_controls">Controls per controller (tap a name to open it):</string>
+    <string name="card_rumble_title">5. Vibration</string>
+    <string name="card_rumble_on_summary">On · %1$d %%</string>
+    <string name="card_rumble_off_summary">Off</string>
+    <string name="card_rumble_toggle">Vibration</string>
+    <string name="card_rumble_intensity">Intensity: %1$d %%</string>
+    <string name="card_rumble_phone_fallback">Vibrate the phone if the controller cannot</string>
+    <string name="card_rumble_test">Test vibration</string>
+    <string name="card_rumble_test_hint">The test vibrates the virtual controller just like a game would.</string>
+    <string name="card_remap_title">7. Remapping</string>
+    <string name="card_remap_edit">Edit</string>
+    <string name="card_remap_new">New</string>
+    <string name="card_remap_delete">Delete</string>
+    <string name="card_remap_new_profile">Profile %1$d</string>
+    <string name="card_remap_hint">The active profile applies to every controller, even during play.</string>
+    <string name="card_motion_title">6. Gyroscope</string>
+    <string name="card_motion_unavailable_summary">Unavailable (Xbox)</string>
+    <string name="card_motion_on_summary">On</string>
+    <string name="card_motion_off_summary">Off</string>
+    <string name="card_motion_toggle">Gyroscope</string>
+    <string name="card_motion_no_gyro">The Xbox controller has no gyroscope.</string>
+    <string name="card_motion_hint">Emulators and games that read a controller\'s gyroscope will see it (right Joy-Con first, as on Switch).</string>
+    <string name="card_motion_recenter">Recenter (controller lying flat)</string>
+    <string name="card_motion_dsu">DSU server for emulators</string>
+    <string name="card_motion_dsu_hint">For emulators that read the gyroscope via \"DSU / Cemuhook\": address 127.0.0.1, port 26760. Players 1 to 4 = slots 1 to 4.</string>
+    <string name="card_motion_searching">Looking for sensors…</string>
+    <string name="card_motion_readout">Accel. (m/s²): %1$s \u0020%2$s \u0020%3$s\nGyro (rad/s): %4$s \u0020%5$s \u0020%6$s</string>
+    <string name="card_motion_no_sensors">Android does not see the virtual controller\'s sensors yet.</string>
+    <string name="card_updates_title">8. Updates</string>
+    <string name="card_updates_available_summary">Version %1$s available</string>
+    <string name="card_updates_version_summary">Version %1$s</string>
+    <string name="main_status_active">● Active - %1$s controller · %2$s</string>
+    <string name="main_status_touchpad">touchpad</string>
+    <string name="main_status_mouse">mouse</string>
+    <string name="main_status_need_shizuku">Shizuku must be ready before starting</string>
+    <string name="main_status_need_source">Choose at least one source controller</string>
+    <string name="main_status_ready">Ready to start</string>
+    <string name="main_start">Start</string>
+    <string name="main_stop">Stop</string>
+    <string name="main_toast_player_not_found">Player %1$d\'s controller not found</string>
+    <string name="main_toast_virtual_pad_missing">Virtual controller not found or has no vibration</string>
+    <string name="remap_default_profile">Default</string>
+    <string name="remap_btn_ls">Left stick click</string>
+    <string name="remap_btn_rs">Right stick click</string>
+    <string name="remap_none">None</string>
+    <string name="remap_back">Back</string>
+    <string name="remap_title">Remapping</string>
+    <string name="remap_save">Save</string>
+    <string name="remap_profile_name">Profile name</string>
+    <string name="remap_hint">Tap a button to choose what it sends.</string>
+    <string name="remap_unchanged">unchanged</string>
+    <string name="remap_swap_sticks">Swap sticks</string>
+    <string name="remap_invert_left">Invert left stick vertical axis</string>
+    <string name="remap_invert_right">Invert right stick vertical axis</string>
+    <string name="remap_reset">Reset</string>
+    <string name="remap_close">Close</string>
+    <string name="remap_sends">%1$s sends…</string>
+    <string name="remap_unchanged_choice">%1$s (unchanged)</string>
+    <string name="pointer_joycon_title">Joy-Con (Switch 1 and 2)</string>
+    <string-array name="pointer_joycon_lines">
+        <item>Hold C or SL → left stick = cursor, right stick = scroll</item>
+        <item>Hold SR → right stick = cursor, left stick = scroll</item>
+        <item>Left click: L, R, Capture or a stick click</item>
+        <item>Right click: ZL or ZR</item>
+        <item>Joy-Con 2: sliding the Joy-Con flat on a table also moves the cursor</item>
+    </string-array>
+    <string name="pointer_xbox_title">Xbox</string>
+    <string-array name="pointer_xbox_lines">
+        <item>Hold View (⧉) → left stick = cursor, right stick = scroll</item>
+        <item>Left click: LB, RB, Share (Series) or a stick click</item>
+        <item>Right click: LT or RT</item>
+        <item>A short press on View alone is still sent to the game</item>
+    </string-array>
+    <string name="pointer_playstation_title">PlayStation (PS5 / PS4)</string>
+    <string-array name="pointer_playstation_lines">
+        <item>Hold Create / Share → left stick = cursor, right stick = scroll</item>
+        <item>Left click: L1, R1 or a stick click</item>
+        <item>Right click: L2 or R2</item>
+        <item>A short press on Create alone is still sent to the game</item>
+        <item>A real DualSense touchpad is not forwarded yet</item>
+    </string-array>
+    <string name="pointer_stadia_title">Google Stadia</string>
+    <string-array name="pointer_stadia_lines">
+        <item>Hold Assistant → left stick = cursor, right stick = scroll</item>
+        <item>or hold Options (⋯) as on other controllers</item>
+        <item>Left click: L1, R1, Capture or a stick click</item>
+        <item>Right click: L2 or R2</item>
+    </string-array>
+    <string name="pointer_other_title">Other controllers</string>
+    <string-array name="pointer_other_lines">
+        <item>Hold Select / Back / − → left stick = cursor, right stick = scroll</item>
+        <item>Left click: upper triggers (L1 / R1) or a stick click</item>
+        <item>Right click: lower triggers (L2 / R2)</item>
+    </string-array>
+    <string name="players_source_jc2_left">Left Joy-Con 2</string>
+    <string name="players_source_jc2_right">Right Joy-Con 2</string>
+    <string name="players_source_jc1_left">Left Joy-Con 1</string>
+    <string name="players_source_jc1_right">Right Joy-Con 1</string>
+    <string name="players_source_pad">Controller</string>
+    <string name="players_start_hint">Start OmniPad to see the players.</string>
+    <string name="players_none_connected">No controller connected yet.</string>
+    <string name="players_slot_badge">P%1$d</string>
+    <string name="players_sideways_suffix">(sideways)</string>
+    <string name="players_split">Split</string>
+    <string name="players_sideways">Sideways</string>
+    <string name="players_single_hint">Single Joy-Con - hold SL+SR to turn it sideways</string>
+    <string name="players_pair">Pair</string>
+    <string name="players_gestures_hint">On the controllers: hold SL+SR to split a pair · hold L+R on two sideways Joy-Con to pair them.</string>
+    <string name="test_back">Back</string>
+    <string name="test_title">Controller test</string>
+    <string name="test_start_hint">Start OmniPad to test the controllers.</string>
+    <string name="test_player">Player %1$d</string>
+    <string name="test_stick_left">Left stick</string>
+    <string name="test_stick_right">Right stick</string>
+    <string name="test_vibration">Test vibration</string>
+    <string name="updates_installed_version">Installed version: %1$s</string>
+    <string name="updates_token_rejected">GitHub rejects this token: paste a new one.</string>
+    <string name="updates_token_needed">The GitHub repository is private: paste a GitHub token (read-only, this repository only) to check and install updates from the app. See the manual, \"Updates\" section.</string>
+    <string name="updates_new_token_label">New GitHub token</string>
+    <string name="updates_token_label">GitHub token</string>
+    <string name="updates_save">Save</string>
+    <string name="updates_view_releases">View releases</string>
+    <string name="updates_check">Check</string>
+    <string name="updates_delete_token">Delete token</string>
+    <string name="updates_install">Install %1$s</string>
+    <string name="updates_downloading">Downloading: %1$d %%</string>
+    <string name="error_token_rejected">Token rejected by GitHub: check it or replace it</string>
+    <string name="error_network">No connection to GitHub (%1$s)</string>
+    <string name="error_no_release">No published version</string>
+    <string name="error_cause_rate_limited">GitHub request limit reached, try again later</string>
+    <string name="error_cause_access_denied">access denied (%1$d)</string>
+    <string name="error_cause_no_connection">connection failed</string>
+    <string name="error_cause_unreadable">unreadable GitHub response</string>
+    <string name="error_cause_empty_redirect">empty redirect</string>
+    <string name="error_unknown">Unknown error</string>
+    <string name="updates_checking">Checking…</string>
+    <string name="updates_published_no_apk">Version %1$s published, but without an APK</string>
+    <string name="updates_available">Version %1$s available</string>
+    <string name="updates_up_to_date">Up to date (%1$s)</string>
+    <string name="updates_installing">Installing…</string>
+    <string name="updates_install_impossible">Cannot install: %1$s</string>
+    <string name="updates_installed">Update installed</string>
+    <string name="updates_install_conflict">Installation refused: the installed version is probably signed with another key. Uninstall OmniPad once, then install the new version. (%1$s)</string>
+    <string name="updates_install_cancelled">Installation cancelled</string>
+    <string name="updates_install_failed">Installation failed (%1$d): %2$s</string>
+    <string name="guide_step_install_title">Install Shizuku</string>
+    <string-array name="guide_step_install_lines">
+        <item>Shizuku is a free app that gives OmniPad the rights it needs, without rooting the phone.</item>
+        <item>Install it from the Play Store (or GitHub if the Play Store is not available).</item>
+    </string-array>
+    <string name="guide_step_dev_title">Enable developer options</string>
+    <string-array name="guide_step_dev_lines">
+        <item>Open \"About phone\" with the button below.</item>
+        <item>Tap \"Software information\".</item>
+        <item>Tap \"Build number\" 7 times until the message \"Developer mode enabled\".</item>
+    </string-array>
+    <string name="guide_step_dev_action">Open \"About phone\"</string>
+    <string name="guide_step_wifi_title">Connect to a Wi-Fi network</string>
+    <string-array name="guide_step_wifi_lines">
+        <item>Wireless debugging only works over Wi-Fi.</item>
+        <item>No computer needed: any network works (home router, hotspot…).</item>
+    </string-array>
+    <string name="guide_step_wifi_action">Open Wi-Fi</string>
+    <string name="guide_step_wireless_title">Enable wireless debugging</string>
+    <string-array name="guide_step_wireless_lines">
+        <item>Open \"Wireless debugging\" with the button below.</item>
+        <item>Turn on the switch.</item>
+        <item>Confirm \"Allow\" for this Wi-Fi network.</item>
+    </string-array>
+    <string name="guide_open_wireless">Open \"Wireless debugging\"</string>
+    <string name="guide_step_pair_title">Pair Shizuku (only once)</string>
+    <string-array name="guide_step_pair_lines">
+        <item>Open Shizuku and tap \"Pairing\" in the \"Start via Wireless debugging\" card.</item>
+        <item>Go back to \"Wireless debugging\" and tap \"Pair device with pairing code\".</item>
+        <item>A 6-digit code appears: without closing this screen, pull down the notifications.</item>
+        <item>Enter the code in the Shizuku notification.</item>
+        <item>Tip: split screen (Shizuku + Settings) makes this step easier.</item>
+    </string-array>
+    <string name="guide_open_shizuku">Open Shizuku</string>
+    <string name="guide_step_start_title">Start Shizuku</string>
+    <string-array name="guide_step_start_lines">
+        <item>In Shizuku, tap \"Start\" (\"Start via Wireless debugging\" card).</item>
+        <item>After a few seconds: \"Shizuku is running\".</item>
+    </string-array>
+    <string name="guide_step_allow_title">Allow OmniPad</string>
+    <string-array name="guide_step_allow_lines">
+        <item>Tap the button below, then \"Allow all the time\".</item>
+    </string-array>
+    <string name="guide_step_allow_action">Allow OmniPad</string>
+    <string name="guide_back">Back</string>
+    <string name="guide_title">Manual</string>
+    <string name="guide_heading">User manual</string>
+    <string name="guide_tap_hint">Tap a title to open or close a section.</string>
+    <string name="guide_shizuku_title">Install and enable Shizuku</string>
+    <string name="guide_shizuku_done_summary">✓ done</string>
+    <string name="guide_shizuku_step_summary">step %1$d of %2$d</string>
+    <string name="guide_shizuku_all_ready">✓ All set, you can go back to the main screen.</string>
+    <string name="guide_shizuku_step_progress">Step %1$d of %2$d. Steps tick themselves off.</string>
+    <string name="guide_reboot_title">After a phone restart</string>
+    <string-array name="guide_reboot_lines">
+        <item>Shizuku stops at every restart (unless the phone is rooted).</item>
+        <item>Pairing is kept: no need to do it again.</item>
+        <item>Just: Wi-Fi on → wireless debugging on → \"Start\" in Shizuku.</item>
+    </string-array>
+    <string name="guide_use_title">Using OmniPad</string>
+    <string-array name="guide_use_lines">
+        <item>Choose the emulated controller type: Xbox, PS5 or Switch Pro.</item>
+        <item>Choose your source controllers (see below).</item>
+        <item>Tap \"Start\", then launch your game.</item>
+        <item>The OmniPad notification lets you stop at any time.</item>
+    </string-array>
+    <string name="guide_use_switch1">Switch 1 Joy-Con</string>
+    <string-array name="guide_use_switch1_lines">
+        <item>Pair them in Settings › Bluetooth (SYNC button on the side).</item>
+    </string-array>
+    <string name="guide_use_switch2">Switch 2 Joy-Con</string>
+    <string-array name="guide_use_switch2_lines">
+        <item>Nothing to pair in the settings.</item>
+        <item>After \"Start\", hold SYNC until the light turns on.</item>
+        <item>Repeat at every connection.</item>
+    </string-array>
+    <string name="guide_use_gamepads">Xbox / PS / Stadia / other controllers</string>
+    <string-array name="guide_use_gamepads_lines">
+        <item>Pair them as usual (Bluetooth or USB).</item>
+        <item>Turn on \"Xbox / PS / Stadia / other controllers\".</item>
+        <item>They are re-exposed as the chosen type (e.g. Xbox → PS5).</item>
+    </string-array>
+    <string name="guide_comfort_title">Shortcuts and comfort</string>
+    <string-array name="guide_comfort_lines">
+        <item>OmniPad tile: pull down the top shade, tap the pencil and add the \"OmniPad\" tile. One tap starts or stops OmniPad with your last settings.</item>
+        <item>Auto start: turn on the option in \"Source controllers\". OmniPad starts when a Bluetooth controller connects (not Joy-Con 2, which connect through OmniPad).</item>
+        <item>Battery: shown in the \"Players\" card and the notification. An alert warns below 15 %.</item>
+        <item>\"Test\" button: shows live what each virtual controller receives and lets you test vibration.</item>
+    </string-array>
+    <string name="guide_remap_title">Button remapping</string>
+    <string-array name="guide_remap_lines">
+        <item>\"Remapping\" card: create a profile with \"New\", tap a button, then choose what it sends.</item>
+        <item>You can also swap the two sticks or invert their vertical axis.</item>
+        <item>The checked profile applies to every controller, immediately, even mid-game.</item>
+        <item>The \"Default\" profile changes nothing and cannot be deleted.</item>
+        <item>The SL+SR / L+R gestures are still read on the real buttons, even when remapped.</item>
+    </string-array>
+    <string name="guide_players_title">Multiplayer</string>
+    <string-array name="guide_players_lines">
+        <item>Up to 4 players, each with their own virtual controller.</item>
+        <item>A full controller = one player; a left Joy-Con + a right one = one player.</item>
+        <item>Two players with a single pair: hold SL+SR for 1.5 s on a Joy-Con, each one becomes a small sideways controller.</item>
+        <item>To join them again: hold L+R together for 1 s on both sideways Joy-Con.</item>
+        <item>The \"Players\" card also lets you split, pair, turn sideways and change the order.</item>
+        <item>\"Everything on player 1\" merges all controllers into one, as before.</item>
+        <item>The Joy-Con lights show the player number.</item>
+    </string-array>
+    <string name="guide_pointer_title">Mouse and touchpad</string>
+    <string-array name="guide_pointer_lines">
+        <item>The cursor is driven with the stick, like a mouse.</item>
+        <item>Speed and sensitivity are set in \"Cursor / mouse\", even during play.</item>
+        <item>\"PS5 touchpad\" mode: drives the emulated touchpad; a short press on the modifier = a tap (click).</item>
+        <item>On Android, clicking on the left or right of the touchpad gives the same left click.</item>
+    </string-array>
+    <string name="guide_pointer_controls">Controls per controller (tap a name):</string>
+    <string name="guide_dsu_title">Gyroscope in emulators (DSU)</string>
+    <string-array name="guide_dsu_lines">
+        <item>Most games and emulators read the gyroscope directly from the virtual controller (PS5 and Switch Pro profiles).</item>
+        <item>Some emulators read it via \"DSU / Cemuhook\": turn on \"DSU server\" in the \"Gyroscope\" card.</item>
+        <item>In the emulator, choose the DSU / Cemuhook motion source, address 127.0.0.1, port 26760.</item>
+        <item>Players 1 to 4 match slots 1 to 4. The server only listens on the phone itself.</item>
+    </string-array>
+    <string name="guide_updates_title">In-app updates</string>
+    <string name="guide_updates_intro">The OmniPad repository is private: the app needs a GitHub \"token\", a kind of password limited to reading this single repository. It is stored encrypted on the phone.</string>
+    <string-array name="guide_updates_lines">
+        <item>Tap the button below (sign in to GitHub if needed).</item>
+        <item>Name: \"OmniPad\", expiration of your choice (for example 1 year).</item>
+        <item>Repository access: \"Only select repositories\", then choose \"omnipad\".</item>
+        <item>Permissions › Repository permissions › Contents: \"Read-only\".</item>
+        <item>Tap \"Generate token\", then copy the token (it starts with \"github_pat_\").</item>
+        <item>In OmniPad, \"Updates\" card: paste it and tap \"Save\".</item>
+    </string-array>
+    <string name="guide_updates_create_token">Create the token on GitHub</string>
+    <string name="guide_updates_after">OmniPad then checks for new versions once a day; \"Check\" does it right away. If the token expires or is revoked, the app tells you: paste a new one.</string>
+    <string name="guide_trouble_title">Troubleshooting</string>
+    <string-array name="guide_trouble_lines">
+        <item>\"Shizuku is not started\": redo the \"Start Shizuku\" step.</item>
+        <item>A Joy-Con 2 does not connect: hold SYNC longer, bring it closer to the phone.</item>
+        <item>The game sees two controllers: stop and restart OmniPad.</item>
+        <item>The A button acts as B: turn on \"Buttons by Nintendo label\".</item>
+    </string-array>
+    <string name="guide_footer">OmniPad v%1$s - developed by Adam SOUIKI</string>
+    <string name="notif_shizuku_service_stopped">Shizuku service stopped</string>
+    <string name="notif_error">Error: %1$s</string>
+    <string name="notif_virtual_pad_ready">Virtual controller ready</string>
+    <string name="notif_searching_joycon2">Searching for Joy-Con 2: hold the SYNC button</string>
+    <string name="notif_shizuku_not_allowed">Shizuku does not allow OmniPad yet: open the app</string>
+    <string name="notif_shizuku_not_running">Shizuku is not running: start it, then try again</string>
+    <string name="notif_virtual_pad_not_connected">Virtual controller: not connected to the Shizuku service</string>
+    <string name="notif_channel_low_battery">Low battery</string>
+    <string name="notif_low_battery_title">Low battery</string>
+    <string name="notif_low_battery_text">%1$s: %2$d %%</string>
+    <string name="notif_default_text">Your controllers are exposed as a single virtual controller</string>
+    <string name="notif_player_entry">P%1$d: %2$s</string>
+    <string name="notif_channel_main">OmniPad</string>
+    <string name="notif_active_title">OmniPad active</string>
+    <string name="notif_stop">Stop</string>
+    <string name="notif_channel_autostart">Auto start</string>
+    <string name="notif_autostart_title">Controller detected</string>
+    <string name="notif_autostart_text">%1$s is connected - Start OmniPad</string>
+    <string name="notif_autostart_unknown_pad">A controller</string>
+    <string name="tile_active">Active</string>
+    <string name="tile_stopped">Stopped</string>
+    <string name="ble_joycon2_left">Left Joy-Con 2</string>
+    <string name="ble_joycon2_right">Right Joy-Con 2</string>
+    <string name="ble_describe_left">Switch 2 left: %1$s</string>
+    <string name="ble_describe_right">Switch 2 right: %1$s</string>
+    <string name="ble_bluetooth_off">Bluetooth is off</string>
+    <string name="ble_permission_missing">Bluetooth permission missing</string>
+    <string name="ble_seen_hold_sync">%1$s seen: hold its SYNC button to connect it</string>
+    <string name="ble_found_connecting">%1$s found, connecting…</string>
+    <string name="ble_scan_failed">BLE scan failed (%1$d)</string>
+    <string name="ble_repeated_failures">Repeated failures: hold the SYNC button of the %1$s</string>
+    <string name="ble_state_connecting">connecting…</string>
+    <string name="ble_no_data_retry">%1$s: no data, retrying</string>
+    <string name="ble_state_initializing">connected, initializing…</string>
+    <string name="ble_disconnected">%1$s disconnected (status %2$d)</string>
+    <string name="ble_state_no_service">Nintendo service not found</string>
+    <string name="ble_gatt_missing">Joy-Con 2: GATT characteristics not found</string>
+    <string name="ble_state_connected">connected</string>
 </resources>

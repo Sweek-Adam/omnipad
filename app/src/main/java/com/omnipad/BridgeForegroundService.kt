@@ -113,14 +113,14 @@ class BridgeForegroundService : Service() {
         override fun onServiceDisconnected(name: ComponentName?) {
             bridge = null
             silenceRumble() // nobody will send the "stop" any more
-            log("Service Shizuku arrêté")
+            log(getString(R.string.notif_shizuku_service_stopped))
         }
     }
 
     private fun startPad(b: IBridge, c: BridgeConfig) = Thread {
         val result = runCatching { b.start(c.toBundle()) }
-            .getOrElse { "Erreur: ${it.message}" }
-        log(if (result == "OK") "Manette virtuelle prête" else result)
+            .getOrElse { getString(R.string.notif_error, it.message.toString()) }
+        log(if (result == "OK") getString(R.string.notif_virtual_pad_ready) else result)
     }.start()
 
     /** Rumble requests coming back from the shell service. */
@@ -134,7 +134,7 @@ class BridgeForegroundService : Service() {
         }
     }
 
-    /** Vibrates the phone when no controller can (option "Faire vibrer le téléphone"). */
+    /** Vibrates the phone when no controller can (option "Vibrate the phone"). */
     private fun phoneRumble(strong: Int, weak: Int) {
         val vibrator = getSystemService(android.os.VibratorManager::class.java).defaultVibrator
         val amp = (maxOf(strong, weak) shr 8).coerceIn(0, 255)
@@ -197,7 +197,7 @@ class BridgeForegroundService : Service() {
             switch2 = Switch2JoyCons(this, { side, buttons, x, y, connected, dx, dy ->
                 runCatching { bridge?.updateRemote(side, buttons, x, y, connected, dx, dy) }
             }, ::log, onMotion = { side, m -> runCatching { bridge?.updateMotion(side, m) } }).also { it.start() }
-            log("Recherche des Joy-Con 2 : maintenez le bouton SYNC")
+            log(getString(R.string.notif_searching_joycon2))
         }
         main.removeCallbacks(poll)
         main.post(poll)
@@ -221,7 +221,7 @@ class BridgeForegroundService : Service() {
         fun tryBind(): Boolean {
             if (!Shizuku.pingBinder()) return false
             if (Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                log("Shizuku n'autorise pas encore OmniPad : ouvrez l'app")
+                log(getString(R.string.notif_shizuku_not_allowed))
                 return true
             }
             Shizuku.bindUserService(userServiceArgs, connection)
@@ -241,7 +241,7 @@ class BridgeForegroundService : Service() {
             if (shizukuListener === l) {
                 Shizuku.removeBinderReceivedListener(l)
                 shizukuListener = null
-                log("Shizuku n'est pas lancé : démarrez-le puis réessayez")
+                log(getString(R.string.notif_shizuku_not_running))
             }
         }, 8000)
     }
@@ -281,7 +281,7 @@ class BridgeForegroundService : Service() {
     private fun refreshStatus() {
         _players.value = bridge?.let { b -> runCatching { b.players() }.getOrNull() } ?: "[]"
         refreshBatteries()
-        val shell = bridge?.let { b -> runCatching { b.status() }.getOrNull() } ?: "Manette virtuelle : non connectée au service Shizuku\n"
+        val shell = bridge?.let { b -> runCatching { b.status() }.getOrNull() } ?: (getString(R.string.notif_virtual_pad_not_connected) + "\n")
         val ble = switch2?.describe()?.joinToString("\n")?.takeIf { it.isNotEmpty() }
         _status.value = buildString {
             append(shell.trimEnd())
@@ -305,13 +305,13 @@ class BridgeForegroundService : Service() {
         _batteries.value = map
         val nm = getSystemService(NotificationManager::class.java)
         for ((k, pct) in map) if (batteryAlerts.check(k, pct)) {
-            nm.createNotificationChannel(NotificationChannel(ALERT_CHANNEL, "Batterie faible", NotificationManager.IMPORTANCE_HIGH))
+            nm.createNotificationChannel(NotificationChannel(ALERT_CHANNEL, getString(R.string.notif_channel_low_battery), NotificationManager.IMPORTANCE_HIGH))
             val id = 100 + (k.hashCode() and 0xFFFF)
             alertIds += id
             nm.notify(
                 id, Notification.Builder(this, ALERT_CHANNEL).setSmallIcon(R.drawable.ic_gamepad)
-                    .setContentTitle("Batterie faible")
-                    .setContentText("${com.omnipad.ui.sourceLabel(k)} : $pct %")
+                    .setContentTitle(getString(R.string.notif_low_battery_title))
+                    .setContentText(getString(R.string.notif_low_battery_text, com.omnipad.ui.sourceLabel(this, k), pct))
                     .setAutoCancel(true).build(),
             )
         }
@@ -322,20 +322,21 @@ class BridgeForegroundService : Service() {
         }
     }
 
-    /** "J1 : Joy-Con 2 gauche 80 % · Joy-Con 2 droite 75 %" (or the default text without battery info). */
+    /** "P1: Left Joy-Con 2 80 % · Right Joy-Con 2 75 %" (or the default text without battery info). */
     private fun batteryText(map: Map<String, Int>): String {
-        if (map.isEmpty()) return "Vos manettes sont exposées comme une seule manette virtuelle"
+        if (map.isEmpty()) return getString(R.string.notif_default_text)
         val players = com.omnipad.ui.parsePlayers(_players.value)
         return players.filter { it.sources.isNotEmpty() }.joinToString("  ·  ") { p ->
-            "J${p.slot} : " + p.sources.joinToString(", ") { k ->
-                com.omnipad.ui.sourceLabel(k) + (map[k]?.let { " $it %" } ?: "")
-            }
-        }.ifEmpty { map.entries.joinToString(" · ") { "${com.omnipad.ui.sourceLabel(it.key)} ${it.value} %" } }
+            getString(
+                R.string.notif_player_entry, p.slot,
+                p.sources.joinToString(", ") { k -> com.omnipad.ui.sourceLabel(this, k) + (map[k]?.let { " $it %" } ?: "") },
+            )
+        }.ifEmpty { map.entries.joinToString(" · ") { "${com.omnipad.ui.sourceLabel(this, it.key)} ${it.value} %" } }
     }
 
     private fun buildNotification(): Notification {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "OmniPad", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notif_channel_main), NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
@@ -345,10 +346,10 @@ class BridgeForegroundService : Service() {
         )
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_gamepad)
-            .setContentTitle("OmniPad actif")
-            .setContentText(lastNotificationText.ifEmpty { "Vos manettes sont exposées comme une seule manette virtuelle" })
+            .setContentTitle(getString(R.string.notif_active_title))
+            .setContentText(lastNotificationText.ifEmpty { getString(R.string.notif_default_text) })
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, "Arrêter", stop).build())
+            .addAction(Notification.Action.Builder(null, getString(R.string.notif_stop), stop).build())
             .setOngoing(true)
             .build()
     }

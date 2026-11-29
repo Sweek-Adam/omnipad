@@ -105,7 +105,7 @@ class PlayerHubTest {
         val h = hub()
         for (i in 1..4) h.update("F:pad:/dev/input/event$i", PadInput(true))
         repeat(10) { h.update("F:pad:/dev/input/event5", PadInput(true, it)) }
-        assertEquals(1, logs.count { it.contains("4 joueurs maximum") })
+        assertEquals(1, logs.count { it == ShellText.t("max_players") })
     }
 
     @Test

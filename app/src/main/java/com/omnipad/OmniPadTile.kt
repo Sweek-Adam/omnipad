@@ -65,7 +65,7 @@ class OmniPadTile : TileService() {
         val tile = qsTile ?: return
         val on = BridgeForegroundService.running.value
         tile.state = if (on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.subtitle = if (on) "Actif" else "Arrêté"
+        tile.subtitle = getString(if (on) R.string.tile_active else R.string.tile_stopped)
         tile.updateTile()
     }
 }

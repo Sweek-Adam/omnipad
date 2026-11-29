@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import com.omnipad.R
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,10 +35,10 @@ object Installer {
                 ).intentSender
                 session.commit(sender)
             }
-            _message.value = "Installation en cours…"
+            _message.value = context.getString(R.string.updates_installing)
         } catch (e: Exception) {
             if (id >= 0) runCatching { pi.abandonSession(id) }
-            _message.value = "Installation impossible : ${e.message ?: e.javaClass.simpleName}"
+            _message.value = context.getString(R.string.updates_install_impossible, e.message ?: e.javaClass.simpleName)
         } finally {
             apk.delete()
         }
@@ -54,15 +55,17 @@ class InstallResultReceiver : BroadcastReceiver() {
                 val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
                 context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
-            PackageInstaller.STATUS_SUCCESS -> Installer.report("Mise à jour installée")
+            PackageInstaller.STATUS_SUCCESS -> Installer.report(context.getString(R.string.updates_installed))
             PackageInstaller.STATUS_FAILURE_CONFLICT -> Installer.report(
-                "Installation refusée : la version installée est probablement signée avec une autre clé. " +
-                    "Désinstallez OmniPad une fois puis installez la nouvelle version. (" +
-                    (intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "") + ")",
+                context.getString(
+                    R.string.updates_install_conflict, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "",
+                ),
             )
-            PackageInstaller.STATUS_FAILURE_ABORTED -> Installer.report("Installation annulée")
+            PackageInstaller.STATUS_FAILURE_ABORTED -> Installer.report(context.getString(R.string.updates_install_cancelled))
             else -> Installer.report(
-                "Installation échouée ($status) : " + (intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""),
+                context.getString(
+                    R.string.updates_install_failed, status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "",
+                ),
             )
         }
     }

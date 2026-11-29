@@ -45,11 +45,11 @@ class DsuServer(private val hub: PlayerHub, private val log: (String) -> Unit) {
         val s = try {
             DatagramSocket(InetSocketAddress(InetAddress.getByName("127.0.0.1"), PORT))
         } catch (e: Exception) {
-            log("Serveur DSU : port $PORT indisponible (${e.message})")
+            log(ShellText.t("dsu_port_busy", PORT, e.message ?: ""))
             return
         }
         socket = s
-        log("Serveur DSU actif sur 127.0.0.1:$PORT")
+        log(ShellText.t("dsu_active", PORT))
         Thread({ receiveLoop(s) }, "dsu-receive").apply { isDaemon = true; start() }
         Thread({ sendLoop(s) }, "dsu-send").apply { isDaemon = true; start() }
     }

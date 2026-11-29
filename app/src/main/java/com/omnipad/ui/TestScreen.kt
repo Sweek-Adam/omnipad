@@ -35,9 +35,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.omnipad.R
 import com.omnipad.shell.Btn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -63,9 +66,9 @@ fun TestScreen(running: Boolean, players: List<PlayerRow>, onVibrate: (Int) -> U
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 FilledTonalButton(onClick = onBack) {
                     Text("←", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("  Retour", style = MaterialTheme.typography.titleSmall)
+                    Text("  " + stringResource(R.string.test_back), style = MaterialTheme.typography.titleSmall)
                 }
-                Text("Test des manettes", Modifier.padding(start = 16.dp), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.test_title), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.titleLarge)
             }
         }
         Column(
@@ -73,7 +76,7 @@ fun TestScreen(running: Boolean, players: List<PlayerRow>, onVibrate: (Int) -> U
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (!running) {
-                Text("Démarrez OmniPad pour tester les manettes.", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.test_start_hint), style = MaterialTheme.typography.bodyLarge)
                 return@Column
             }
             val active = players.filter { it.sources.isNotEmpty() }.ifEmpty { listOf(PlayerRow(1, emptyList(), emptySet())) }
@@ -98,9 +101,11 @@ private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit) {
     }
     val isJoycon = p.sources.isNotEmpty() && p.sources.all { it.startsWith("L:") || it.startsWith("R:") }
     val color = if (isJoycon) FamilyColors.JoyCon else FamilyColors.Other
+    val context = LocalContext.current
     TintedBlock(color = color) {
         Text(
-            "Joueur ${p.slot}" + if (p.sources.isNotEmpty()) " - " + p.sources.joinToString(" + ") { sourceLabel(it) } else "",
+            stringResource(R.string.test_player, p.slot) +
+                if (p.sources.isNotEmpty()) " - " + p.sources.joinToString(" + ") { sourceLabel(context, it) } else "",
             style = MaterialTheme.typography.titleMedium,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -114,14 +119,14 @@ private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Stick("Stick G", state[1], state[2], color)
-            Stick("Stick D", state[3], state[4], color)
+            Stick(stringResource(R.string.test_stick_left), state[1], state[2], color)
+            Stick(stringResource(R.string.test_stick_right), state[3], state[4], color)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Trigger("ZL", state[5], color)
                 Trigger("ZR", state[6], color)
             }
         }
-        OutlinedButton(onClick = { onVibrate(p.slot) }) { Text("Tester la vibration") }
+        OutlinedButton(onClick = { onVibrate(p.slot) }) { Text(stringResource(R.string.test_vibration)) }
     }
 }
 

@@ -64,10 +64,10 @@ class EvdevReader(
     fun describe(): List<String> = synchronized(devices) {
         devices.map {
             when (it.kind) {
-                Kind.JOYCON_LEFT -> "Switch 1 gauche : ${it.name}"
-                Kind.JOYCON_RIGHT -> "Switch 1 droite : ${it.name}"
-                Kind.GAMEPAD -> "Manette : ${it.name} (${it.layout?.file?.substringAfterLast('/')})"
-                else -> "Capteurs : ${it.name}"
+                Kind.JOYCON_LEFT -> ShellText.t("reader_switch1_left", it.name)
+                Kind.JOYCON_RIGHT -> ShellText.t("reader_switch1_right", it.name)
+                Kind.GAMEPAD -> ShellText.t("reader_gamepad", it.name, it.layout?.file?.substringAfterLast('/') ?: "")
+                else -> ShellText.t("reader_sensors", it.name)
             }
         }
     }
@@ -107,7 +107,7 @@ class EvdevReader(
                 else pad.update(d.key, PadInput(true, d.buttons, d.lx, d.ly, d.rx, d.ry, d.lt, d.rt))
             }
             for (d in gone) {
-                log("Déconnectée : ${d.name}")
+                log(ShellText.t("reader_disconnected", d.name))
                 synchronized(devices) { devices.remove(d); release(d) }
             }
         }
@@ -221,9 +221,9 @@ class EvdevReader(
                 continue
             }
             val grab = Native.evdevGrab(fd, true)
-            if (grab != 0) log("Impossible de capturer ${dev.name} ($grab) : le jeu la verra aussi séparément")
+            if (grab != 0) log(ShellText.t("reader_grab_failed", dev.name, grab))
             synchronized(devices) { devices += dev }
-            log("Détectée : ${dev.name}")
+            log(ShellText.t("reader_detected", dev.name))
         }
         linkMotionSiblings()
         // Event nodes are reused when devices come and go: forget rejected nodes that vanished.

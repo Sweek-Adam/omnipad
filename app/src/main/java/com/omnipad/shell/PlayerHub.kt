@@ -150,7 +150,7 @@ class PlayerHub(
         if (players.slotOf(key) == null) {
             val slot = players.connect(key)
             if (slot == null) {
-                if (rejected.add(key)) log("4 joueurs maximum : manette ignorée")
+                if (rejected.add(key)) log(ShellText.t("max_players"))
                 return
             }
             rejected.remove(key)
@@ -234,10 +234,10 @@ class PlayerHub(
             router.update(strong, weak)
             router.tick()
         }
-        if (pad.open() < 0) { log("Impossible de créer la manette du joueur $slot"); return null }
+        if (pad.open() < 0) { log(ShellText.t("player_pad_failed", slot)); return null }
         pads[slot] = pad
         routers[slot] = router
-        if (slot > 1) log("Joueur $slot : nouvelle manette virtuelle")
+        if (slot > 1) log(ShellText.t("player_new_pad", slot))
         return pad
     }
 }

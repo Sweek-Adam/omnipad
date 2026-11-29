@@ -40,9 +40,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.omnipad.R
 import rikka.shizuku.Shizuku
 
 const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
@@ -112,74 +115,53 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
         )
     }
 
+    val openShizukuLabel = stringResource(R.string.guide_open_shizuku)
+    val openWirelessLabel = stringResource(R.string.guide_open_wireless)
     val steps = listOf(
         Step(
-            "Installer Shizuku",
+            stringResource(R.string.guide_step_install_title),
             state.shizukuInstalled,
-            listOf(
-                "Shizuku est une application gratuite qui donne à OmniPad les droits nécessaires, sans rooter le téléphone.",
-                "Installez-la depuis le Play Store (ou GitHub si le Play Store n'est pas disponible).",
-            ),
+            stringArrayResource(R.array.guide_step_install_lines).toList(),
             listOf(
                 "Play Store" to { open(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$SHIZUKU_PACKAGE"))) },
                 "GitHub" to { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/RikkaApps/Shizuku/releases"))) },
             ),
         ),
         Step(
-            "Activer les options de développement",
+            stringResource(R.string.guide_step_dev_title),
             state.developerOptions,
-            listOf(
-                "Ouvrez « À propos du téléphone » avec le bouton ci-dessous.",
-                "Touchez « Informations sur le logiciel ».",
-                "Touchez 7 fois « Numéro de version » jusqu'au message « Mode développeur activé ».",
-            ),
-            listOf("Ouvrir « À propos du téléphone »" to { open(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }),
+            stringArrayResource(R.array.guide_step_dev_lines).toList(),
+            listOf(stringResource(R.string.guide_step_dev_action) to { open(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }),
         ),
         Step(
-            "Se connecter à un réseau Wi-Fi",
+            stringResource(R.string.guide_step_wifi_title),
             state.wifi,
-            listOf(
-                "Le débogage sans fil ne fonctionne qu'en Wi-Fi.",
-                "Aucun ordinateur n'est nécessaire : n'importe quel réseau convient (box, partage de connexion…).",
-            ),
-            listOf("Ouvrir le Wi-Fi" to { open(Intent(Settings.Panel.ACTION_WIFI)) }),
+            stringArrayResource(R.array.guide_step_wifi_lines).toList(),
+            listOf(stringResource(R.string.guide_step_wifi_action) to { open(Intent(Settings.Panel.ACTION_WIFI)) }),
         ),
         Step(
-            "Activer le débogage sans fil",
+            stringResource(R.string.guide_step_wireless_title),
             state.wirelessDebugging ?: state.shizukuRunning,
-            listOf(
-                "Ouvrez « Débogage sans fil » avec le bouton ci-dessous.",
-                "Activez l'interrupteur.",
-                "Confirmez « Autoriser » pour ce réseau Wi-Fi.",
-            ),
-            listOf("Ouvrir « Débogage sans fil »" to wirelessDebugging),
+            stringArrayResource(R.array.guide_step_wireless_lines).toList(),
+            listOf(openWirelessLabel to wirelessDebugging),
         ),
         Step(
-            "Appairer Shizuku (une seule fois)",
+            stringResource(R.string.guide_step_pair_title),
             state.shizukuRunning,
-            listOf(
-                "Ouvrez Shizuku et touchez « Appairage » dans la carte « Démarrer via le débogage sans fil ».",
-                "Revenez dans « Débogage sans fil » et touchez « Associer l'appareil avec un code d'association ».",
-                "Un code à 6 chiffres s'affiche : sans fermer cet écran, déroulez les notifications.",
-                "Saisissez le code dans la notification de Shizuku.",
-                "Astuce : l'écran partagé (Shizuku + Paramètres) facilite cette étape.",
-            ),
-            listOf("Ouvrir Shizuku" to { openShizuku() }, "Ouvrir « Débogage sans fil »" to wirelessDebugging),
+            stringArrayResource(R.array.guide_step_pair_lines).toList(),
+            listOf(openShizukuLabel to { openShizuku() }, openWirelessLabel to wirelessDebugging),
         ),
         Step(
-            "Démarrer Shizuku",
+            stringResource(R.string.guide_step_start_title),
             state.shizukuRunning,
-            listOf(
-                "Dans Shizuku, touchez « Démarrer » (carte « Démarrer via le débogage sans fil »).",
-                "Après quelques secondes : « Shizuku est en cours d'exécution ».",
-            ),
-            listOf("Ouvrir Shizuku" to { openShizuku() }),
+            stringArrayResource(R.array.guide_step_start_lines).toList(),
+            listOf(openShizukuLabel to { openShizuku() }),
         ),
         Step(
-            "Autoriser OmniPad",
+            stringResource(R.string.guide_step_allow_title),
             state.permission,
-            listOf("Touchez le bouton ci-dessous, puis « Toujours autoriser »."),
-            listOf("Autoriser OmniPad" to { if (state.shizukuRunning) Shizuku.requestPermission(1) }),
+            stringArrayResource(R.array.guide_step_allow_lines).toList(),
+            listOf(stringResource(R.string.guide_step_allow_action) to { if (state.shizukuRunning) Shizuku.requestPermission(1) }),
         ),
     )
     val current = steps.indexOfFirst { !it.done }.let { if (it < 0) steps.size else it }
@@ -190,10 +172,10 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             FilledTonalButton(onClick = onBack) {
                 Text("←", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("  Retour", style = MaterialTheme.typography.titleSmall)
+                Text("  " + stringResource(R.string.guide_back), style = MaterialTheme.typography.titleSmall)
             }
             Text(
-                "Manuel",
+                stringResource(R.string.guide_title),
                 Modifier.padding(start = 16.dp),
                 style = MaterialTheme.typography.titleLarge,
             )
@@ -203,171 +185,112 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
         Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Manuel d'utilisation", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.guide_heading), style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Touchez un titre pour ouvrir ou fermer une section.",
+            stringResource(R.string.guide_tap_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         CollapsibleCard(
-            "guide_shizuku", "Installer et activer Shizuku",
-            summary = if (current >= steps.size) "✓ terminé" else "étape ${current + 1} sur ${steps.size}",
+            "guide_shizuku", stringResource(R.string.guide_shizuku_title),
+            summary = if (current >= steps.size) stringResource(R.string.guide_shizuku_done_summary)
+            else stringResource(R.string.guide_shizuku_step_summary, current + 1, steps.size),
         ) {
             Text(
-                if (current >= steps.size) "✓ Tout est prêt, vous pouvez revenir à l'écran principal."
-                else "Étape ${current + 1} sur ${steps.size}. Les étapes se cochent toutes seules.",
+                if (current >= steps.size) stringResource(R.string.guide_shizuku_all_ready)
+                else stringResource(R.string.guide_shizuku_step_progress, current + 1, steps.size),
                 style = MaterialTheme.typography.bodyMedium,
             )
             steps.forEachIndexed { i, step -> StepCard(i + 1, step, isCurrent = i == current) }
         }
 
-        CollapsibleCard("guide_reboot", "Après un redémarrage du téléphone", defaultExpanded = false) {
+        CollapsibleCard("guide_reboot", stringResource(R.string.guide_reboot_title), defaultExpanded = false) {
             BulletList(
-                listOf(
-                    "Shizuku s'arrête à chaque redémarrage (sauf téléphone rooté).",
-                    "L'appairage est conservé : pas besoin de le refaire.",
-                    "Il suffit de : Wi-Fi activé → débogage sans fil activé → « Démarrer » dans Shizuku.",
-                ),
+                stringArrayResource(R.array.guide_reboot_lines).toList(),
             )
         }
 
-        CollapsibleCard("guide_use", "Utiliser OmniPad", defaultExpanded = false) {
+        CollapsibleCard("guide_use", stringResource(R.string.guide_use_title), defaultExpanded = false) {
             BulletList(
-                listOf(
-                    "Choisissez le type de manette émulée : Xbox, PS5 ou Switch Pro.",
-                    "Choisissez vos manettes sources (voir ci-dessous).",
-                    "Touchez « Démarrer », puis lancez votre jeu.",
-                    "La notification OmniPad permet d'arrêter à tout moment.",
-                ),
+                stringArrayResource(R.array.guide_use_lines).toList(),
                 numbered = true,
             )
             TintedBlock(color = FamilyColors.JoyCon) {
-                Text("Joy-Con Switch 1", style = MaterialTheme.typography.titleSmall)
-                BulletList(listOf("Appairez-les dans Paramètres › Bluetooth (bouton SYNC sur la tranche)."))
+                Text(stringResource(R.string.guide_use_switch1), style = MaterialTheme.typography.titleSmall)
+                BulletList(stringArrayResource(R.array.guide_use_switch1_lines).toList())
             }
             TintedBlock(color = FamilyColors.JoyCon) {
-                Text("Joy-Con Switch 2", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.guide_use_switch2), style = MaterialTheme.typography.titleSmall)
                 BulletList(
-                    listOf(
-                        "Rien à appairer dans les réglages.",
-                        "Après « Démarrer », maintenez SYNC jusqu'à ce que le voyant s'allume.",
-                        "À refaire à chaque connexion.",
-                    ),
+                    stringArrayResource(R.array.guide_use_switch2_lines).toList(),
                 )
             }
             TintedBlock(brush = FamilyColors.gamepadsBrush) {
-                Text("Manettes Xbox / PS / Stadia / autres", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.guide_use_gamepads), style = MaterialTheme.typography.titleSmall)
                 BulletList(
-                    listOf(
-                        "Appairez-les normalement (Bluetooth ou USB).",
-                        "Activez « Manettes Xbox / PS / Stadia / autres ».",
-                        "Elles sont ré-exposées sous le type choisi (ex. Xbox → PS5).",
-                    ),
+                    stringArrayResource(R.array.guide_use_gamepads_lines).toList(),
                 )
             }
         }
 
-        CollapsibleCard("guide_comfort", "Raccourcis et confort", defaultExpanded = false) {
+        CollapsibleCard("guide_comfort", stringResource(R.string.guide_comfort_title), defaultExpanded = false) {
             BulletList(
-                listOf(
-                    "Tuile OmniPad : tirez le volet du haut, touchez le crayon et ajoutez la tuile « OmniPad ». Un appui démarre ou arrête OmniPad avec vos derniers réglages.",
-                    "Démarrage automatique : activez l'option dans « Manettes sources ». OmniPad démarre quand une manette Bluetooth se connecte (pas les Joy-Con 2, qui se connectent via OmniPad).",
-                    "Batterie : affichée dans la carte « Joueurs » et la notification. Une alerte prévient sous 15 %.",
-                    "Bouton « Tester » : montre en direct ce que reçoit chaque manette virtuelle et permet de tester la vibration.",
-                ),
+                stringArrayResource(R.array.guide_comfort_lines).toList(),
             )
         }
 
-        CollapsibleCard("guide_remap", "Remappage des boutons", defaultExpanded = false) {
+        CollapsibleCard("guide_remap", stringResource(R.string.guide_remap_title), defaultExpanded = false) {
             BulletList(
-                listOf(
-                    "Carte « Remappage » : créez un profil avec « Nouveau », touchez un bouton puis choisissez ce qu'il envoie.",
-                    "Vous pouvez aussi échanger les deux sticks ou inverser leur axe vertical.",
-                    "Le profil coché s'applique à toutes les manettes, immédiatement, même en pleine partie.",
-                    "Le profil « Par défaut » ne change rien et ne peut pas être supprimé.",
-                    "Les gestes SL+SR / L+R restent lus sur les vrais boutons, même remappés.",
-                ),
+                stringArrayResource(R.array.guide_remap_lines).toList(),
             )
         }
 
-        CollapsibleCard("guide_players", "Jouer à plusieurs", defaultExpanded = false) {
+        CollapsibleCard("guide_players", stringResource(R.string.guide_players_title), defaultExpanded = false) {
             BulletList(
-                listOf(
-                    "Jusqu'à 4 joueurs, chacun avec sa propre manette virtuelle.",
-                    "Une manette complète = un joueur ; une Joy-Con gauche + une droite = un joueur.",
-                    "À deux avec une seule paire : maintenez SL+SR 1,5 s sur une Joy-Con, chacune devient une petite manette horizontale.",
-                    "Pour les réunir : maintenez L+R ensemble 1 s sur les deux Joy-Con horizontales.",
-                    "La carte « Joueurs » permet aussi de séparer, associer, passer à l'horizontale et changer l'ordre.",
-                    "« Tout sur le joueur 1 » fusionne toutes les manettes en une seule, comme avant.",
-                    "Les voyants des Joy-Con indiquent le numéro du joueur.",
-                ),
+                stringArrayResource(R.array.guide_players_lines).toList(),
             )
         }
 
-        CollapsibleCard("guide_pointer", "Souris et pavé tactile", defaultExpanded = false) {
+        CollapsibleCard("guide_pointer", stringResource(R.string.guide_pointer_title), defaultExpanded = false) {
             BulletList(
-                listOf(
-                    "Le curseur se pilote au stick, comme une souris.",
-                    "Vitesse et sensibilité se règlent dans « Curseur / souris », même pendant le jeu.",
-                    "Mode « Pavé tactile PS5 » : pilote le pavé tactile émulé ; un appui bref sur le modificateur = un tap (clic).",
-                    "Sous Android, cliquer à gauche ou à droite du pavé donne le même clic gauche.",
-                ),
+                stringArrayResource(R.array.guide_pointer_lines).toList(),
             )
-            Text("Commandes par manette (touchez un nom) :", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.guide_pointer_controls), style = MaterialTheme.typography.bodyMedium)
             PointerHelp()
         }
 
-        CollapsibleCard("guide_dsu", "Gyroscope dans les émulateurs (DSU)", defaultExpanded = false) {
+        CollapsibleCard("guide_dsu", stringResource(R.string.guide_dsu_title), defaultExpanded = false) {
             BulletList(
-                listOf(
-                    "La plupart des jeux et émulateurs lisent le gyroscope directement sur la manette virtuelle (profils PS5 et Switch Pro).",
-                    "Certains émulateurs le lisent en « DSU / Cemuhook » : activez « Serveur DSU » dans la carte « Gyroscope ».",
-                    "Dans l'émulateur, choisissez la source de mouvement DSU / Cemuhook, adresse 127.0.0.1, port 26760.",
-                    "Les joueurs 1 à 4 correspondent aux emplacements 1 à 4. Le serveur n'écoute que sur le téléphone lui-même.",
-                ),
+                stringArrayResource(R.array.guide_dsu_lines).toList(),
             )
         }
 
-        CollapsibleCard("guide_updates", "Mises à jour depuis l'app", defaultExpanded = false) {
+        CollapsibleCard("guide_updates", stringResource(R.string.guide_updates_title), defaultExpanded = false) {
             Text(
-                "Le dépôt d'OmniPad est privé : l'app a besoin d'un « jeton » GitHub, une sorte de mot de passe limité " +
-                    "à la lecture de ce seul dépôt. Il est stocké chiffré sur le téléphone.",
+                stringResource(R.string.guide_updates_intro),
                 style = MaterialTheme.typography.bodyMedium,
             )
             BulletList(
-                listOf(
-                    "Touchez le bouton ci-dessous (connectez-vous à GitHub si besoin).",
-                    "Nom : « OmniPad », expiration au choix (par exemple 1 an).",
-                    "Repository access : « Only select repositories », puis choisissez « omnipad ».",
-                    "Permissions › Repository permissions › Contents : « Read-only ».",
-                    "Touchez « Generate token », puis copiez le jeton (il commence par « github_pat_ »).",
-                    "Dans OmniPad, carte « Mises à jour » : collez-le et touchez « Enregistrer ».",
-                ),
+                stringArrayResource(R.array.guide_updates_lines).toList(),
                 numbered = true,
             )
             Button(onClick = {
                 open(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/settings/personal-access-tokens/new")))
-            }, modifier = Modifier.fillMaxWidth()) { Text("Créer le jeton sur GitHub") }
+            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.guide_updates_create_token)) }
             Text(
-                "Ensuite, OmniPad vérifie les nouvelles versions une fois par jour ; « Vérifier » le fait tout de suite. " +
-                    "Si le jeton expire ou est révoqué, l'app le signale : collez-en un nouveau.",
+                stringResource(R.string.guide_updates_after),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
 
-        CollapsibleCard("guide_trouble", "En cas de problème", defaultExpanded = false) {
+        CollapsibleCard("guide_trouble", stringResource(R.string.guide_trouble_title), defaultExpanded = false) {
             BulletList(
-                listOf(
-                    "« Shizuku n'est pas démarré » : refaites l'étape « Démarrer Shizuku ».",
-                    "Une Joy-Con 2 ne se connecte pas : maintenez SYNC plus longtemps, rapprochez-la du téléphone.",
-                    "Le jeu voit deux manettes : arrêtez puis redémarrez OmniPad.",
-                    "Le bouton A agit comme B : activez « Boutons selon l'étiquette Nintendo ».",
-                ),
+                stringArrayResource(R.array.guide_trouble_lines).toList(),
             )
         }
         Text(
-            "OmniPad v${com.omnipad.BuildConfig.VERSION_NAME} - développée par Adam SOUIKI",
+            stringResource(R.string.guide_footer, com.omnipad.BuildConfig.VERSION_NAME),
             Modifier.fillMaxWidth().padding(top = 8.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

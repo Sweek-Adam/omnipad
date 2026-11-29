@@ -22,6 +22,8 @@ data class BridgeConfig(
     val remap: String = "",
     /** DSU (Cemuhook) motion server on 127.0.0.1:26760. */
     val dsu: Boolean = false,
+    /** UI language ("fr", "en"…) for the shell service's texts. */
+    val lang: String = "en",
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -29,7 +31,7 @@ data class BridgeConfig(
         "cursorMode" to cursorMode, "speed" to speed, "sensitivity" to sensitivity,
         "rumbleEnabled" to rumbleEnabled, "rumbleIntensity" to rumbleIntensity,
         "phoneRumbleFallback" to phoneRumbleFallback, "motionEnabled" to motionEnabled,
-        "mergeAll" to mergeAll, "autoStart" to autoStart, "remap" to remap, "dsu" to dsu,
+        "mergeAll" to mergeAll, "autoStart" to autoStart, "remap" to remap, "dsu" to dsu, "lang" to lang,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -58,6 +60,7 @@ data class BridgeConfig(
                 bool("autoStart", defaults.autoStart),
                 str("remap", defaults.remap),
                 bool("dsu", defaults.dsu),
+                str("lang", defaults.lang),
             )
         }
 

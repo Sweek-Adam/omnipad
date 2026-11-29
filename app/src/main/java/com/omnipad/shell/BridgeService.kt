@@ -44,7 +44,8 @@ class BridgeService : IBridge.Stub() {
     @Synchronized
     override fun start(bundle: Bundle): String {
         val c = BridgeConfig.fromBundle(bundle)
-        loadError?.let { return "Erreur: bibliothèque native introuvable ($it)" }
+        ShellText.lang = c.lang
+        loadError?.let { return ShellText.t("native_missing", it) }
         stopInternal()
         val profile = Profile.forId(c.profileId)
         val h = PlayerHub(profile, c.nintendoLayout, c.cursorMode, c.motionEnabled, rumbleTarget = rumbleTarget, log = ::log)
@@ -59,10 +60,10 @@ class BridgeService : IBridge.Stub() {
             }
         }
         val fd = h.start()
-        if (fd < 0) return "Erreur: impossible de créer la manette virtuelle"
+        if (fd < 0) return ShellText.t("pad_create_failed")
         hub = h
         profileLabel = profile.label
-        log("Manette virtuelle créée : ${profile.deviceName}")
+        log(ShellText.t("pad_created", profile.deviceName))
         if (c.switch1 || c.gamepads) {
             reader = EvdevReader(h, c.switch1, c.gamepads, ::log).also { it.start() }
         }
@@ -111,6 +112,7 @@ class BridgeService : IBridge.Stub() {
 
     override fun updateConfig(bundle: Bundle) {
         val c = BridgeConfig.fromBundle(bundle)
+        ShellText.lang = c.lang
         hub?.setPointer(c.speed, c.sensitivity)
         hub?.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         hub?.setMergeAll(c.mergeAll)
@@ -145,17 +147,17 @@ class BridgeService : IBridge.Stub() {
         val h = hub
         val sb = StringBuilder()
         if (h == null) {
-            sb.append("Manette virtuelle : arrêtée\n")
+            sb.append(ShellText.t("pad_stopped")).append('\n')
         } else {
-            sb.append("Manette virtuelle : active ($profileLabel)\n")
+            sb.append(ShellText.t("pad_active", profileLabel)).append('\n')
             reader?.describe()?.forEach { sb.append(it).append('\n') }
             val inputs = h.inputsSnapshot()
             for (info in h.snapshot()) for (k in info.sources) {
                 val s = inputs[k] ?: continue
                 val label = when {
-                    k.startsWith("F:") -> "Manette"
-                    k.contains("jc2") -> (if (k.startsWith("L:")) "G" else "D") + " · Switch 2"
-                    else -> (if (k.startsWith("L:")) "G" else "D") + " · Switch 1"
+                    k.startsWith("F:") -> ShellText.t("label_pad")
+                    k.contains("jc2") -> ShellText.t(if (k.startsWith("L:")) "label_left" else "label_right") + " · Switch 2"
+                    else -> ShellText.t(if (k.startsWith("L:")) "label_left" else "label_right") + " · Switch 1"
                 }
                 val (x, y) = if (k.startsWith("R:")) s.rx to s.ry else s.lx to s.ly
                 sb.append("J${info.slot} [$label] ${Btn.describe(s.buttons)}  stick ${x / 328},${y / 328}\n")

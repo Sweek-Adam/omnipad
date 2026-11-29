@@ -1,5 +1,6 @@
 package com.omnipad.ui
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,11 +19,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.omnipad.R
 import org.json.JSONArray
 
-/** One player as shown in the "Joueurs" card. */
+/** One player as shown in the "Players" card. */
 data class PlayerRow(val slot: Int, val sources: List<String>, val sideways: Set<String>)
 
 fun parsePlayers(json: String): List<PlayerRow> = runCatching {
@@ -34,14 +38,16 @@ fun parsePlayers(json: String): List<PlayerRow> = runCatching {
     }
 }.getOrDefault(emptyList())
 
-/** "L:jc2" → "Joy-Con 2 gauche", "F:pad:…" → "Manette". */
-fun sourceLabel(key: String): String = when {
-    key.startsWith("L:jc2") -> "Joy-Con 2 gauche"
-    key.startsWith("R:jc2") -> "Joy-Con 2 droite"
-    key.startsWith("L:jc1") -> "Joy-Con 1 gauche"
-    key.startsWith("R:jc1") -> "Joy-Con 1 droite"
-    else -> "Manette"
-}
+/** "L:jc2" → "Left Joy-Con 2", "F:pad:…" → "Controller" (translated). */
+fun sourceLabel(context: Context, key: String): String = context.getString(
+    when {
+        key.startsWith("L:jc2") -> R.string.players_source_jc2_left
+        key.startsWith("R:jc2") -> R.string.players_source_jc2_right
+        key.startsWith("L:jc1") -> R.string.players_source_jc1_left
+        key.startsWith("R:jc1") -> R.string.players_source_jc1_right
+        else -> R.string.players_source_pad
+    },
+)
 
 /**
  * Players list with the actions the user needs, plus a reminder of the controller gestures.
@@ -54,11 +60,12 @@ fun PlayersContent(
     batteries: Map<String, Int> = emptyMap(),
     onAction: (String, Int, Int) -> Unit,
 ) {
+    val context = LocalContext.current
     val active = players.filter { it.sources.isNotEmpty() }
     if (!running) {
-        Text("Démarrez OmniPad pour voir les joueurs.", style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.players_start_hint), style = MaterialTheme.typography.bodySmall)
     } else if (active.isEmpty()) {
-        Text("Aucune manette connectée pour l'instant.", style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.players_none_connected), style = MaterialTheme.typography.bodySmall)
     }
     // Two sideways halves of opposite sides can be paired again.
     val sidewaysLeft = active.firstOrNull { p -> p.sources.any { it.startsWith("L:") && it in p.sideways } }
@@ -70,13 +77,13 @@ fun PlayersContent(
         TintedBlock(color = color) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(32.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
-                    Text("J${p.slot}", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.players_slot_badge, p.slot), color = Color.White, fontWeight = FontWeight.Bold)
                 }
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
                     for (s in p.sources) {
                         val battery = batteries[s]?.let { "  ·  $it %" } ?: ""
                         Text(
-                            sourceLabel(s) + (if (s in p.sideways) " (horizontale)" else "") + battery,
+                            sourceLabel(context, s) + (if (s in p.sideways) " " + stringResource(R.string.players_sideways_suffix) else "") + battery,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -86,27 +93,26 @@ fun PlayersContent(
             }
             val halves = p.sources.filter { it.startsWith("L:") || it.startsWith("R:") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (halves.size == 2) OutlinedButton(onClick = { onAction("split", p.slot, 0) }) { Text("Séparer") }
+                if (halves.size == 2) OutlinedButton(onClick = { onAction("split", p.slot, 0) }) { Text(stringResource(R.string.players_split)) }
                 if (halves.size == 1 && halves[0] !in p.sideways) {
-                    OutlinedButton(onClick = { onAction("sideways", p.slot, 0) }) { Text("Horizontale") }
+                    OutlinedButton(onClick = { onAction("sideways", p.slot, 0) }) { Text(stringResource(R.string.players_sideways)) }
                 }
             }
             if (halves.size == 1 && halves[0] !in p.sideways && p.sources.size == 1) {
                 Text(
-                    "Joy-Con seule - maintenez SL+SR pour la passer à l'horizontale",
+                    stringResource(R.string.players_single_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (p == sidewaysLeft && sidewaysRight != null && sidewaysRight != p) {
-                    OutlinedButton(onClick = { onAction("pair", p.slot, sidewaysRight.slot) }) { Text("Associer") }
+                    OutlinedButton(onClick = { onAction("pair", p.slot, sidewaysRight.slot) }) { Text(stringResource(R.string.players_pair)) }
                 }
             }
         }
     }
     Text(
-        "Sur les manettes : maintenir SL+SR pour séparer une paire · maintenir L+R sur deux Joy-Con " +
-            "horizontales pour les associer.",
+        stringResource(R.string.players_gestures_hint),
         style = MaterialTheme.typography.bodySmall,
     )
 }

@@ -52,6 +52,10 @@ object RemapStore {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("remapActive", name).apply()
     }
 
+    /** Name to show for a stored profile name: the default profile is shown translated. */
+    fun displayName(context: Context, name: String): String =
+        if (name == DEFAULT_PROFILE) context.getString(R.string.remap_default_profile) else name
+
     /** Text of the active profile ("" if none / missing). */
     fun activeText(context: Context): String = profiles(context).firstOrNull { it.name == activeName(context) }?.text ?: ""
 }

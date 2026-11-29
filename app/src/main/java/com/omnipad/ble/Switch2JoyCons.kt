@@ -15,6 +15,7 @@ import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import com.omnipad.R
 import com.omnipad.shell.Btn
 import java.util.UUID
 import kotlin.math.abs
@@ -41,6 +42,8 @@ class Switch2JoyCons(
 ) {
     private val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
     private val appContext = context.applicationContext
+    private fun str(id: Int, vararg args: Any): String = appContext.getString(id, *args)
+    private fun sideName(side: Int): String = str(if (side == 0) R.string.ble_joycon2_left else R.string.ble_joycon2_right)
     private val main = Handler(Looper.getMainLooper())
     private val links = arrayOfNulls<Link>(2) // 0 = left, 1 = right
     private var scanning = false
@@ -76,19 +79,19 @@ class Switch2JoyCons(
     }.toMap()
 
     fun describe(): List<String> = links.mapIndexedNotNull { i, l ->
-        l?.let { "Switch 2 ${if (i == 0) "gauche" else "droit"} : ${it.stateText}" }
+        l?.let { str(if (i == 0) R.string.ble_describe_left else R.string.ble_describe_right, it.stateText) }
     }
 
     private fun startScan() {
         if (!running || scanning || links.all { it != null }) return
-        val scanner = adapter?.bluetoothLeScanner ?: return log("Bluetooth désactivé")
+        val scanner = adapter?.bluetoothLeScanner ?: return log(str(R.string.ble_bluetooth_off))
         val filter = ScanFilter.Builder().setManufacturerData(NINTENDO_COMPANY_ID, byteArrayOf()).build()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         try {
             scanner.startScan(listOf(filter), settings, scanCallback)
             scanning = true
         } catch (e: SecurityException) {
-            log("Permission Bluetooth manquante")
+            log(str(R.string.ble_permission_missing))
         }
     }
 
@@ -114,20 +117,20 @@ class Switch2JoyCons(
             if (data.size >= 16 && (10..15).any { data[it] != 0.toByte() }) {
                 if (!syncHintShown[side]) {
                     syncHintShown[side] = true
-                    log("Joy-Con 2 ${if (side == 0) "gauche" else "droite"} vue : maintenez son bouton SYNC pour la connecter")
+                    log(str(R.string.ble_seen_hold_sync, sideName(side)))
                 }
                 return
             }
             if (System.currentTimeMillis() < retryAt[side]) return
             syncHintShown[side] = false
-            log("Joy-Con 2 ${if (side == 0) "gauche" else "droite"} trouvée, connexion…")
+            log(str(R.string.ble_found_connecting, sideName(side)))
             links[side] = Link(side, result.device).also { it.connect() }
             if (links.all { it != null }) stopScan()
         }
 
         override fun onScanFailed(errorCode: Int) {
             scanning = false
-            log("Scan BLE échoué ($errorCode)")
+            log(str(R.string.ble_scan_failed, errorCode))
         }
     }
 
@@ -136,7 +139,7 @@ class Switch2JoyCons(
         // Back off after failed attempts so a controller that is not in pairing mode doesn't loop.
         retryAt[side] = System.currentTimeMillis() + minOf(1000L * failures[side], 5000L)
         if (failures[side] == 3) {
-            log("Échecs répétés : maintenez le bouton SYNC de la Joy-Con 2 ${if (side == 0) "gauche" else "droite"}")
+            log(str(R.string.ble_repeated_failures, sideName(side)))
         }
         links[side]?.close()
         links[side] = null
@@ -191,7 +194,7 @@ class Switch2JoyCons(
         @Volatile var battery: Int? = null
         private val batterySmoother = com.omnipad.shell.BatterySmoother()
         private var lastBatterySampleMs = 0L
-        var stateText = "connexion…"
+        var stateText = str(R.string.ble_state_connecting)
         var streaming = false
         private val cal = arrayOf(AxisCal(), AxisCal())
         private var lastMotionMs = 0L
@@ -203,7 +206,7 @@ class Switch2JoyCons(
             // Free the slot if the controller never starts streaming (e.g. not in pairing mode).
             main.postDelayed({
                 if (!streaming && links[side] === this) {
-                    log("Joy-Con 2 ${if (side == 0) "gauche" else "droite"} : aucune donnée, nouvel essai")
+                    log(str(R.string.ble_no_data_retry, sideName(side)))
                     linkLost(side, false)
                 }
             }, 10_000)
@@ -219,12 +222,12 @@ class Switch2JoyCons(
 
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
-                stateText = "connectée, initialisation…"
+                stateText = str(R.string.ble_state_initializing)
                 g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
                 main.post { g.requestMtu(247) }
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 main.post {
-                    log("Joy-Con 2 ${if (side == 0) "gauche" else "droite"} déconnectée (status $status)")
+                    log(str(R.string.ble_disconnected, sideName(side), status))
                     if (links[side] === this) linkLost(side, streaming)
                 }
             }
@@ -240,8 +243,8 @@ class Switch2JoyCons(
             writeChar = chars.firstOrNull { it.uuid == COMMAND_WRITE }
             vibChar = chars.firstOrNull { it.uuid == if (side == 0) VIBRATION_LEFT else VIBRATION_RIGHT }
             if (notify == null || writeChar == null) {
-                stateText = "service Nintendo introuvable"
-                log("Joy-Con 2 : caractéristiques GATT introuvables")
+                stateText = str(R.string.ble_state_no_service)
+                log(str(R.string.ble_gatt_missing))
                 main.post { if (links[side] === this) linkLost(side, false) }
                 return
             }
@@ -263,7 +266,7 @@ class Switch2JoyCons(
             // LED last, built when sent: the player number may have changed during the init.
             main.postDelayed({ send(ledCommand(player)) }, 300L + 500L * commands.size)
             main.postDelayed({ rumbleStream.ready = true; initDone = true; scheduleRumble() }, 300L + 500L * (commands.size + 1))
-            stateText = "connectée"
+            stateText = str(R.string.ble_state_connected)
         }
 
         private fun send(cmd: ByteArray) {

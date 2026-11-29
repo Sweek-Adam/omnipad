@@ -2,6 +2,7 @@ package com.omnipad.update
 
 import android.content.Context
 import com.omnipad.BuildConfig
+import com.omnipad.R
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,20 +42,21 @@ object UpdateManager {
         val app = context.applicationContext
         job = scope.launch {
             val token = withContext(Dispatchers.IO) { TokenStore.load(app) } ?: return@launch
-            _status.value = "Vérification…"
+            _status.value = app.getString(R.string.updates_checking)
             UpdateChecker.latest(token).onSuccess { r ->
                 app.getSharedPreferences("update", Context.MODE_PRIVATE).edit().putLong("lastCheck", System.currentTimeMillis()).apply()
                 _tokenRejected.value = false
                 if (isNewer(r.tag, BuildConfig.VERSION_NAME)) {
                     _available.value = r
-                    _status.value = if (r.asset == null) "Version ${r.tag} publiée, mais sans APK" else "Version ${r.tag} disponible"
+                    _status.value = if (r.asset == null) app.getString(R.string.updates_published_no_apk, r.tag)
+                    else app.getString(R.string.updates_available, r.tag)
                 } else {
                     _available.value = null
-                    _status.value = "À jour (${BuildConfig.VERSION_NAME})"
+                    _status.value = app.getString(R.string.updates_up_to_date, BuildConfig.VERSION_NAME)
                 }
             }.onFailure { e ->
                 _tokenRejected.value = e is UpdateError.TokenRejected
-                _status.value = e.message ?: "Erreur inconnue"
+                _status.value = errorText(app, e)
             }
         }
     }
@@ -77,10 +79,13 @@ object UpdateManager {
                     dest.delete()
                     _progress.value = null
                     _tokenRejected.value = e is UpdateError.TokenRejected
-                    _status.value = e.message ?: "Erreur inconnue"
+                    _status.value = errorText(app, e)
                 }
         }
     }
+
+    private fun errorText(context: Context, e: Throwable): String =
+        (e as? UpdateError)?.userMessage(context) ?: e.message ?: context.getString(R.string.error_unknown)
 
     fun forgetToken(context: Context) {
         TokenStore.clear(context)

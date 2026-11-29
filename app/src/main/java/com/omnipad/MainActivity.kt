@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,7 +90,7 @@ class MainActivity : ComponentActivity() {
             BridgeForegroundService.start(this, c)
         } else {
             android.widget.Toast.makeText(
-                this, "Autorisez « Appareils à proximité » pour utiliser les Joy-Con", android.widget.Toast.LENGTH_LONG,
+                this, getString(R.string.main_toast_nearby_permission), android.widget.Toast.LENGTH_LONG,
             ).show()
         }
     }
@@ -247,7 +248,7 @@ class MainActivity : ComponentActivity() {
             speed = speed.toInt(), sensitivity = sens.toInt(),
             rumbleEnabled = rumbleOn, rumbleIntensity = rumbleIntensity.toInt(), phoneRumbleFallback = phoneRumble,
             motionEnabled = motionOn, mergeAll = mergeAll, remap = RemapStore.activeText(this@MainActivity),
-            dsu = dsuOn,
+            dsu = dsuOn, lang = resources.configuration.locales[0].language,
         )
         fun pushRumble() {
             onSaveRumble(rumbleOn, rumbleIntensity.toInt(), phoneRumble)
@@ -275,47 +276,46 @@ class MainActivity : ComponentActivity() {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("OmniPad", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-                OutlinedButton(onClick = { showTest.value = true }) { Text("Tester") }
+                Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                OutlinedButton(onClick = { showTest.value = true }) { Text(stringResource(R.string.main_test)) }
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { showGuide.value = true }) { Text("Manuel") }
+                OutlinedButton(onClick = { showGuide.value = true }) { Text(stringResource(R.string.main_manual)) }
             }
             Text(
-                "Une manette pour tous vos jeux : Joy-Con Switch 1 ou 2, Xbox ou PS5, exposées comme " +
-                    "une manette Xbox, PS5 ou Switch Pro.",
+                stringResource(R.string.main_tagline),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                "Développée par Adam SOUIKI · v${BuildConfig.VERSION_NAME}",
+                stringResource(R.string.main_credits, BuildConfig.VERSION_NAME),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             CollapsibleCard(
-                "card_shizuku", "1. Shizuku",
-                summary = if (shizuku == 2) "✓ prêt" else "à configurer",
+                "card_shizuku", stringResource(R.string.card_shizuku_title),
+                summary = if (shizuku == 2) stringResource(R.string.card_shizuku_ready_summary) else stringResource(R.string.card_shizuku_todo_summary),
             ) {
                 when (shizuku) {
                     0 -> {
                         Text(
-                            if (state.shizukuInstalled) "Shizuku est installé mais pas démarré."
-                            else "Shizuku n'est pas installé.",
+                            if (state.shizukuInstalled) stringResource(R.string.card_shizuku_installed_not_started)
+                            else stringResource(R.string.card_shizuku_not_installed),
                         )
-                        Button(onClick = { showGuide.value = true }) { Text("Installer et activer Shizuku (pas à pas)") }
+                        Button(onClick = { showGuide.value = true }) { Text(stringResource(R.string.card_shizuku_install_steps)) }
                         if (state.shizukuInstalled) {
                             OutlinedButton(onClick = {
                                 packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let { startActivity(it) }
-                            }) { Text("Ouvrir Shizuku") }
+                            }) { Text(stringResource(R.string.card_shizuku_open)) }
                         }
                     }
-                    1 -> Button(onClick = { Shizuku.requestPermission(1) }) { Text("Autoriser l'accès Shizuku") }
-                    else -> Text("✓ Shizuku prêt")
+                    1 -> Button(onClick = { Shizuku.requestPermission(1) }) { Text(stringResource(R.string.card_shizuku_grant)) }
+                    else -> Text(stringResource(R.string.card_shizuku_ready))
                 }
             }
 
             val profileLabels = listOf("Xbox", "PS5", "Switch Pro")
             val profileColors = listOf(FamilyColors.Xbox, FamilyColors.PlayStation, FamilyColors.JoyCon)
-            CollapsibleCard("card_profile", "2. Type de manette émulée", summary = profileLabels[profile]) {
+            CollapsibleCard("card_profile", stringResource(R.string.card_profile_title), summary = profileLabels[profile]) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     profileLabels.forEachIndexed { i, label ->
                         val c = profileColors[i]
@@ -336,44 +336,44 @@ class MainActivity : ComponentActivity() {
                         ) { Text(label) }
                     }
                 }
-                ToggleRow("Boutons selon l'étiquette Nintendo (A = A)", layout, !running) { layout = it }
+                ToggleRow(stringResource(R.string.card_profile_nintendo_layout), layout, !running) { layout = it }
                 Text(
-                    if (layout) "Le bouton A de la Joy-Con envoie A (Xbox) / Croix (PS5)."
-                    else "Disposition par position : le bouton du bas (B) envoie A (Xbox) / Croix (PS5).",
+                    if (layout) stringResource(R.string.card_profile_layout_label)
+                    else stringResource(R.string.card_profile_layout_position),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
 
             val sourceSummary = listOfNotNull(
-                "Joy-Con 1".takeIf { s1 }, "Joy-Con 2".takeIf { s2 }, "Xbox / PS / autres".takeIf { pads },
-            ).joinToString(" · ").ifEmpty { "aucune" }
-            CollapsibleCard("card_sources", "3. Manettes sources", summary = sourceSummary) {
+                stringResource(R.string.card_sources_joycon1).takeIf { s1 }, stringResource(R.string.card_sources_joycon2).takeIf { s2 },
+                stringResource(R.string.card_sources_others).takeIf { pads },
+            ).joinToString(" · ").ifEmpty { stringResource(R.string.card_sources_none) }
+            CollapsibleCard("card_sources", stringResource(R.string.card_sources_title), summary = sourceSummary) {
                 TintedBlock(color = FamilyColors.JoyCon) {
-                    ToggleRow("Joy-Con Switch 1", s1, !running) { s1 = it }
+                    ToggleRow(stringResource(R.string.card_sources_switch1), s1, !running) { s1 = it }
                     Text(
-                        "Appairez-les d'abord dans Paramètres › Bluetooth (bouton SYNC sur la tranche).",
+                        stringResource(R.string.card_sources_switch1_hint),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     OutlinedButton(onClick = { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }) {
-                        Text("Ouvrir les réglages Bluetooth")
+                        Text(stringResource(R.string.card_sources_open_bluetooth))
                     }
                 }
                 TintedBlock(color = FamilyColors.JoyCon) {
-                    ToggleRow("Joy-Con Switch 2", s2, !running) { s2 = it }
+                    ToggleRow(stringResource(R.string.card_sources_switch2), s2, !running) { s2 = it }
                     Text(
-                        "Pas d'appairage système : après « Démarrer », maintenez le bouton SYNC de chaque Joy-Con 2.",
+                        stringResource(R.string.card_sources_switch2_hint),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                ToggleRow("Démarrer automatiquement quand une manette se connecte", autoStart, true) {
+                ToggleRow(stringResource(R.string.card_sources_autostart), autoStart, true) {
                     autoStart = it
                     getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("autoStart", it).apply()
                 }
                 TintedBlock(brush = FamilyColors.gamepadsBrush) {
-                    ToggleRow("Manettes Xbox / PS / Stadia / autres", pads, !running) { pads = it }
+                    ToggleRow(stringResource(R.string.card_sources_gamepads), pads, !running) { pads = it }
                     Text(
-                        "Une vraie manette appairée en Bluetooth ou USB est masquée et ré-exposée " +
-                            "sous le type choisi ci-dessus (ex. Xbox → PS5).",
+                        stringResource(R.string.card_sources_gamepads_hint),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -382,10 +382,12 @@ class MainActivity : ComponentActivity() {
             val playerRows = com.omnipad.ui.parsePlayers(playersJson)
             val activePlayers = playerRows.count { it.sources.isNotEmpty() }
             CollapsibleCard(
-                "card_players", "Joueurs",
-                summary = if (mergeAll) "Tout sur le joueur 1" else if (activePlayers <= 1) "1 joueur" else "$activePlayers joueurs",
+                "card_players", stringResource(R.string.card_players_title),
+                summary = if (mergeAll) stringResource(R.string.card_players_merge_all)
+                else if (activePlayers <= 1) stringResource(R.string.card_players_one)
+                else stringResource(R.string.card_players_count, activePlayers),
             ) {
-                ToggleRow("Tout sur le joueur 1", mergeAll, true) {
+                ToggleRow(stringResource(R.string.card_players_merge_all), mergeAll, true) {
                     mergeAll = it; onSaveMergeAll(it)
                     BridgeForegroundService.update(this@MainActivity, currentConfig())
                 }
@@ -395,10 +397,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val cursorLabels = listOf("Souris", "Pavé tactile PS5")
+            val cursorLabels = listOf(stringResource(R.string.card_cursor_mouse), stringResource(R.string.card_cursor_touchpad))
             CollapsibleCard(
-                "card_cursor", "4. Curseur / souris",
-                summary = "${cursorLabels[if (profile == Profile.DUALSENSE) cursor else 0]} · ${speed.toInt()} px/s · sensibilité ${sens.toInt()}/10",
+                "card_cursor", stringResource(R.string.card_cursor_title),
+                summary = stringResource(
+                    R.string.card_cursor_summary,
+                    cursorLabels[if (profile == Profile.DUALSENSE) cursor else 0], speed.toInt(), sens.toInt(),
+                ),
             ) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     cursorLabels.forEachIndexed { i, label ->
@@ -412,17 +417,17 @@ class MainActivity : ComponentActivity() {
                 }
                 Text(
                     if (cursor == 1 && profile == Profile.DUALSENSE)
-                        "Émule le pavé tactile de la DualSense (pour les jeux qui le lisent). Toucher brièvement = clic."
-                    else "Curseur fluide, fonctionne avec tous les types de manette.",
+                        stringResource(R.string.card_cursor_touchpad_hint)
+                    else stringResource(R.string.card_cursor_mouse_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Text("Vitesse : ${speed.toInt()} px/s", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.card_cursor_speed, speed.toInt()), style = MaterialTheme.typography.bodyMedium)
                 Slider(
                     value = speed, onValueChange = { speed = it }, onValueChangeFinished = { pushPointer() },
                     valueRange = 300f..4000f, steps = 36,
                 )
                 Text(
-                    "Sensibilité : ${sens.toInt()} / 10  (bas = précis près du centre, haut = réactif)",
+                    stringResource(R.string.card_cursor_sensitivity, sens.toInt()),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Slider(
@@ -430,30 +435,31 @@ class MainActivity : ComponentActivity() {
                     valueRange = 1f..10f, steps = 8,
                 )
                 if (running) {
-                    Text("Les réglages s'appliquent en direct.", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.card_cursor_live), style = MaterialTheme.typography.bodySmall)
                 }
-                Text("Commandes par manette (touchez un nom pour l'ouvrir) :", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.card_cursor_controls), style = MaterialTheme.typography.bodyMedium)
                 PointerHelp()
             }
 
             CollapsibleCard(
-                "card_rumble", "5. Vibrations",
-                summary = if (rumbleOn) "Activées · ${rumbleIntensity.toInt()} %" else "Désactivées",
+                "card_rumble", stringResource(R.string.card_rumble_title),
+                summary = if (rumbleOn) stringResource(R.string.card_rumble_on_summary, rumbleIntensity.toInt())
+                else stringResource(R.string.card_rumble_off_summary),
             ) {
-                ToggleRow("Vibrations", rumbleOn, true) { rumbleOn = it; pushRumble() }
-                Text("Intensité : ${rumbleIntensity.toInt()} %", style = MaterialTheme.typography.bodyMedium)
+                ToggleRow(stringResource(R.string.card_rumble_toggle), rumbleOn, true) { rumbleOn = it; pushRumble() }
+                Text(stringResource(R.string.card_rumble_intensity, rumbleIntensity.toInt()), style = MaterialTheme.typography.bodyMedium)
                 Slider(
                     value = rumbleIntensity, onValueChange = { rumbleIntensity = it },
                     onValueChangeFinished = { pushRumble() }, valueRange = 0f..100f, steps = 9, enabled = rumbleOn,
                 )
-                ToggleRow("Faire vibrer le téléphone si la manette ne peut pas", phoneRumble, rumbleOn) {
+                ToggleRow(stringResource(R.string.card_rumble_phone_fallback), phoneRumble, rumbleOn) {
                     phoneRumble = it; pushRumble()
                 }
                 OutlinedButton(onClick = { testRumble(profile) }, enabled = running && rumbleOn) {
-                    Text("Tester la vibration")
+                    Text(stringResource(R.string.card_rumble_test))
                 }
                 Text(
-                    "Le test fait vibrer la manette virtuelle comme le ferait un jeu.",
+                    stringResource(R.string.card_rumble_test_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -461,7 +467,7 @@ class MainActivity : ComponentActivity() {
             @Suppress("UNUSED_VARIABLE") val rv = remapVersion.intValue // recompose after edits
             val profiles = RemapStore.profiles(this@MainActivity)
             val active = RemapStore.activeName(this@MainActivity)
-            CollapsibleCard("card_remap", "7. Remappage", summary = active) {
+            CollapsibleCard("card_remap", stringResource(R.string.card_remap_title), summary = RemapStore.displayName(this@MainActivity, active)) {
                 for (prof in profiles) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.RadioButton(selected = prof.name == active, onClick = {
@@ -469,19 +475,19 @@ class MainActivity : ComponentActivity() {
                             remapVersion.intValue++
                             BridgeForegroundService.update(this@MainActivity, currentConfig())
                         })
-                        Text(prof.name, Modifier.weight(1f))
+                        Text(RemapStore.displayName(this@MainActivity, prof.name), Modifier.weight(1f))
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { editing.value = profiles.firstOrNull { it.name == active } },
                         enabled = active != DEFAULT_PROFILE,
-                    ) { Text("Modifier") }
+                    ) { Text(stringResource(R.string.card_remap_edit)) }
                     OutlinedButton(onClick = {
                         var n = profiles.size
-                        while (profiles.any { it.name == "Profil $n" }) n++
-                        editing.value = RemapProfile("Profil $n", "")
-                    }) { Text("Nouveau") }
+                        while (profiles.any { it.name == getString(R.string.card_remap_new_profile, n) }) n++
+                        editing.value = RemapProfile(getString(R.string.card_remap_new_profile, n), "")
+                    }) { Text(stringResource(R.string.card_remap_new)) }
                     OutlinedButton(
                         onClick = {
                             RemapStore.saveProfiles(this@MainActivity, profiles.filter { it.name != active })
@@ -490,47 +496,50 @@ class MainActivity : ComponentActivity() {
                             BridgeForegroundService.update(this@MainActivity, currentConfig())
                         },
                         enabled = active != DEFAULT_PROFILE,
-                    ) { Text("Supprimer") }
+                    ) { Text(stringResource(R.string.card_remap_delete)) }
                 }
-                Text("Le profil actif s'applique à toutes les manettes, même pendant le jeu.", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.card_remap_hint), style = MaterialTheme.typography.bodySmall)
             }
 
             val hasGyro = profile != Profile.XBOX
             CollapsibleCard(
-                "card_motion", "6. Gyroscope",
-                summary = when { !hasGyro -> "Indisponible (Xbox)"; motionOn -> "Activé"; else -> "Désactivé" },
+                "card_motion", stringResource(R.string.card_motion_title),
+                summary = when {
+                    !hasGyro -> stringResource(R.string.card_motion_unavailable_summary)
+                    motionOn -> stringResource(R.string.card_motion_on_summary)
+                    else -> stringResource(R.string.card_motion_off_summary)
+                },
             ) {
-                ToggleRow("Gyroscope", motionOn && hasGyro, !running && hasGyro) { motionOn = it; onSaveMotion(it) }
+                ToggleRow(stringResource(R.string.card_motion_toggle), motionOn && hasGyro, !running && hasGyro) { motionOn = it; onSaveMotion(it) }
                 if (!hasGyro) {
-                    Text("La manette Xbox n'a pas de gyroscope.", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.card_motion_no_gyro), style = MaterialTheme.typography.bodySmall)
                 } else {
                     Text(
-                        "Les émulateurs et jeux qui lisent le gyroscope d'une manette le verront " +
-                            "(Joy-Con droite en priorité, comme sur Switch).",
+                        stringResource(R.string.card_motion_hint),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     OutlinedButton(
                         onClick = { BridgeForegroundService.recenterGyro(this@MainActivity) },
                         enabled = running && motionOn,
-                    ) { Text("Recentrer (manette posée à plat)") }
+                    ) { Text(stringResource(R.string.card_motion_recenter)) }
                     if (running && motionOn) MotionReadout(profile)
                 }
                 // DSU works with every profile (it is the only gyro path for the Xbox profile).
-                ToggleRow("Serveur DSU pour émulateurs", dsuOn, !running) {
+                ToggleRow(stringResource(R.string.card_motion_dsu), dsuOn, !running) {
                     dsuOn = it
                     getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("dsu", it).apply()
                 }
                 Text(
-                    "Pour les émulateurs qui lisent le gyroscope en « DSU / Cemuhook » : adresse 127.0.0.1, port 26760. " +
-                        "Joueurs 1 à 4 = emplacements 1 à 4.",
+                    stringResource(R.string.card_motion_dsu_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
 
             val updateAvailable by com.omnipad.update.UpdateManager.available.collectAsState()
             CollapsibleCard(
-                "card_updates", "8. Mises à jour",
-                summary = updateAvailable?.let { "Version ${it.tag} disponible" } ?: "Version ${BuildConfig.VERSION_NAME}",
+                "card_updates", stringResource(R.string.card_updates_title),
+                summary = updateAvailable?.let { stringResource(R.string.card_updates_available_summary, it.tag) }
+                    ?: stringResource(R.string.card_updates_version_summary, BuildConfig.VERSION_NAME),
             ) {
                 com.omnipad.ui.UpdatesContent(this@MainActivity)
             }
@@ -553,11 +562,14 @@ class MainActivity : ComponentActivity() {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     when {
-                        running -> "● Actif - manette ${listOf("Xbox", "PS5", "Switch Pro")[profile]} · " +
-                            if (profile == Profile.DUALSENSE && cursor == 1) "pavé tactile" else "souris"
-                        shizuku != 2 -> "Shizuku doit être prêt avant de démarrer"
-                        !(s1 || s2 || pads) -> "Choisissez au moins une manette source"
-                        else -> "Prêt à démarrer"
+                        running -> stringResource(
+                            R.string.main_status_active, listOf("Xbox", "PS5", "Switch Pro")[profile],
+                            if (profile == Profile.DUALSENSE && cursor == 1) stringResource(R.string.main_status_touchpad)
+                            else stringResource(R.string.main_status_mouse),
+                        )
+                        shizuku != 2 -> stringResource(R.string.main_status_need_shizuku)
+                        !(s1 || s2 || pads) -> stringResource(R.string.main_status_need_source)
+                        else -> stringResource(R.string.main_status_ready)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (running) FamilyColors.Xbox else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -576,7 +588,7 @@ class MainActivity : ComponentActivity() {
                         },
                         enabled = shizuku == 2 && (s1 || s2 || pads),
                         modifier = Modifier.fillMaxWidth().height(52.dp),
-                    ) { Text("Démarrer", style = MaterialTheme.typography.titleMedium) }
+                    ) { Text(stringResource(R.string.main_start), style = MaterialTheme.typography.titleMedium) }
                 } else {
                     Button(
                         onClick = { BridgeForegroundService.stop(this@MainActivity) },
@@ -585,7 +597,7 @@ class MainActivity : ComponentActivity() {
                             containerColor = MaterialTheme.colorScheme.error,
                             contentColor = MaterialTheme.colorScheme.onError,
                         ),
-                    ) { Text("Arrêter", style = MaterialTheme.typography.titleMedium) }
+                    ) { Text(stringResource(R.string.main_stop), style = MaterialTheme.typography.titleMedium) }
                 }
             }
         }
@@ -601,7 +613,7 @@ class MainActivity : ComponentActivity() {
             .sortedBy { it.controllerNumber }.toList()
         val vibrator = pads.getOrNull(slot - 1)?.vibratorManager?.defaultVibrator
         if (vibrator == null || !vibrator.hasVibrator()) {
-            android.widget.Toast.makeText(this, "Manette du joueur $slot introuvable", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(this, getString(R.string.main_toast_player_not_found, slot), android.widget.Toast.LENGTH_SHORT).show()
             return
         }
         vibrator.vibrate(android.os.VibrationEffect.createOneShot(500, 255))
@@ -618,7 +630,7 @@ class MainActivity : ComponentActivity() {
     /** Live accelerometer / gyroscope values read through Android's InputDevice sensor API. */
     @Composable
     private fun MotionReadout(profileId: Int) {
-        var text by remember { mutableStateOf("Recherche des capteurs…") }
+        var text by remember { mutableStateOf(getString(R.string.card_motion_searching)) }
         // The virtual pad appears a moment after "Démarrer": look it up again every 500 ms until found.
         var device by remember { mutableStateOf<android.view.InputDevice?>(null) }
         LaunchedEffect(profileId) {
@@ -638,13 +650,16 @@ class MainActivity : ComponentActivity() {
             val listener = object : android.hardware.SensorEventListener {
                 override fun onSensorChanged(e: android.hardware.SensorEvent) {
                     if (e.sensor.type == android.hardware.Sensor.TYPE_ACCELEROMETER) a = e.values.copyOf() else g = e.values.copyOf()
-                    text = "Accél. (m/s²) : %.2f  %.2f  %.2f\nGyro (rad/s) : %.3f  %.3f  %.3f"
-                        .format(a[0], a[1], a[2], g[0], g[1], g[2])
+                    text = getString(
+                        R.string.card_motion_readout,
+                        "%.2f".format(a[0]), "%.2f".format(a[1]), "%.2f".format(a[2]),
+                        "%.3f".format(g[0]), "%.3f".format(g[1]), "%.3f".format(g[2]),
+                    )
                 }
                 override fun onAccuracyChanged(s: android.hardware.Sensor?, accuracy: Int) {}
             }
             if (accel == null && gyro == null) {
-                text = "Android ne voit pas encore les capteurs de la manette virtuelle."
+                text = getString(R.string.card_motion_no_sensors)
             } else {
                 accel?.let { sm.registerListener(listener, it, android.hardware.SensorManager.SENSOR_DELAY_UI) }
                 gyro?.let { sm.registerListener(listener, it, android.hardware.SensorManager.SENSOR_DELAY_UI) }
@@ -658,7 +673,7 @@ class MainActivity : ComponentActivity() {
     private fun testRumble(profileId: Int) {
         val vibrator = virtualPadDevice(profileId)?.vibratorManager?.defaultVibrator
         if (vibrator == null || !vibrator.hasVibrator()) {
-            android.widget.Toast.makeText(this, "Manette virtuelle introuvable ou sans vibration", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(this, getString(R.string.main_toast_virtual_pad_missing), android.widget.Toast.LENGTH_SHORT).show()
             return
         }
         vibrator.vibrate(android.os.VibrationEffect.createOneShot(500, 255))

@@ -7,13 +7,29 @@ import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import android.content.Context
+import androidx.annotation.StringRes
+import com.omnipad.R
 
 data class RemoteRelease(val tag: String, val asset: ReleaseAsset?)
 
+/**
+ * Update failure. [message] is a technical (English) text for logs; the UI shows [userMessage],
+ * translated through string resources. [causeRes] (0 = none) translates the network [cause], with [code] as argument.
+ */
 sealed class UpdateError(message: String) : Exception(message) {
-    class TokenRejected : UpdateError("Jeton refusé par GitHub : vérifiez-le ou remplacez-le")
-    class Network(cause: String) : UpdateError("Pas de connexion à GitHub ($cause)")
-    class NoRelease : UpdateError("Aucune version publiée")
+    class TokenRejected : UpdateError("token rejected by GitHub")
+    class Network(val detail: String, @StringRes val causeRes: Int = 0, val code: Int = 0) : UpdateError("no connection to GitHub ($detail)")
+    class NoRelease : UpdateError("no published release")
+
+    fun userMessage(context: Context): String = when (this) {
+        is TokenRejected -> context.getString(R.string.error_token_rejected)
+        is NoRelease -> context.getString(R.string.error_no_release)
+        is Network -> context.getString(
+            R.string.error_network,
+            if (causeRes != 0) context.getString(causeRes, code) else detail,
+        )
+    }
 }
 
 /**
@@ -23,7 +39,8 @@ sealed class UpdateError(message: String) : Exception(message) {
 fun httpError(code: Int, fromApi: Boolean, rateLimited: Boolean): UpdateError? = when {
     code in 200..299 -> null
     fromApi && !rateLimited && (code == 401 || code == 403 || code == 404) -> UpdateError.TokenRejected()
-    code == 403 || code == 429 -> UpdateError.Network(if (rateLimited || code == 429) "limite de requêtes GitHub atteinte, réessayez plus tard" else "accès refusé ($code)")
+    code == 403 || code == 429 -> if (rateLimited || code == 429) UpdateError.Network("rate limited", R.string.error_cause_rate_limited)
+    else UpdateError.Network("access denied ($code)", R.string.error_cause_access_denied, code)
     else -> UpdateError.Network("HTTP $code")
 }
 
@@ -49,9 +66,9 @@ object UpdateChecker {
     } catch (e: UpdateError) {
         Result.failure(e)
     } catch (e: IOException) {
-        Result.failure(UpdateError.Network(e.message ?: "connexion impossible"))
+        Result.failure(if (e.message != null) UpdateError.Network(e.message!!) else UpdateError.Network("connection failed", R.string.error_cause_no_connection))
     } catch (e: org.json.JSONException) {
-        Result.failure(UpdateError.Network("réponse GitHub illisible"))
+        Result.failure(UpdateError.Network("unreadable GitHub response", R.string.error_cause_unreadable))
     }
 
     /** Latest non-draft release (pre-releases included: /releases/latest would skip them). */
@@ -81,7 +98,7 @@ object UpdateChecker {
                 var code = c.responseCode
                 var fromApi = true
                 if (code in 300..399) {
-                    val location = c.getHeaderField("Location") ?: throw UpdateError.Network("redirection vide")
+                    val location = c.getHeaderField("Location") ?: throw UpdateError.Network("empty redirect", R.string.error_cause_empty_redirect)
                     c.disconnect()
                     c = open(location, null, "application/octet-stream")
                     code = c.responseCode

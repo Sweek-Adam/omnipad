@@ -1,4 +1,373 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OmniPad</string>
+    <string name="main_toast_nearby_permission">Autorisez « Appareils à proximité » pour utiliser les Joy-Con</string>
+    <string name="main_test">Tester</string>
+    <string name="main_manual">Manuel</string>
+    <string name="main_tagline">Une manette pour tous vos jeux : Joy-Con Switch 1 ou 2, Xbox ou PS5, exposées comme une manette Xbox, PS5 ou Switch Pro.</string>
+    <string name="main_credits">Développée par Adam SOUIKI · v%1$s</string>
+    <string name="card_shizuku_title">1. Shizuku</string>
+    <string name="card_shizuku_ready_summary">✓ prêt</string>
+    <string name="card_shizuku_todo_summary">à configurer</string>
+    <string name="card_shizuku_installed_not_started">Shizuku est installé mais pas démarré.</string>
+    <string name="card_shizuku_not_installed">Shizuku n\'est pas installé.</string>
+    <string name="card_shizuku_install_steps">Installer et activer Shizuku (pas à pas)</string>
+    <string name="card_shizuku_open">Ouvrir Shizuku</string>
+    <string name="card_shizuku_grant">Autoriser l\'accès Shizuku</string>
+    <string name="card_shizuku_ready">✓ Shizuku prêt</string>
+    <string name="card_profile_title">2. Type de manette émulée</string>
+    <string name="card_profile_nintendo_layout">Boutons selon l\'étiquette Nintendo (A = A)</string>
+    <string name="card_profile_layout_label">Le bouton A de la Joy-Con envoie A (Xbox) / Croix (PS5).</string>
+    <string name="card_profile_layout_position">Disposition par position : le bouton du bas (B) envoie A (Xbox) / Croix (PS5).</string>
+    <string name="card_sources_title">3. Manettes sources</string>
+    <string name="card_sources_joycon1">Joy-Con 1</string>
+    <string name="card_sources_joycon2">Joy-Con 2</string>
+    <string name="card_sources_others">Xbox / PS / autres</string>
+    <string name="card_sources_none">aucune</string>
+    <string name="card_sources_switch1">Joy-Con Switch 1</string>
+    <string name="card_sources_switch1_hint">Appairez-les d\'abord dans Paramètres › Bluetooth (bouton SYNC sur la tranche).</string>
+    <string name="card_sources_open_bluetooth">Ouvrir les réglages Bluetooth</string>
+    <string name="card_sources_switch2">Joy-Con Switch 2</string>
+    <string name="card_sources_switch2_hint">Pas d\'appairage système : après « Démarrer », maintenez le bouton SYNC de chaque Joy-Con 2.</string>
+    <string name="card_sources_autostart">Démarrer automatiquement quand une manette se connecte</string>
+    <string name="card_sources_gamepads">Manettes Xbox / PS / Stadia / autres</string>
+    <string name="card_sources_gamepads_hint">Une vraie manette appairée en Bluetooth ou USB est masquée et ré-exposée sous le type choisi ci-dessus (ex. Xbox → PS5).</string>
+    <string name="card_players_title">Joueurs</string>
+    <string name="card_players_merge_all">Tout sur le joueur 1</string>
+    <string name="card_players_one">1 joueur</string>
+    <string name="card_players_count">%1$d joueurs</string>
+    <string name="card_cursor_mouse">Souris</string>
+    <string name="card_cursor_touchpad">Pavé tactile PS5</string>
+    <string name="card_cursor_title">4. Curseur / souris</string>
+    <string name="card_cursor_summary">%1$s · %2$d px/s · sensibilité %3$d/10</string>
+    <string name="card_cursor_touchpad_hint">Émule le pavé tactile de la DualSense (pour les jeux qui le lisent). Toucher brièvement = clic.</string>
+    <string name="card_cursor_mouse_hint">Curseur fluide, fonctionne avec tous les types de manette.</string>
+    <string name="card_cursor_speed">Vitesse : %1$d px/s</string>
+    <string name="card_cursor_sensitivity">Sensibilité : %1$d / 10 \u0020(bas = précis près du centre, haut = réactif)</string>
+    <string name="card_cursor_live">Les réglages s\'appliquent en direct.</string>
+    <string name="card_cursor_controls">Commandes par manette (touchez un nom pour l\'ouvrir) :</string>
+    <string name="card_rumble_title">5. Vibrations</string>
+    <string name="card_rumble_on_summary">Activées · %1$d %%</string>
+    <string name="card_rumble_off_summary">Désactivées</string>
+    <string name="card_rumble_toggle">Vibrations</string>
+    <string name="card_rumble_intensity">Intensité : %1$d %%</string>
+    <string name="card_rumble_phone_fallback">Faire vibrer le téléphone si la manette ne peut pas</string>
+    <string name="card_rumble_test">Tester la vibration</string>
+    <string name="card_rumble_test_hint">Le test fait vibrer la manette virtuelle comme le ferait un jeu.</string>
+    <string name="card_remap_title">7. Remappage</string>
+    <string name="card_remap_edit">Modifier</string>
+    <string name="card_remap_new">Nouveau</string>
+    <string name="card_remap_delete">Supprimer</string>
+    <string name="card_remap_new_profile">Profil %1$d</string>
+    <string name="card_remap_hint">Le profil actif s\'applique à toutes les manettes, même pendant le jeu.</string>
+    <string name="card_motion_title">6. Gyroscope</string>
+    <string name="card_motion_unavailable_summary">Indisponible (Xbox)</string>
+    <string name="card_motion_on_summary">Activé</string>
+    <string name="card_motion_off_summary">Désactivé</string>
+    <string name="card_motion_toggle">Gyroscope</string>
+    <string name="card_motion_no_gyro">La manette Xbox n\'a pas de gyroscope.</string>
+    <string name="card_motion_hint">Les émulateurs et jeux qui lisent le gyroscope d\'une manette le verront (Joy-Con droite en priorité, comme sur Switch).</string>
+    <string name="card_motion_recenter">Recentrer (manette posée à plat)</string>
+    <string name="card_motion_dsu">Serveur DSU pour émulateurs</string>
+    <string name="card_motion_dsu_hint">Pour les émulateurs qui lisent le gyroscope en « DSU / Cemuhook » : adresse 127.0.0.1, port 26760. Joueurs 1 à 4 = emplacements 1 à 4.</string>
+    <string name="card_motion_searching">Recherche des capteurs…</string>
+    <string name="card_motion_readout">Accél. (m/s²) : %1$s \u0020%2$s \u0020%3$s\nGyro (rad/s) : %4$s \u0020%5$s \u0020%6$s</string>
+    <string name="card_motion_no_sensors">Android ne voit pas encore les capteurs de la manette virtuelle.</string>
+    <string name="card_updates_title">8. Mises à jour</string>
+    <string name="card_updates_available_summary">Version %1$s disponible</string>
+    <string name="card_updates_version_summary">Version %1$s</string>
+    <string name="main_status_active">● Actif - manette %1$s · %2$s</string>
+    <string name="main_status_touchpad">pavé tactile</string>
+    <string name="main_status_mouse">souris</string>
+    <string name="main_status_need_shizuku">Shizuku doit être prêt avant de démarrer</string>
+    <string name="main_status_need_source">Choisissez au moins une manette source</string>
+    <string name="main_status_ready">Prêt à démarrer</string>
+    <string name="main_start">Démarrer</string>
+    <string name="main_stop">Arrêter</string>
+    <string name="main_toast_player_not_found">Manette du joueur %1$d introuvable</string>
+    <string name="main_toast_virtual_pad_missing">Manette virtuelle introuvable ou sans vibration</string>
+    <string name="remap_default_profile">Par défaut</string>
+    <string name="remap_btn_ls">Clic stick G</string>
+    <string name="remap_btn_rs">Clic stick D</string>
+    <string name="remap_none">Aucun</string>
+    <string name="remap_back">Retour</string>
+    <string name="remap_title">Remappage</string>
+    <string name="remap_save">Enregistrer</string>
+    <string name="remap_profile_name">Nom du profil</string>
+    <string name="remap_hint">Touchez un bouton pour choisir ce qu\'il envoie.</string>
+    <string name="remap_unchanged">inchangé</string>
+    <string name="remap_swap_sticks">Échanger les sticks</string>
+    <string name="remap_invert_left">Inverser l\'axe vertical du stick gauche</string>
+    <string name="remap_invert_right">Inverser l\'axe vertical du stick droit</string>
+    <string name="remap_reset">Réinitialiser</string>
+    <string name="remap_close">Fermer</string>
+    <string name="remap_sends">%1$s envoie…</string>
+    <string name="remap_unchanged_choice">%1$s (inchangé)</string>
+    <string name="pointer_joycon_title">Joy-Con (Switch 1 et 2)</string>
+    <string-array name="pointer_joycon_lines">
+        <item>Maintenir C ou SL → stick gauche = curseur, stick droit = défilement</item>
+        <item>Maintenir SR → stick droit = curseur, stick gauche = défilement</item>
+        <item>Clic gauche : L, R, Capture ou clic d\'un stick</item>
+        <item>Clic droit : ZL ou ZR</item>
+        <item>Joy-Con 2 : glisser la Joy-Con à plat sur une table déplace aussi le curseur</item>
+    </string-array>
+    <string name="pointer_xbox_title">Xbox</string>
+    <string-array name="pointer_xbox_lines">
+        <item>Maintenir View (⧉) → stick gauche = curseur, stick droit = défilement</item>
+        <item>Clic gauche : LB, RB, Partager (Series) ou clic d\'un stick</item>
+        <item>Clic droit : LT ou RT</item>
+        <item>Un appui bref sur View seul reste envoyé au jeu</item>
+    </string-array>
+    <string name="pointer_playstation_title">PlayStation (PS5 / PS4)</string>
+    <string-array name="pointer_playstation_lines">
+        <item>Maintenir Create / Share → stick gauche = curseur, stick droit = défilement</item>
+        <item>Clic gauche : L1, R1 ou clic d\'un stick</item>
+        <item>Clic droit : L2 ou R2</item>
+        <item>Un appui bref sur Create seul reste envoyé au jeu</item>
+        <item>Le pavé tactile d\'une vraie DualSense n\'est pas encore transmis</item>
+    </string-array>
+    <string name="pointer_stadia_title">Google Stadia</string>
+    <string-array name="pointer_stadia_lines">
+        <item>Maintenir Assistant → stick gauche = curseur, stick droit = défilement</item>
+        <item>ou maintenir Options (⋯) comme sur les autres manettes</item>
+        <item>Clic gauche : L1, R1, Capture ou clic d\'un stick</item>
+        <item>Clic droit : L2 ou R2</item>
+    </string-array>
+    <string name="pointer_other_title">Autres manettes</string>
+    <string-array name="pointer_other_lines">
+        <item>Maintenir Select / Back / − → stick gauche = curseur, stick droit = défilement</item>
+        <item>Clic gauche : gâchettes hautes (L1 / R1) ou clic d\'un stick</item>
+        <item>Clic droit : gâchettes basses (L2 / R2)</item>
+    </string-array>
+    <string name="players_source_jc2_left">Joy-Con 2 gauche</string>
+    <string name="players_source_jc2_right">Joy-Con 2 droite</string>
+    <string name="players_source_jc1_left">Joy-Con 1 gauche</string>
+    <string name="players_source_jc1_right">Joy-Con 1 droite</string>
+    <string name="players_source_pad">Manette</string>
+    <string name="players_start_hint">Démarrez OmniPad pour voir les joueurs.</string>
+    <string name="players_none_connected">Aucune manette connectée pour l\'instant.</string>
+    <string name="players_slot_badge">J%1$d</string>
+    <string name="players_sideways_suffix">(horizontale)</string>
+    <string name="players_split">Séparer</string>
+    <string name="players_sideways">Horizontale</string>
+    <string name="players_single_hint">Joy-Con seule - maintenez SL+SR pour la passer à l\'horizontale</string>
+    <string name="players_pair">Associer</string>
+    <string name="players_gestures_hint">Sur les manettes : maintenir SL+SR pour séparer une paire · maintenir L+R sur deux Joy-Con horizontales pour les associer.</string>
+    <string name="test_back">Retour</string>
+    <string name="test_title">Test des manettes</string>
+    <string name="test_start_hint">Démarrez OmniPad pour tester les manettes.</string>
+    <string name="test_player">Joueur %1$d</string>
+    <string name="test_stick_left">Stick G</string>
+    <string name="test_stick_right">Stick D</string>
+    <string name="test_vibration">Tester la vibration</string>
+    <string name="updates_installed_version">Version installée : %1$s</string>
+    <string name="updates_token_rejected">GitHub refuse ce jeton : collez-en un nouveau.</string>
+    <string name="updates_token_needed">Le dépôt GitHub est privé : collez un jeton GitHub (lecture seule, ce dépôt uniquement) pour vérifier et installer les mises à jour depuis l\'app. Voir le manuel, section « Mises à jour ».</string>
+    <string name="updates_new_token_label">Nouveau jeton GitHub</string>
+    <string name="updates_token_label">Jeton GitHub</string>
+    <string name="updates_save">Enregistrer</string>
+    <string name="updates_view_releases">Voir les releases</string>
+    <string name="updates_check">Vérifier</string>
+    <string name="updates_delete_token">Supprimer le jeton</string>
+    <string name="updates_install">Installer %1$s</string>
+    <string name="updates_downloading">Téléchargement : %1$d %%</string>
+    <string name="error_token_rejected">Jeton refusé par GitHub : vérifiez-le ou remplacez-le</string>
+    <string name="error_network">Pas de connexion à GitHub (%1$s)</string>
+    <string name="error_no_release">Aucune version publiée</string>
+    <string name="error_cause_rate_limited">limite de requêtes GitHub atteinte, réessayez plus tard</string>
+    <string name="error_cause_access_denied">accès refusé (%1$d)</string>
+    <string name="error_cause_no_connection">connexion impossible</string>
+    <string name="error_cause_unreadable">réponse GitHub illisible</string>
+    <string name="error_cause_empty_redirect">redirection vide</string>
+    <string name="error_unknown">Erreur inconnue</string>
+    <string name="updates_checking">Vérification…</string>
+    <string name="updates_published_no_apk">Version %1$s publiée, mais sans APK</string>
+    <string name="updates_available">Version %1$s disponible</string>
+    <string name="updates_up_to_date">À jour (%1$s)</string>
+    <string name="updates_installing">Installation en cours…</string>
+    <string name="updates_install_impossible">Installation impossible : %1$s</string>
+    <string name="updates_installed">Mise à jour installée</string>
+    <string name="updates_install_conflict">Installation refusée : la version installée est probablement signée avec une autre clé. Désinstallez OmniPad une fois puis installez la nouvelle version. (%1$s)</string>
+    <string name="updates_install_cancelled">Installation annulée</string>
+    <string name="updates_install_failed">Installation échouée (%1$d) : %2$s</string>
+    <string name="guide_step_install_title">Installer Shizuku</string>
+    <string-array name="guide_step_install_lines">
+        <item>Shizuku est une application gratuite qui donne à OmniPad les droits nécessaires, sans rooter le téléphone.</item>
+        <item>Installez-la depuis le Play Store (ou GitHub si le Play Store n\'est pas disponible).</item>
+    </string-array>
+    <string name="guide_step_dev_title">Activer les options de développement</string>
+    <string-array name="guide_step_dev_lines">
+        <item>Ouvrez « À propos du téléphone » avec le bouton ci-dessous.</item>
+        <item>Touchez « Informations sur le logiciel ».</item>
+        <item>Touchez 7 fois « Numéro de version » jusqu\'au message « Mode développeur activé ».</item>
+    </string-array>
+    <string name="guide_step_dev_action">Ouvrir « À propos du téléphone »</string>
+    <string name="guide_step_wifi_title">Se connecter à un réseau Wi-Fi</string>
+    <string-array name="guide_step_wifi_lines">
+        <item>Le débogage sans fil ne fonctionne qu\'en Wi-Fi.</item>
+        <item>Aucun ordinateur n\'est nécessaire : n\'importe quel réseau convient (box, partage de connexion…).</item>
+    </string-array>
+    <string name="guide_step_wifi_action">Ouvrir le Wi-Fi</string>
+    <string name="guide_step_wireless_title">Activer le débogage sans fil</string>
+    <string-array name="guide_step_wireless_lines">
+        <item>Ouvrez « Débogage sans fil » avec le bouton ci-dessous.</item>
+        <item>Activez l\'interrupteur.</item>
+        <item>Confirmez « Autoriser » pour ce réseau Wi-Fi.</item>
+    </string-array>
+    <string name="guide_open_wireless">Ouvrir « Débogage sans fil »</string>
+    <string name="guide_step_pair_title">Appairer Shizuku (une seule fois)</string>
+    <string-array name="guide_step_pair_lines">
+        <item>Ouvrez Shizuku et touchez « Appairage » dans la carte « Démarrer via le débogage sans fil ».</item>
+        <item>Revenez dans « Débogage sans fil » et touchez « Associer l\'appareil avec un code d\'association ».</item>
+        <item>Un code à 6 chiffres s\'affiche : sans fermer cet écran, déroulez les notifications.</item>
+        <item>Saisissez le code dans la notification de Shizuku.</item>
+        <item>Astuce : l\'écran partagé (Shizuku + Paramètres) facilite cette étape.</item>
+    </string-array>
+    <string name="guide_open_shizuku">Ouvrir Shizuku</string>
+    <string name="guide_step_start_title">Démarrer Shizuku</string>
+    <string-array name="guide_step_start_lines">
+        <item>Dans Shizuku, touchez « Démarrer » (carte « Démarrer via le débogage sans fil »).</item>
+        <item>Après quelques secondes : « Shizuku est en cours d\'exécution ».</item>
+    </string-array>
+    <string name="guide_step_allow_title">Autoriser OmniPad</string>
+    <string-array name="guide_step_allow_lines">
+        <item>Touchez le bouton ci-dessous, puis « Toujours autoriser ».</item>
+    </string-array>
+    <string name="guide_step_allow_action">Autoriser OmniPad</string>
+    <string name="guide_back">Retour</string>
+    <string name="guide_title">Manuel</string>
+    <string name="guide_heading">Manuel d\'utilisation</string>
+    <string name="guide_tap_hint">Touchez un titre pour ouvrir ou fermer une section.</string>
+    <string name="guide_shizuku_title">Installer et activer Shizuku</string>
+    <string name="guide_shizuku_done_summary">✓ terminé</string>
+    <string name="guide_shizuku_step_summary">étape %1$d sur %2$d</string>
+    <string name="guide_shizuku_all_ready">✓ Tout est prêt, vous pouvez revenir à l\'écran principal.</string>
+    <string name="guide_shizuku_step_progress">Étape %1$d sur %2$d. Les étapes se cochent toutes seules.</string>
+    <string name="guide_reboot_title">Après un redémarrage du téléphone</string>
+    <string-array name="guide_reboot_lines">
+        <item>Shizuku s\'arrête à chaque redémarrage (sauf téléphone rooté).</item>
+        <item>L\'appairage est conservé : pas besoin de le refaire.</item>
+        <item>Il suffit de : Wi-Fi activé → débogage sans fil activé → « Démarrer » dans Shizuku.</item>
+    </string-array>
+    <string name="guide_use_title">Utiliser OmniPad</string>
+    <string-array name="guide_use_lines">
+        <item>Choisissez le type de manette émulée : Xbox, PS5 ou Switch Pro.</item>
+        <item>Choisissez vos manettes sources (voir ci-dessous).</item>
+        <item>Touchez « Démarrer », puis lancez votre jeu.</item>
+        <item>La notification OmniPad permet d\'arrêter à tout moment.</item>
+    </string-array>
+    <string name="guide_use_switch1">Joy-Con Switch 1</string>
+    <string-array name="guide_use_switch1_lines">
+        <item>Appairez-les dans Paramètres › Bluetooth (bouton SYNC sur la tranche).</item>
+    </string-array>
+    <string name="guide_use_switch2">Joy-Con Switch 2</string>
+    <string-array name="guide_use_switch2_lines">
+        <item>Rien à appairer dans les réglages.</item>
+        <item>Après « Démarrer », maintenez SYNC jusqu\'à ce que le voyant s\'allume.</item>
+        <item>À refaire à chaque connexion.</item>
+    </string-array>
+    <string name="guide_use_gamepads">Manettes Xbox / PS / Stadia / autres</string>
+    <string-array name="guide_use_gamepads_lines">
+        <item>Appairez-les normalement (Bluetooth ou USB).</item>
+        <item>Activez « Manettes Xbox / PS / Stadia / autres ».</item>
+        <item>Elles sont ré-exposées sous le type choisi (ex. Xbox → PS5).</item>
+    </string-array>
+    <string name="guide_comfort_title">Raccourcis et confort</string>
+    <string-array name="guide_comfort_lines">
+        <item>Tuile OmniPad : tirez le volet du haut, touchez le crayon et ajoutez la tuile « OmniPad ». Un appui démarre ou arrête OmniPad avec vos derniers réglages.</item>
+        <item>Démarrage automatique : activez l\'option dans « Manettes sources ». OmniPad démarre quand une manette Bluetooth se connecte (pas les Joy-Con 2, qui se connectent via OmniPad).</item>
+        <item>Batterie : affichée dans la carte « Joueurs » et la notification. Une alerte prévient sous 15 %.</item>
+        <item>Bouton « Tester » : montre en direct ce que reçoit chaque manette virtuelle et permet de tester la vibration.</item>
+    </string-array>
+    <string name="guide_remap_title">Remappage des boutons</string>
+    <string-array name="guide_remap_lines">
+        <item>Carte « Remappage » : créez un profil avec « Nouveau », touchez un bouton puis choisissez ce qu\'il envoie.</item>
+        <item>Vous pouvez aussi échanger les deux sticks ou inverser leur axe vertical.</item>
+        <item>Le profil coché s\'applique à toutes les manettes, immédiatement, même en pleine partie.</item>
+        <item>Le profil « Par défaut » ne change rien et ne peut pas être supprimé.</item>
+        <item>Les gestes SL+SR / L+R restent lus sur les vrais boutons, même remappés.</item>
+    </string-array>
+    <string name="guide_players_title">Jouer à plusieurs</string>
+    <string-array name="guide_players_lines">
+        <item>Jusqu\'à 4 joueurs, chacun avec sa propre manette virtuelle.</item>
+        <item>Une manette complète = un joueur ; une Joy-Con gauche + une droite = un joueur.</item>
+        <item>À deux avec une seule paire : maintenez SL+SR 1,5 s sur une Joy-Con, chacune devient une petite manette horizontale.</item>
+        <item>Pour les réunir : maintenez L+R ensemble 1 s sur les deux Joy-Con horizontales.</item>
+        <item>La carte « Joueurs » permet aussi de séparer, associer, passer à l\'horizontale et changer l\'ordre.</item>
+        <item>« Tout sur le joueur 1 » fusionne toutes les manettes en une seule, comme avant.</item>
+        <item>Les voyants des Joy-Con indiquent le numéro du joueur.</item>
+    </string-array>
+    <string name="guide_pointer_title">Souris et pavé tactile</string>
+    <string-array name="guide_pointer_lines">
+        <item>Le curseur se pilote au stick, comme une souris.</item>
+        <item>Vitesse et sensibilité se règlent dans « Curseur / souris », même pendant le jeu.</item>
+        <item>Mode « Pavé tactile PS5 » : pilote le pavé tactile émulé ; un appui bref sur le modificateur = un tap (clic).</item>
+        <item>Sous Android, cliquer à gauche ou à droite du pavé donne le même clic gauche.</item>
+    </string-array>
+    <string name="guide_pointer_controls">Commandes par manette (touchez un nom) :</string>
+    <string name="guide_dsu_title">Gyroscope dans les émulateurs (DSU)</string>
+    <string-array name="guide_dsu_lines">
+        <item>La plupart des jeux et émulateurs lisent le gyroscope directement sur la manette virtuelle (profils PS5 et Switch Pro).</item>
+        <item>Certains émulateurs le lisent en « DSU / Cemuhook » : activez « Serveur DSU » dans la carte « Gyroscope ».</item>
+        <item>Dans l\'émulateur, choisissez la source de mouvement DSU / Cemuhook, adresse 127.0.0.1, port 26760.</item>
+        <item>Les joueurs 1 à 4 correspondent aux emplacements 1 à 4. Le serveur n\'écoute que sur le téléphone lui-même.</item>
+    </string-array>
+    <string name="guide_updates_title">Mises à jour depuis l\'app</string>
+    <string name="guide_updates_intro">Le dépôt d\'OmniPad est privé : l\'app a besoin d\'un « jeton » GitHub, une sorte de mot de passe limité à la lecture de ce seul dépôt. Il est stocké chiffré sur le téléphone.</string>
+    <string-array name="guide_updates_lines">
+        <item>Touchez le bouton ci-dessous (connectez-vous à GitHub si besoin).</item>
+        <item>Nom : « OmniPad », expiration au choix (par exemple 1 an).</item>
+        <item>Repository access : « Only select repositories », puis choisissez « omnipad ».</item>
+        <item>Permissions › Repository permissions › Contents : « Read-only ».</item>
+        <item>Touchez « Generate token », puis copiez le jeton (il commence par « github_pat_ »).</item>
+        <item>Dans OmniPad, carte « Mises à jour » : collez-le et touchez « Enregistrer ».</item>
+    </string-array>
+    <string name="guide_updates_create_token">Créer le jeton sur GitHub</string>
+    <string name="guide_updates_after">Ensuite, OmniPad vérifie les nouvelles versions une fois par jour ; « Vérifier » le fait tout de suite. Si le jeton expire ou est révoqué, l\'app le signale : collez-en un nouveau.</string>
+    <string name="guide_trouble_title">En cas de problème</string>
+    <string-array name="guide_trouble_lines">
+        <item>« Shizuku n\'est pas démarré » : refaites l\'étape « Démarrer Shizuku ».</item>
+        <item>Une Joy-Con 2 ne se connecte pas : maintenez SYNC plus longtemps, rapprochez-la du téléphone.</item>
+        <item>Le jeu voit deux manettes : arrêtez puis redémarrez OmniPad.</item>
+        <item>Le bouton A agit comme B : activez « Boutons selon l\'étiquette Nintendo ».</item>
+    </string-array>
+    <string name="guide_footer">OmniPad v%1$s - développée par Adam SOUIKI</string>
+    <string name="notif_shizuku_service_stopped">Service Shizuku arrêté</string>
+    <string name="notif_error">Erreur: %1$s</string>
+    <string name="notif_virtual_pad_ready">Manette virtuelle prête</string>
+    <string name="notif_searching_joycon2">Recherche des Joy-Con 2 : maintenez le bouton SYNC</string>
+    <string name="notif_shizuku_not_allowed">Shizuku n\'autorise pas encore OmniPad : ouvrez l\'app</string>
+    <string name="notif_shizuku_not_running">Shizuku n\'est pas lancé : démarrez-le puis réessayez</string>
+    <string name="notif_virtual_pad_not_connected">Manette virtuelle : non connectée au service Shizuku</string>
+    <string name="notif_channel_low_battery">Batterie faible</string>
+    <string name="notif_low_battery_title">Batterie faible</string>
+    <string name="notif_low_battery_text">%1$s : %2$d %%</string>
+    <string name="notif_default_text">Vos manettes sont exposées comme une seule manette virtuelle</string>
+    <string name="notif_player_entry">J%1$d : %2$s</string>
+    <string name="notif_channel_main">OmniPad</string>
+    <string name="notif_active_title">OmniPad actif</string>
+    <string name="notif_stop">Arrêter</string>
+    <string name="notif_channel_autostart">Démarrage automatique</string>
+    <string name="notif_autostart_title">Manette détectée</string>
+    <string name="notif_autostart_text">%1$s est connectée - Démarrer OmniPad</string>
+    <string name="notif_autostart_unknown_pad">Une manette</string>
+    <string name="tile_active">Actif</string>
+    <string name="tile_stopped">Arrêté</string>
+    <string name="ble_joycon2_left">Joy-Con 2 gauche</string>
+    <string name="ble_joycon2_right">Joy-Con 2 droite</string>
+    <string name="ble_describe_left">Switch 2 gauche : %1$s</string>
+    <string name="ble_describe_right">Switch 2 droit : %1$s</string>
+    <string name="ble_bluetooth_off">Bluetooth désactivé</string>
+    <string name="ble_permission_missing">Permission Bluetooth manquante</string>
+    <string name="ble_seen_hold_sync">%1$s vue : maintenez son bouton SYNC pour la connecter</string>
+    <string name="ble_found_connecting">%1$s trouvée, connexion…</string>
+    <string name="ble_scan_failed">Scan BLE échoué (%1$d)</string>
+    <string name="ble_repeated_failures">Échecs répétés : maintenez le bouton SYNC de la %1$s</string>
+    <string name="ble_state_connecting">connexion…</string>
+    <string name="ble_no_data_retry">%1$s : aucune donnée, nouvel essai</string>
+    <string name="ble_state_initializing">connectée, initialisation…</string>
+    <string name="ble_disconnected">%1$s déconnectée (status %2$d)</string>
+    <string name="ble_state_no_service">service Nintendo introuvable</string>
+    <string name="ble_gatt_missing">Joy-Con 2 : caractéristiques GATT introuvables</string>
+    <string name="ble_state_connected">connectée</string>
 </resources>

@@ -10,7 +10,7 @@ import android.content.Context
 import android.content.Intent
 
 /**
- * Starts OmniPad when a Bluetooth controller connects (option "Démarrer automatiquement").
+ * Starts OmniPad when a Bluetooth controller connects (option "Start automatically").
  * If Android refuses to start a foreground service from the background, shows a notification instead.
  * Joy-Con 2 never trigger this: they only connect to OmniPad itself.
  */
@@ -36,15 +36,15 @@ class AutoStartReceiver : BroadcastReceiver() {
 
     private fun notifyStart(context: Context, config: BridgeConfig, name: String?) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Démarrage automatique", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notif_channel_autostart), NotificationManager.IMPORTANCE_DEFAULT))
         val start = PendingIntent.getForegroundService(
             context, 2, BridgeForegroundService.startIntent(context, config),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = android.app.Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_gamepad)
-            .setContentTitle("Manette détectée")
-            .setContentText("${name ?: "Une manette"} est connectée - Démarrer OmniPad")
+            .setContentTitle(context.getString(R.string.notif_autostart_title))
+            .setContentText(context.getString(R.string.notif_autostart_text, name ?: context.getString(R.string.notif_autostart_unknown_pad)))
             .setContentIntent(start)
             .setAutoCancel(true)
             .build()

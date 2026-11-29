@@ -28,20 +28,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.omnipad.R
 import com.omnipad.RemapProfile
 import com.omnipad.shell.Btn
 import com.omnipad.shell.Remap
 
 private val labels = mapOf(
     "A" to "A", "B" to "B", "X" to "X", "Y" to "Y", "L" to "L", "R" to "R", "ZL" to "ZL", "ZR" to "ZR",
-    "MINUS" to "−", "PLUS" to "+", "HOME" to "Home", "CAPTURE" to "Capture", "LS" to "Clic stick G",
-    "RS" to "Clic stick D", "UP" to "↑", "DOWN" to "↓", "LEFT" to "←", "RIGHT" to "→", "SL" to "SL", "SR" to "SR", "C" to "C",
+    "MINUS" to "−", "PLUS" to "+", "HOME" to "Home", "CAPTURE" to "Capture",
+    "UP" to "↑", "DOWN" to "↓", "LEFT" to "←", "RIGHT" to "→", "SL" to "SL", "SR" to "SR", "C" to "C",
 )
 
-private fun label(bit: Int): String = if (bit == 0) "Aucun" else labels[Remap.NAMES[bit]] ?: "?"
+@Composable
+private fun label(bit: Int): String = if (bit == 0) stringResource(R.string.remap_none) else when (val n = Remap.NAMES[bit]) {
+    "LS" -> stringResource(R.string.remap_btn_ls)
+    "RS" -> stringResource(R.string.remap_btn_rs)
+    else -> labels[n] ?: "?"
+}
 
 /** Edits one remap profile: target of each button, stick swap and Y inversions, name. */
 @Composable
@@ -59,20 +66,20 @@ fun RemapScreen(profile: RemapProfile, onSave: (RemapProfile) -> Unit, onBack: (
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 FilledTonalButton(onClick = onBack) {
                     Text("←", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("  Retour", style = MaterialTheme.typography.titleSmall)
+                    Text("  " + stringResource(R.string.remap_back), style = MaterialTheme.typography.titleSmall)
                 }
-                Text("Remappage", Modifier.padding(start = 16.dp).weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.remap_title), Modifier.padding(start = 16.dp).weight(1f), style = MaterialTheme.typography.titleLarge)
                 Button(onClick = {
                     onSave(RemapProfile(name.ifBlank { profile.name }, Remap(map.toMap(), swap, invL, invR).serialize()))
-                }) { Text("Enregistrer") }
+                }) { Text(stringResource(R.string.remap_save)) }
             }
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nom du profil") }, singleLine = true)
-            Text("Touchez un bouton pour choisir ce qu'il envoie.", style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.remap_profile_name)) }, singleLine = true)
+            Text(stringResource(R.string.remap_hint), style = MaterialTheme.typography.bodySmall)
             for (bit in Remap.NAMES.keys) {
                 val target = map[bit] ?: bit
                 Row(
@@ -81,35 +88,35 @@ fun RemapScreen(profile: RemapProfile, onSave: (RemapProfile) -> Unit, onBack: (
                 ) {
                     Text(label(bit), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        if (target == bit) "inchangé" else "→ ${label(target)}",
+                        if (target == bit) stringResource(R.string.remap_unchanged) else "→ ${label(target)}",
                         color = if (target == bit) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                     )
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Échanger les sticks", Modifier.weight(1f)); Switch(swap, { swap = it })
+                Text(stringResource(R.string.remap_swap_sticks), Modifier.weight(1f)); Switch(swap, { swap = it })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Inverser l'axe vertical du stick gauche", Modifier.weight(1f)); Switch(invL, { invL = it })
+                Text(stringResource(R.string.remap_invert_left), Modifier.weight(1f)); Switch(invL, { invL = it })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Inverser l'axe vertical du stick droit", Modifier.weight(1f)); Switch(invR, { invR = it })
+                Text(stringResource(R.string.remap_invert_right), Modifier.weight(1f)); Switch(invR, { invR = it })
             }
-            OutlinedButton(onClick = { map.clear(); swap = false; invL = false; invR = false }) { Text("Réinitialiser") }
+            OutlinedButton(onClick = { map.clear(); swap = false; invL = false; invR = false }) { Text(stringResource(R.string.remap_reset)) }
         }
     }
 
     picking?.let { from ->
         AlertDialog(
             onDismissRequest = { picking = null },
-            confirmButton = { TextButton(onClick = { picking = null }) { Text("Fermer") } },
-            title = { Text("${label(from)} envoie…") },
+            confirmButton = { TextButton(onClick = { picking = null }) { Text(stringResource(R.string.remap_close)) } },
+            title = { Text(stringResource(R.string.remap_sends, label(from))) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     val choices = listOf(from) + listOf(0) + Remap.NAMES.keys.filter { it != from }
                     for (to in choices) {
                         Text(
-                            if (to == from) "${label(from)} (inchangé)" else label(to),
+                            if (to == from) stringResource(R.string.remap_unchanged_choice, label(from)) else label(to),
                             Modifier.fillMaxWidth().clickable {
                                 if (to == from) map.remove(from) else map[from] = to
                                 picking = null
