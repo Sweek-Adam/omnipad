@@ -27,6 +27,14 @@ Une manette pour tous vos jeux. OmniPad prend vos manettes et les expose à Andr
    - **Manettes Xbox / PS / autres** : les appairer normalement (Bluetooth ou USB).
 4. « Démarrer ». Une notification reste affichée tant qu'OmniPad est actif.
 
+### Raccourcis et confort
+
+- **Tuile OmniPad** dans les réglages rapides (volet du haut) : démarre / arrête avec les derniers réglages.
+- **Démarrage automatique** (option) quand une manette Bluetooth se connecte ; si Android le refuse,
+  une notification « Manette détectée » permet de démarrer en un appui.
+- **Batterie** de chaque manette dans la carte Joueurs et la notification ; alerte sous 15 %.
+- **Écran « Tester »** : boutons, sticks et gâchettes de chaque manette virtuelle en direct, et test de vibration.
+
 ### Jouer à plusieurs
 
 Jusqu'à 4 joueurs, chacun avec sa propre manette virtuelle :
@@ -61,6 +69,7 @@ jeux qui le lisent.
 | Vibrations (Joy-Con 2, Joy-Con 1, manettes réelles, téléphone) | ⏳ codées, à essayer sur matériel |
 | Gyroscope (capteurs Android, profils PS5 / Switch Pro) | ⏳ codé ; orientation des axes Joy-Con à régler sur matériel |
 | Plusieurs joueurs, gestes, voyants | ⏳ codés et testés en unitaire, à essayer sur matériel |
+| Tuile, démarrage auto, batterie, écran de test | ⏳ codés, à essayer sur matériel |
 | Joy-Con Switch 1 | ⏳ non testé (pas de matériel) |
 | Manette Xbox / PS ré-exposée | ⏳ non testé (pas de matériel) |
 | Guide Shizuku (détection automatique des étapes) | ✅ testé |

@@ -268,6 +268,17 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
             }
         }
 
+        CollapsibleCard("guide_comfort", "Raccourcis et confort", defaultExpanded = false) {
+            BulletList(
+                listOf(
+                    "Tuile OmniPad : tirez le volet du haut, touchez le crayon et ajoutez la tuile « OmniPad ». Un appui démarre ou arrête OmniPad avec vos derniers réglages.",
+                    "Démarrage automatique : activez l'option dans « Manettes sources ». OmniPad démarre quand une manette Bluetooth se connecte (pas les Joy-Con 2, qui se connectent via OmniPad).",
+                    "Batterie : affichée dans la carte « Joueurs » et la notification. Une alerte prévient sous 15 %.",
+                    "Bouton « Tester » : montre en direct ce que reçoit chaque manette virtuelle et permet de tester la vibration.",
+                ),
+            )
+        }
+
         CollapsibleCard("guide_players", "Jouer à plusieurs", defaultExpanded = false) {
             BulletList(
                 listOf(

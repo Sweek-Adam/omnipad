@@ -95,6 +95,10 @@ class PlayerHub(
         SlotInfo(i + 1, keys, keys.filter { players.isSideways(it) })
     }
 
+    /** What player [slot]'s pad currently sends (see VirtualPad.liveState), or null. */
+    @Synchronized
+    fun liveState(slot: Int): IntArray? = pads[slot]?.liveState()
+
     /** Last raw inputs per source (for the status panel). */
     @Synchronized
     fun inputsSnapshot(): Map<String, PadInput> = HashMap(inputs)

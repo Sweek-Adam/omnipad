@@ -150,4 +150,14 @@ class VirtualPadTest {
         val h = sink.handleNamed("$dsName Motion Sensors")
         assertEquals(2048, sink.emitted(h, Native.EV_ABS, Codes.ABS_RZ).last())
     }
+
+    @Test
+    fun liveState_reflectsMergedInput() {
+        val p = pad()
+        p.update("L:jc2", PadInput(true, Btn.B))
+        p.update("R:jc2", PadInput(true, 0, rx = 20000))
+        val st = p.liveState()
+        assertTrue(st[0] and Btn.B != 0)
+        assertTrue(st[3] > 0)
+    }
 }

@@ -75,6 +75,13 @@ class BridgeForegroundService : Service() {
             )
         }
 
+        /** Live state of a player's virtual pad (test screen), null when unavailable. Blocking binder call. */
+        fun liveState(slot: Int): IntArray? = instance?.bridge?.let { b ->
+            runCatching { b.liveState(slot) }.getOrNull()?.takeIf { it.size >= 7 }
+        }
+
+        @Volatile private var instance: BridgeForegroundService? = null
+
         fun stop(context: Context) {
             context.startService(Intent(context, BridgeForegroundService::class.java).setAction(ACTION_STOP))
         }
@@ -142,6 +149,11 @@ class BridgeForegroundService : Service() {
             refreshStatus()
             main.postDelayed(this, 500)
         }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -215,6 +227,7 @@ class BridgeForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        instance = null
         shutdown()
         refreshStatus()
         super.onDestroy()

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -95,6 +96,7 @@ class MainActivity : ComponentActivity() {
 
     private val setup = mutableStateOf<SetupState?>(null)
     private val showGuide = mutableStateOf(false)
+    private val showTest = mutableStateOf(false)
 
     private val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, _ -> refreshShizuku() }
     private val binderListener = Shizuku.OnBinderReceivedListener { refreshShizuku() }
@@ -119,6 +121,15 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
                 Surface(Modifier.fillMaxSize()) {
                     val state = setup.value ?: SetupState.read(this).also { setup.value = it }
+                    if (showTest.value) {
+                        BackHandler { showTest.value = false }
+                        val runningNow by BridgeForegroundService.running.collectAsState()
+                        val pj by BridgeForegroundService.players.collectAsState()
+                        com.omnipad.ui.TestScreen(runningNow, com.omnipad.ui.parsePlayers(pj), ::testRumbleForPlayer) {
+                            showTest.value = false
+                        }
+                        return@Surface
+                    }
                     if (showGuide.value) {
                         BackHandler { showGuide.value = false }
                         GuideScreen(this, state) { showGuide.value = false }
@@ -243,6 +254,8 @@ class MainActivity : ComponentActivity() {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("OmniPad", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                OutlinedButton(onClick = { showTest.value = true }) { Text("Tester") }
+                Spacer(Modifier.width(8.dp))
                 OutlinedButton(onClick = { showGuide.value = true }) { Text("Manuel") }
             }
             Text(
@@ -500,6 +513,21 @@ class MainActivity : ComponentActivity() {
             }
         }
         }
+    }
+
+    /** Vibrates player [slot]'s virtual pad: pads named like the profile, ordered by controller number. */
+    private fun testRumbleForPlayer(slot: Int) {
+        val wanted = Profile.forId(ConfigStore.load(this).profileId)
+        val pads = android.view.InputDevice.getDeviceIds().asSequence()
+            .mapNotNull { android.view.InputDevice.getDevice(it) }
+            .filter { it.vendorId == wanted.vendor && it.productId == wanted.product && it.name == wanted.deviceName }
+            .sortedBy { it.controllerNumber }.toList()
+        val vibrator = pads.getOrNull(slot - 1)?.vibratorManager?.defaultVibrator
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            android.widget.Toast.makeText(this, "Manette du joueur $slot introuvable", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        vibrator.vibrate(android.os.VibrationEffect.createOneShot(500, 255))
     }
 
     /** OmniPad's virtual pad as Android sees it, or null. */

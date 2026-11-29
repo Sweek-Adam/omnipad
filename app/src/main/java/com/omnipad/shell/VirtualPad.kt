@@ -323,6 +323,12 @@ class VirtualPad(
     @Synchronized
     fun snapshot(): Map<String, PadInput> = HashMap(sources)
 
+    private var live = IntArray(7)
+
+    /** What the pad currently sends: [logical buttons, lx, ly, rx, ry, lt, rt] (for the test screen). */
+    @Synchronized
+    fun liveState(): IntArray = live.copyOf()
+
     private fun trackShift(key: String, prev: PadInput?, now: PadInput?) {
         val was = prev != null && prev.buttons and Btn.MINUS != 0
         val isDown = now != null && now.connected && now.buttons and Btn.MINUS != 0
@@ -426,6 +432,7 @@ class VirtualPad(
         if (profile.rightTrigger >= 0) axes[profile.rightTrigger] = rt.coerceIn(0, 255)
         axes[Codes.ABS_HAT0X] = on(Btn.RIGHT) - on(Btn.LEFT)
         axes[Codes.ABS_HAT0Y] = on(Btn.DOWN) - on(Btn.UP)
+        live = intArrayOf(b, dlx, dly, drx, dry, lt.coerceIn(0, 255), rt.coerceIn(0, 255))
 
         val events = ArrayList<Int>()
         for ((code, v) in keys) if (lastKeys[code] != v) { events += listOf(Native.EV_KEY, code, v); lastKeys[code] = v }
