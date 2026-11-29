@@ -272,12 +272,7 @@ class Switch2JoyCons(
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
             // Enable input reports, then light the LED of the player this Joy-Con belongs to.
-            val commands = listOf(
-                bytes(0x0C, 0x91, 0x01, 0x02, 0x00, 0x04, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00),
-                bytes(0x0C, 0x91, 0x01, 0x04, 0x00, 0x04, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00),
-                // Rumble readiness query (Linux sends it before rumble; the reply is ignored).
-                bytes(0x11, 0x91, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00),
-            )
+            val commands = Jc2Init.commands()
             commands.forEachIndexed { i, cmd -> main.postDelayed({ send(cmd) }, 300L + 500L * i) }
             // Rumble only once the init commands are out (they share the GATT write queue).
             // LED last, built when sent: the player number may have changed during the init.
