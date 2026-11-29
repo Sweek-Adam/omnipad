@@ -107,6 +107,15 @@ class PlayerHub(
     @Synchronized
     fun liveState(slot: Int): IntArray? = pads[slot]?.liveState()
 
+    /** DSU view of player [slot0] + 1 (slot0 = 0..3). */
+    @Synchronized
+    fun dsuSlot(slot0: Int, nowUs: Long): DsuSlot {
+        val pad = pads[slot0 + 1]
+        val connected = players.slots().getOrNull(slot0)?.isNotEmpty() == true
+        val st = pad?.liveState() ?: IntArray(7)
+        return DsuSlot(slot0, connected, st[0], st[1], st[2], st[3], st[4], st[5], st[6], pad?.lastMotion(), nowUs)
+    }
+
     /** Last raw inputs per source (for the status panel). */
     @Synchronized
     fun inputsSnapshot(): Map<String, PadInput> = HashMap(inputs)

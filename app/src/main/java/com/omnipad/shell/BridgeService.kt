@@ -14,6 +14,7 @@ class BridgeService : IBridge.Stub() {
 
     @Volatile private var hub: PlayerHub? = null
     @Volatile private var reader: EvdevReader? = null
+    @Volatile private var dsu: DsuServer? = null
     private var profileLabel = ""
     @Volatile private var callback: IBridgeCallback? = null
     private val rumbleTarget = object : RumbleTarget {
@@ -65,6 +66,7 @@ class BridgeService : IBridge.Stub() {
         if (c.switch1 || c.gamepads) {
             reader = EvdevReader(h, c.switch1, c.gamepads, ::log).also { it.start() }
         }
+        if (c.dsu) dsu = DsuServer(h, ::log).also { it.start() }
         return "OK"
     }
 
@@ -73,6 +75,8 @@ class BridgeService : IBridge.Stub() {
 
     /** Ordered teardown: no more rumble reports, controllers silenced, readers stopped, devices destroyed. */
     private fun stopInternal() {
+        dsu?.close()
+        dsu = null
         val h = hub
         hub = null
         h?.stop() // silences rumble before the readers go away

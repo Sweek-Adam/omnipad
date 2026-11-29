@@ -50,6 +50,11 @@ class VirtualPad(
     private val gyroBiases = HashMap<String, GyroBias>() // one drift measurement per source
     private var lastMotionKey: String? = null
     private var lastAccel = intArrayOf(0, 0, 0)
+    private var lastMotionValue: Motion? = null
+
+    /** Last motion sample sent (oriented, drift removed), for the DSU server; gyro 0 once the source is lost. */
+    @Synchronized
+    fun lastMotion(): Motion? = lastMotionValue
 
     private var fd = -1
     private var mouseFd = -1
@@ -184,7 +189,9 @@ class VirtualPad(
             key.startsWith("L:") -> MotionFrame.JOYCON_LEFT
             else -> MotionFrame.DUALSENSE
         }
-        val v = MotionEncoder.toEvents(gyroBiases.getOrPut(key) { GyroBias() }.feed(orient(m, frame)))
+        val corrected = gyroBiases.getOrPut(key) { GyroBias() }.feed(orient(m, frame))
+        lastMotionValue = corrected
+        val v = MotionEncoder.toEvents(corrected)
         lastAccel = intArrayOf(v[0], v[1], v[2])
         emitMotion(v)
     }
@@ -201,6 +208,7 @@ class VirtualPad(
     private fun checkMotionLost() {
         if (motionFd < 0 || lastMotionKey == null || motionSelector.currentKey() != null) return
         lastMotionKey = null
+        lastMotionValue = lastMotionValue?.copy(gx = 0f, gy = 0f, gz = 0f)
         emitMotion(intArrayOf(lastAccel[0], lastAccel[1], lastAccel[2], 0, 0, 0))
     }
 
