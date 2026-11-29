@@ -103,9 +103,9 @@ class VirtualPadTest {
     @Test
     fun motionUpdate_emitsEncodedValues() {
         val p = psPad()
-        p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 0f))
+        p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 0f)) // Joy-Con 2 flat: raw Z = DualSense Y (up)
         val h = sink.handleNamed("$dsName Motion Sensors")
-        assertEquals(listOf(8192), sink.emitted(h, Native.EV_ABS, Codes.ABS_Z))
+        assertEquals(listOf(8192), sink.emitted(h, Native.EV_ABS, Codes.ABS_Y))
         assertEquals(1, sink.emitted(h, Codes.EV_MSC, Codes.MSC_TIMESTAMP).size)
     }
 
@@ -115,7 +115,7 @@ class VirtualPadTest {
         p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 0f))
         p.updateMotion("L:jc2", Motion(0f, 0f, 0.5f, 0f, 0f, 0f))
         val h = sink.handleNamed("$dsName Motion Sensors")
-        assertEquals(listOf(8192), sink.emitted(h, Native.EV_ABS, Codes.ABS_Z))
+        assertEquals(listOf(8192), sink.emitted(h, Native.EV_ABS, Codes.ABS_Y))
     }
 
     @Test
@@ -125,7 +125,7 @@ class VirtualPadTest {
         nowNs += 1_000_000_000L // 1 s without samples
         p.tick(); p.tick()
         val h = sink.handleNamed("$dsName Motion Sensors")
-        assertEquals(listOf(92160, 0), sink.emitted(h, Native.EV_ABS, Codes.ABS_RZ))
+        assertEquals(listOf(92160, 0), sink.emitted(h, Native.EV_ABS, Codes.ABS_RY)) // raw gz = DualSense yaw
     }
 
     @Test
@@ -136,7 +136,7 @@ class VirtualPadTest {
         p.updateMotion("L:jc2", Motion(0f, 0f, 0.5f, 0f, 0f, 0f))
         val h = sink.handleNamed("$dsName Motion Sensors")
         // right sample, then "rotation stopped" (same accel) when it leaves, then the left Joy-Con
-        assertEquals(listOf(8192, 8192, 4096), sink.emitted(h, Native.EV_ABS, Codes.ABS_Z))
+        assertEquals(listOf(8192, 8192, 4096), sink.emitted(h, Native.EV_ABS, Codes.ABS_Y))
     }
 
     @Test
@@ -148,7 +148,7 @@ class VirtualPadTest {
         p.updateMotion("R:jc2", null)
         p.updateMotion("L:jc2", Motion(0f, 0f, 1f, 0f, 0f, 2f)) // left has no bias: 2 deg/s stays
         val h = sink.handleNamed("$dsName Motion Sensors")
-        assertEquals(2048, sink.emitted(h, Native.EV_ABS, Codes.ABS_RZ).last())
+        assertEquals(2048, sink.emitted(h, Native.EV_ABS, Codes.ABS_RY).last())
     }
 
     @Test
@@ -168,7 +168,7 @@ class VirtualPadTest {
             ticker = false, motion = true,
         ).also { it.open() }
         p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 10f))
-        assertEquals(10f, p.lastMotion()!!.gz, 1e-4f)
+        assertEquals(10f, p.lastMotion()!!.gy, 1e-4f) // raw gz → DualSense yaw
     }
 
     @Test
@@ -177,7 +177,7 @@ class VirtualPadTest {
         p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 90f))
         val st = p.liveState()
         assertEquals(13, st.size)
-        assertEquals(100, st[9])   // az in hundredths of g
-        assertEquals(9000, st[12]) // gz in hundredths of deg/s
+        assertEquals(100, st[8])   // Joy-Con 2 raw az → DualSense ay, hundredths of g
+        assertEquals(9000, st[11]) // raw gz → DualSense gy (yaw), hundredths of deg/s
     }
 }

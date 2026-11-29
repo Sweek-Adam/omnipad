@@ -179,6 +179,8 @@ class VirtualPad(
         if (motionSelector.currentKey() != key) return
         lastMotionKey = key
         val frame = when {
+            key.startsWith("R:") && key.contains("jc2") -> MotionFrame.JOYCON2_RIGHT
+            key.startsWith("L:") && key.contains("jc2") -> MotionFrame.JOYCON2_LEFT
             key.startsWith("R:") -> MotionFrame.JOYCON_RIGHT
             key.startsWith("L:") -> MotionFrame.JOYCON_LEFT
             else -> MotionFrame.DUALSENSE

@@ -1,7 +1,7 @@
 package com.omnipad.shell
 
 /** Physical frame of a motion source; [orient] brings every source to the DualSense frame. */
-enum class MotionFrame { JOYCON_LEFT, JOYCON_RIGHT, DUALSENSE }
+enum class MotionFrame { JOYCON_LEFT, JOYCON_RIGHT, JOYCON2_LEFT, JOYCON2_RIGHT, DUALSENSE }
 
 /**
  * Re-orients a sample to the DualSense frame used by hid-playstation.
@@ -9,8 +9,15 @@ enum class MotionFrame { JOYCON_LEFT, JOYCON_RIGHT, DUALSENSE }
  */
 fun orient(m: Motion, frame: MotionFrame): Motion = when (frame) {
     MotionFrame.DUALSENSE -> m
+    // Switch 1 Joy-Cons (hid-nintendo IMU node): not measured yet.
     MotionFrame.JOYCON_RIGHT -> m
     MotionFrame.JOYCON_LEFT -> m
+    // Switch 2 right Joy-Con, measured on hardware: lying flat (buttons up) reads gravity on raw +Z, standing
+    // (buttons toward the player, R up) on +Y, rail up on -X. DualSense frame = (raw X, raw Z, -raw Y);
+    // a proper rotation, so the gyro follows the same mapping.
+    MotionFrame.JOYCON2_RIGHT -> Motion(m.ax, m.az, 0f - m.ay, m.gx, m.gz, 0f - m.gy)
+    // Left Joy-Con 2: not measured yet; assumed to share the right one's sensor orientation.
+    MotionFrame.JOYCON2_LEFT -> Motion(m.ax, m.az, 0f - m.ay, m.gx, m.gz, 0f - m.gy)
 }
 
 /**

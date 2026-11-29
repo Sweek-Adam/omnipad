@@ -53,4 +53,17 @@ class MotionSelectorTest {
         s.update("L:jc2", left)
         assertEquals(left, s.current())
     }
+
+    // Measured on the S25 with a right Joy-Con 2 (raw sensor axes) → DualSense frame (X right, Y up, Z toward player).
+    @Test fun joycon2Right_flat_isGravityUp() =
+        assertEquals(Motion(0f, 1f, 0f, 0f, 0f, 0f), orient(Motion(0f, 0f, 1f, 0f, 0f, 0f), MotionFrame.JOYCON2_RIGHT))
+
+    @Test fun joycon2Right_standing_isGravityAway() =
+        assertEquals(Motion(0f, 0f, -1f, 0f, 0f, 0f), orient(Motion(0f, 1f, 0f, 0f, 0f, 0f), MotionFrame.JOYCON2_RIGHT))
+
+    @Test fun joycon2Right_railUp_isGravityLeft() =
+        assertEquals(Motion(-1f, 0f, 0f, 0f, 0f, 0f), orient(Motion(-1f, 0f, 0f, 0f, 0f, 0f), MotionFrame.JOYCON2_RIGHT))
+
+    @Test fun joycon2Right_turnLeft_isPositiveYaw() =
+        assertEquals(Motion(0f, 0f, 0f, 0f, 52f, 0f), orient(Motion(0f, 0f, 0f, 0f, 0f, 52f), MotionFrame.JOYCON2_RIGHT))
 }
