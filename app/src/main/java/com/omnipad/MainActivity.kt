@@ -126,6 +126,13 @@ class MainActivity : ComponentActivity() {
                         initialCursor = prefs.getInt("cursor", 0),
                         initialSpeed = prefs.getInt("speed", 1500),
                         initialSens = prefs.getInt("sens", 5),
+                        initialRumble = prefs.getBoolean("rumble", true),
+                        initialRumbleIntensity = prefs.getInt("rumbleIntensity", 100),
+                        initialPhoneRumble = prefs.getBoolean("phoneRumble", false),
+                        onSaveRumble = { on, intensity, phone ->
+                            prefs.edit().putBoolean("rumble", on).putInt("rumbleIntensity", intensity)
+                                .putBoolean("phoneRumble", phone).apply()
+                        },
                         onSavePointer = { cursor, speed, sens ->
                             prefs.edit().putInt("cursor", cursor).putInt("speed", speed).putInt("sens", sens).apply()
                         },
@@ -170,6 +177,8 @@ class MainActivity : ComponentActivity() {
         initialProfile: Int, initialLayout: Boolean, initialS1: Boolean, initialS2: Boolean,
         initialPads: Boolean,
         initialCursor: Int, initialSpeed: Int, initialSens: Int,
+        initialRumble: Boolean, initialRumbleIntensity: Int, initialPhoneRumble: Boolean,
+        onSaveRumble: (Boolean, Int, Boolean) -> Unit,
         onSavePointer: (Int, Int, Int) -> Unit,
         onSave: (BridgeConfig) -> Unit,
     ) {
@@ -181,11 +190,19 @@ class MainActivity : ComponentActivity() {
         var cursor by remember { mutableIntStateOf(initialCursor) }
         var speed by remember { mutableFloatStateOf(initialSpeed.toFloat()) }
         var sens by remember { mutableFloatStateOf(initialSens.toFloat()) }
+        var rumbleOn by remember { mutableStateOf(initialRumble) }
+        var rumbleIntensity by remember { mutableFloatStateOf(initialRumbleIntensity.toFloat()) }
+        var phoneRumble by remember { mutableStateOf(initialPhoneRumble) }
         fun currentConfig() = BridgeConfig(
             profileId = profile, nintendoLayout = layout, switch1 = s1, switch2 = s2, gamepads = pads,
             cursorMode = if (profile == Profile.DUALSENSE) cursor else 0,
             speed = speed.toInt(), sensitivity = sens.toInt(),
+            rumbleEnabled = rumbleOn, rumbleIntensity = rumbleIntensity.toInt(), phoneRumbleFallback = phoneRumble,
         )
+        fun pushRumble() {
+            onSaveRumble(rumbleOn, rumbleIntensity.toInt(), phoneRumble)
+            BridgeForegroundService.update(this@MainActivity, currentConfig())
+        }
         fun pushPointer() {
             onSavePointer(cursor, speed.toInt(), sens.toInt())
             BridgeForegroundService.update(this@MainActivity, currentConfig())
@@ -346,6 +363,28 @@ class MainActivity : ComponentActivity() {
                 PointerHelp()
             }
 
+            CollapsibleCard(
+                "card_rumble", "5. Vibrations",
+                summary = if (rumbleOn) "Activées · ${rumbleIntensity.toInt()} %" else "Désactivées",
+            ) {
+                ToggleRow("Vibrations", rumbleOn, true) { rumbleOn = it; pushRumble() }
+                Text("Intensité : ${rumbleIntensity.toInt()} %", style = MaterialTheme.typography.bodyMedium)
+                Slider(
+                    value = rumbleIntensity, onValueChange = { rumbleIntensity = it },
+                    onValueChangeFinished = { pushRumble() }, valueRange = 0f..100f, steps = 9, enabled = rumbleOn,
+                )
+                ToggleRow("Faire vibrer le téléphone si la manette ne peut pas", phoneRumble, rumbleOn) {
+                    phoneRumble = it; pushRumble()
+                }
+                OutlinedButton(onClick = { testRumble(profile) }, enabled = running && rumbleOn) {
+                    Text("Tester la vibration")
+                }
+                Text(
+                    "Le test fait vibrer la manette virtuelle comme le ferait un jeu.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+
             if (status.isNotBlank()) {
                 Card(Modifier.fillMaxWidth()) {
                     Text(
@@ -401,6 +440,20 @@ class MainActivity : ComponentActivity() {
             }
         }
         }
+    }
+
+    /** Vibrates OmniPad's virtual pad through Android, exactly like a game would. */
+    private fun testRumble(profileId: Int) {
+        val wanted = Profile.forId(profileId)
+        val device = android.view.InputDevice.getDeviceIds().asSequence()
+            .mapNotNull { android.view.InputDevice.getDevice(it) }
+            .firstOrNull { it.vendorId == wanted.vendor && it.productId == wanted.product && it.name == wanted.deviceName }
+        val vibrator = device?.vibratorManager?.defaultVibrator
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            android.widget.Toast.makeText(this, "Manette virtuelle introuvable ou sans vibration", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        vibrator.vibrate(android.os.VibrationEffect.createOneShot(500, 255))
     }
 
     @Composable
