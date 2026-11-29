@@ -4,4 +4,6 @@ package com.omnipad;
 interface IBridgeCallback {
     // Rumble for a Joy-Con 2 (side 0 = left, 1 = right) or the phone (side -1); 0/0 = stop.
     oneway void onRumble(int side, int strong, int weak);
+    // Player number (1..4) to show on a Joy-Con 2 (side 0 = left, 1 = right).
+    oneway void onPlayerLed(int side, int player);
 }

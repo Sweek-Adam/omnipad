@@ -252,6 +252,20 @@ class EvdevReader(
         return dev
     }
 
+    /**
+     * Lights the player LED of a Joy-Con 1 through hid-nintendo's LED class devices
+     * (the brightness file of each "…:player-K" LED under /sys/class/input/eventN/device/device/leds). Best effort: sysfs may be read-only.
+     */
+    fun setPlayerLed(sourceKey: String, player: Int) {
+        val path = sourceKey.substringAfter(":jc1:", "")
+        if (path.isEmpty()) return
+        val leds = File("/sys/class/input/${File(path).name}/device/device/leds").listFiles() ?: return
+        for (led in leds) {
+            val n = led.name.substringAfterLast("player-", "").toIntOrNull() ?: continue
+            runCatching { File(led, "brightness").writeText(if (n == player) "1" else "0") }
+        }
+    }
+
     /** Makes one real controller vibrate (0/0 stops). Unknown keys are ignored. */
     fun rumble(sourceKey: String, strong: Int, weak: Int): Boolean = synchronized(devices) {
         // Under the lock: release() closes the fd, whose number may be reused right away.

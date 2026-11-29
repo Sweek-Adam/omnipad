@@ -83,4 +83,18 @@ class PlayerHubTest {
         val node = sink.specs.entries.first { it.value.name.endsWith("Motion Sensors") }.key
         assertEquals(listOf(8192), sink.emitted(node, Native.EV_ABS, Codes.ABS_Z))
     }
+
+    @Test
+    fun ledsFollowSlots() {
+        val h = hub()
+        val leds = mutableMapOf<String, Int>()
+        h.onPlayer = { key, slot -> leds[key] = slot }
+        h.update("L:jc2", PadInput(true))
+        h.update("R:jc2", PadInput(true))
+        assertEquals(mapOf("L:jc2" to 1, "R:jc2" to 1), leds)
+        h.playerAction("split", 1, 0)
+        assertEquals(mapOf("L:jc2" to 1, "R:jc2" to 2), leds)
+        h.playerAction("pair", 1, 2)
+        assertEquals(mapOf("L:jc2" to 1, "R:jc2" to 1), leds)
+    }
 }

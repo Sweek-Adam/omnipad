@@ -103,6 +103,10 @@ class BridgeForegroundService : Service() {
         override fun onRumble(side: Int, strong: Int, weak: Int) {
             if (side >= 0) switch2?.rumble(side, strong, weak) else main.post { phoneRumble(strong, weak) }
         }
+
+        override fun onPlayerLed(side: Int, player: Int) {
+            switch2?.setPlayerLed(side, player)
+        }
     }
 
     /** Vibrates the phone when no controller can (option "Faire vibrer le téléphone"). */

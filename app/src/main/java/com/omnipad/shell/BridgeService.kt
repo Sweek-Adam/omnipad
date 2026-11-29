@@ -50,6 +50,12 @@ class BridgeService : IBridge.Stub() {
         h.setPointer(c.speed, c.sensitivity)
         h.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         h.players.mergeAll = c.mergeAll
+        h.onPlayer = { key, slot ->
+            when {
+                key.endsWith(":jc2") -> runCatching { callback?.onPlayerLed(if (key.startsWith("L:")) 0 else 1, slot) }
+                key.contains(":jc1:") -> reader?.setPlayerLed(key, slot)
+            }
+        }
         val fd = h.start()
         if (fd < 0) return "Erreur: impossible de créer la manette virtuelle"
         hub = h

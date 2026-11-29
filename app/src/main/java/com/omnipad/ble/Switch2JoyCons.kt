@@ -65,6 +65,11 @@ class Switch2JoyCons(
         main.post { links.getOrNull(side)?.rumble(strong, weak) }
     }
 
+    /** Shows the player number (1..4) on one side's LEDs. */
+    fun setPlayerLed(side: Int, player: Int) {
+        main.post { links.getOrNull(side)?.setPlayer(player) }
+    }
+
     fun describe(): List<String> = links.mapIndexedNotNull { i, l ->
         l?.let { "Switch 2 ${if (i == 0) "gauche" else "droit"} : ${it.stateText}" }
     }
@@ -170,6 +175,14 @@ class Switch2JoyCons(
                 android.bluetooth.BluetoothStatusCodes.SUCCESS
         }
 
+        private var player = 1
+        private var initDone = false
+
+        fun setPlayer(p: Int) {
+            player = p.coerceIn(1, 4)
+            if (initDone) send(ledCommand(player))
+        }
+
         var stateText = "connexion…"
         var streaming = false
         private val cal = arrayOf(AxisCal(), AxisCal())
@@ -230,18 +243,17 @@ class Switch2JoyCons(
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
-            // Enable input reports, then light the player LED (1 = left, 2 = right).
-            val led = if (side == 0) 0x01 else 0x02
+            // Enable input reports, then light the LED of the player this Joy-Con belongs to.
             val commands = listOf(
                 bytes(0x0C, 0x91, 0x01, 0x02, 0x00, 0x04, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00),
                 bytes(0x0C, 0x91, 0x01, 0x04, 0x00, 0x04, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00),
                 // Rumble readiness query (Linux sends it before rumble; the reply is ignored).
                 bytes(0x11, 0x91, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00),
-                bytes(0x09, 0x91, 0x01, 0x07, 0x00, 0x08, 0x00, 0x00, led, 0, 0, 0, 0, 0, 0, 0),
+                ledCommand(player),
             )
             commands.forEachIndexed { i, cmd -> main.postDelayed({ send(cmd) }, 300L + 500L * i) }
             // Rumble only once the init commands are out (they share the GATT write queue).
-            main.postDelayed({ rumbleStream.ready = true; scheduleRumble() }, 300L + 500L * commands.size)
+            main.postDelayed({ rumbleStream.ready = true; initDone = true; scheduleRumble() }, 300L + 500L * commands.size)
             stateText = "connectée"
         }
 
@@ -340,5 +352,9 @@ class Switch2JoyCons(
         private val CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
         private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
+
+        /** Player LEDs: low nibble = solid LEDs, bit (player - 1). */
+        private fun ledCommand(player: Int) =
+            bytes(0x09, 0x91, 0x01, 0x07, 0x00, 0x08, 0x00, 0x00, 1 shl (player - 1), 0, 0, 0, 0, 0, 0, 0)
     }
 }
