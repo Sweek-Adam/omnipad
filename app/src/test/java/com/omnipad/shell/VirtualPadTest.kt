@@ -68,4 +68,52 @@ class VirtualPadTest {
         p.rumbleStep(h)
         assertTrue(got.isEmpty())
     }
+
+    private fun psPad() = VirtualPad(
+        Profile.forId(Profile.DUALSENSE), nintendoLayout = false, cursorMode = VirtualPad.CURSOR_MOUSE,
+        phys = "omnipad/p1", sink = sink, clockNs = { nowNs }, ticker = false, motion = true,
+    ).also { it.open() }
+
+    private val dsName = "Sony Interactive Entertainment DualSense Wireless Controller"
+
+    @Test
+    fun motionNode_sharesPadIdentity() {
+        psPad()
+        val padSpec = sink.specs.getValue(sink.handleNamed(dsName))
+        val m = sink.specs.getValue(sink.handleNamed("$dsName Motion Sensors"))
+        assertEquals(padSpec.vendor, m.vendor)
+        assertEquals(padSpec.product, m.product)
+        assertEquals(padSpec.version, m.version)
+        assertEquals(padSpec.bus, m.bus)
+        assertEquals("omnipad/p1", m.phys)
+        assertTrue(m.props.contains(Codes.INPUT_PROP_ACCELEROMETER))
+        assertTrue(m.msc.contains(Codes.MSC_TIMESTAMP))
+    }
+
+    @Test
+    fun xboxProfile_hasNoMotionNode() {
+        VirtualPad(
+            Profile.forId(Profile.XBOX), false, VirtualPad.CURSOR_MOUSE, sink = sink, clockNs = { nowNs },
+            ticker = false, motion = true,
+        ).open()
+        assertTrue(sink.specs.values.none { it.name.endsWith("Motion Sensors") })
+    }
+
+    @Test
+    fun motionUpdate_emitsEncodedValues() {
+        val p = psPad()
+        p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 0f))
+        val h = sink.handleNamed("$dsName Motion Sensors")
+        assertEquals(listOf(8192), sink.emitted(h, Native.EV_ABS, Codes.ABS_Z))
+        assertEquals(1, sink.emitted(h, Codes.EV_MSC, Codes.MSC_TIMESTAMP).size)
+    }
+
+    @Test
+    fun motionFromLeft_ignoredWhileRightPresent() {
+        val p = psPad()
+        p.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 0f))
+        p.updateMotion("L:jc2", Motion(0f, 0f, 0.5f, 0f, 0f, 0f))
+        val h = sink.handleNamed("$dsName Motion Sensors")
+        assertEquals(listOf(8192), sink.emitted(h, Native.EV_ABS, Codes.ABS_Z))
+    }
 }

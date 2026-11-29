@@ -40,7 +40,13 @@ class VirtualPad(
     private val sink: InputSink = NativeSink,
     private val clockNs: () -> Long = System::nanoTime,
     private val ticker: Boolean = true,
+    /** Expose motion sensors (PS5 / Switch Pro profiles only). */
+    private val motion: Boolean = false,
 ) {
+    private var motionFd = -1
+    private val motionSelector = MotionSelector()
+    private val gyroBias = GyroBias()
+
     private var fd = -1
     private var mouseFd = -1
     private var touchFd = -1
@@ -121,6 +127,7 @@ class VirtualPad(
         )
         if (fd < 0) return fd
         if (cursorMode == CURSOR_TOUCHPAD && profile.id == Profile.DUALSENSE) openTouchpad() else openMouse()
+        if (motion && (profile.id == Profile.DUALSENSE || profile.id == Profile.SWITCH_PRO)) openMotion()
         if (ticker) { startTicker(); startRumbleThread() }
         return fd
     }
@@ -134,6 +141,52 @@ class VirtualPad(
             ),
         )
     }
+
+    /**
+     * Same shape as the "Motion Sensors" node hid-playstation creates. Same vendor/product/bus/version/phys
+     * as the pad, so Android merges it into the pad's InputDevice (InputReader isSubDevice).
+     */
+    private fun openMotion() {
+        val a = MotionEncoder.ACCEL_RANGE
+        val g = MotionEncoder.GYRO_RANGE
+        val axes = intArrayOf(
+            Codes.ABS_X, -a, a, 16, 0, MotionEncoder.ACCEL_RES,
+            Codes.ABS_Y, -a, a, 16, 0, MotionEncoder.ACCEL_RES,
+            Codes.ABS_Z, -a, a, 16, 0, MotionEncoder.ACCEL_RES,
+            Codes.ABS_RX, -g, g, 16, 0, MotionEncoder.GYRO_RES,
+            Codes.ABS_RY, -g, g, 16, 0, MotionEncoder.GYRO_RES,
+            Codes.ABS_RZ, -g, g, 16, 0, MotionEncoder.GYRO_RES,
+        )
+        motionFd = sink.create(
+            DeviceSpec(
+                profile.deviceName + " Motion Sensors", Codes.BUS_USB, profile.vendor, profile.product, 0x0111,
+                IntArray(0), axes, intArrayOf(Codes.INPUT_PROP_ACCELEROMETER), phys, IntArray(0),
+                msc = intArrayOf(Codes.MSC_TIMESTAMP),
+            ),
+        )
+    }
+
+    /** New motion sample from a source (null = the source went away). Only the chosen source is emitted. */
+    @Synchronized
+    fun updateMotion(key: String, m: Motion?) {
+        if (m == null) { motionSelector.remove(key); return }
+        motionSelector.update(key, m)
+        if (motionFd < 0 || motionSelector.currentKey() != key) return
+        val frame = when {
+            key.startsWith("R:") -> MotionFrame.JOYCON_RIGHT
+            key.startsWith("L:") -> MotionFrame.JOYCON_LEFT
+            else -> MotionFrame.DUALSENSE
+        }
+        val v = MotionEncoder.toEvents(gyroBias.feed(orient(m, frame)))
+        val codes = intArrayOf(Codes.ABS_X, Codes.ABS_Y, Codes.ABS_Z, Codes.ABS_RX, Codes.ABS_RY, Codes.ABS_RZ)
+        val ev = IntArray(6 * 3 + 3)
+        for (i in 0 until 6) { ev[i * 3] = Native.EV_ABS; ev[i * 3 + 1] = codes[i]; ev[i * 3 + 2] = v[i] }
+        ev[18] = Codes.EV_MSC; ev[19] = Codes.MSC_TIMESTAMP; ev[20] = (clockNs() / 1000).toInt()
+        sink.emit(motionFd, ev)
+    }
+
+    /** Measures the gyro drift on the next samples (controller lying still). */
+    fun recenterGyro() = gyroBias.startRecenter()
 
     /** Same shape as the touchpad node hid-playstation creates for a real DualSense. */
     private fun openTouchpad() {
@@ -230,6 +283,8 @@ class VirtualPad(
         if (fd >= 0) sink.destroy(fd)
         if (mouseFd >= 0) sink.destroy(mouseFd)
         if (touchFd >= 0) sink.destroy(touchFd)
+        if (motionFd >= 0) sink.destroy(motionFd)
+        motionFd = -1
         fd = -1; mouseFd = -1; touchFd = -1
     }
 

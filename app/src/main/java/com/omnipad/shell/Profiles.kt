@@ -90,6 +90,9 @@ object Codes {
     const val ABS_MT_POSITION_X = 0x35
     const val ABS_MT_POSITION_Y = 0x36
     const val ABS_MT_TRACKING_ID = 0x39
+    const val INPUT_PROP_ACCELEROMETER = 0x06
+    const val EV_MSC = 0x04
+    const val MSC_TIMESTAMP = 0x05
     const val INPUT_PROP_POINTER = 0x00
     const val INPUT_PROP_BUTTONPAD = 0x02
 }
