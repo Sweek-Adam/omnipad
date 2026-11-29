@@ -23,7 +23,8 @@ class PlayerHub(
     val players = PlayerManager()
     private val pads = HashMap<Int, VirtualPad>()
     private val routers = HashMap<Int, RumbleRouter>()
-    private val inputs = HashMap<String, PadInput>()          // last raw input per connected source
+    private val inputs = LinkedHashMap<String, PadInput>()    // last raw input per connected source, in connection order
+    private val rejected = HashSet<String>()                  // sources refused (4 players already), logged once
     private val placed = HashMap<String, Pair<Int, String>>() // source → (slot, key used on that pad)
     private val motionPlaced = HashMap<String, Int>()
     private var speed = 1500
@@ -55,7 +56,9 @@ class PlayerHub(
         running = false
         val all = synchronized(this) { pads.values.toList().also { pads.clear() } }
         all.forEach { it.stopRumble() }
-        synchronized(this) { routers.values.forEach { it.stopAll() }; routers.clear() }
+        // stopAll() outside the hub lock: it calls into the reader, whose thread may be calling update() (lock order).
+        val allRouters = synchronized(this) { routers.values.toList().also { routers.clear() } }
+        allRouters.forEach { it.stopAll() }
         all.forEach { it.close() }
     }
 
@@ -118,13 +121,18 @@ class PlayerHub(
     override fun update(key: String, input: PadInput?) {
         if (input == null || !input.connected) {
             inputs.remove(key)
+            rejected.remove(key)
             unroute(key)
             players.disconnect(key)
             return
         }
         if (players.slotOf(key) == null) {
             val slot = players.connect(key)
-            if (slot == null) { log("4 joueurs maximum : manette ignorée"); return }
+            if (slot == null) {
+                if (rejected.add(key)) log("4 joueurs maximum : manette ignorée")
+                return
+            }
+            rejected.remove(key)
             onPlayer?.invoke(key, slot)
         }
         inputs[key] = input

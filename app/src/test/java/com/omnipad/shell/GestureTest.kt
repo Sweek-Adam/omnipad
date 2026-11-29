@@ -43,4 +43,19 @@ class GestureTest {
         pm.onButtons("R:jc2", Btn.R, 0)
         assertNull(pm.tick(5000))
     }
+
+    @Test
+    fun holdSlSr_onLoneJoycon_goesSideways() {
+        val lone = PlayerManager().apply { connect("L:jc2") }
+        lone.onButtons("L:jc2", Btn.SL or Btn.SR, 0)
+        assertTrue(lone.tick(1500) is GestureEvent.Sideways)
+        assertTrue(lone.isSideways("L:jc2"))
+    }
+
+    @Test
+    fun splitWhenFull_reportsNothing() {
+        for (i in 1..3) pm.connect("F:pad:/dev/input/event$i")
+        pm.onButtons("R:jc2", Btn.SL or Btn.SR, 0)
+        assertNull(pm.tick(1500))
+    }
 }

@@ -249,11 +249,12 @@ class Switch2JoyCons(
                 bytes(0x0C, 0x91, 0x01, 0x04, 0x00, 0x04, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00),
                 // Rumble readiness query (Linux sends it before rumble; the reply is ignored).
                 bytes(0x11, 0x91, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00),
-                ledCommand(player),
             )
             commands.forEachIndexed { i, cmd -> main.postDelayed({ send(cmd) }, 300L + 500L * i) }
             // Rumble only once the init commands are out (they share the GATT write queue).
-            main.postDelayed({ rumbleStream.ready = true; initDone = true; scheduleRumble() }, 300L + 500L * commands.size)
+            // LED last, built when sent: the player number may have changed during the init.
+            main.postDelayed({ send(ledCommand(player)) }, 300L + 500L * commands.size)
+            main.postDelayed({ rumbleStream.ready = true; initDone = true; scheduleRumble() }, 300L + 500L * (commands.size + 1))
             stateText = "connectée"
         }
 

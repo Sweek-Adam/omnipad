@@ -14,11 +14,11 @@ fun sideways(input: PadInput, left: Boolean): PadInput {
     if (left) {
         map(Btn.LEFT, Btn.B); map(Btn.DOWN, Btn.A); map(Btn.RIGHT, Btn.X); map(Btn.UP, Btn.Y)
         map(Btn.MINUS, Btn.PLUS); map(Btn.CAPTURE, Btn.HOME); map(Btn.LS, Btn.LS)
-        map(Btn.ZL, Btn.ZL); map(Btn.L, Btn.ZR)
+        map(Btn.ZL, Btn.ZL) // the top shoulder (L) is unused sideways: kept for the pairing gesture
     } else {
         map(Btn.A, Btn.B); map(Btn.X, Btn.A); map(Btn.Y, Btn.X); map(Btn.B, Btn.Y)
         map(Btn.PLUS, Btn.PLUS); map(Btn.HOME, Btn.HOME); map(Btn.RS, Btn.LS)
-        map(Btn.ZR, Btn.ZR); map(Btn.R, Btn.ZL); map(Btn.C, Btn.C)
+        map(Btn.ZR, Btn.ZR); map(Btn.C, Btn.C) // R unused sideways (pairing gesture)
     }
     map(Btn.SL, Btn.L); map(Btn.SR, Btn.R)
     // Screen coordinates (y down): left turns (x, y) → (y, -x), right turns (x, y) → (-y, x).

@@ -15,9 +15,11 @@ class PlayerHubTest {
     }
     private val xbox = "Xbox Wireless Controller"
 
+    private val logs = mutableListOf<String>()
+
     private fun hub() = PlayerHub(
         Profile.forId(Profile.XBOX), nintendoLayout = false, cursorMode = VirtualPad.CURSOR_MOUSE, motion = false,
-        sink = countingSink, clockNs = { nowNs }, ticker = false, rumbleTarget = noRumble,
+        sink = countingSink, clockNs = { nowNs }, ticker = false, rumbleTarget = noRumble, log = { logs += it },
     ).also { it.start() }
 
     private fun padSpecs() = creates.filter { it.name == xbox }
@@ -96,5 +98,13 @@ class PlayerHubTest {
         assertEquals(mapOf("L:jc2" to 1, "R:jc2" to 2), leds)
         h.playerAction("pair", 1, 2)
         assertEquals(mapOf("L:jc2" to 1, "R:jc2" to 1), leds)
+    }
+
+    @Test
+    fun fifthController_loggedOnce() {
+        val h = hub()
+        for (i in 1..4) h.update("F:pad:/dev/input/event$i", PadInput(true))
+        repeat(10) { h.update("F:pad:/dev/input/event5", PadInput(true, it)) }
+        assertEquals(1, logs.count { it.contains("4 joueurs maximum") })
     }
 }

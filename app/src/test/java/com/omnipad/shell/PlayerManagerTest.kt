@@ -79,4 +79,22 @@ class PlayerManagerTest {
         pm.setSideways("L:jc2", true)
         assertEquals(2, pm.connect("R:jc2"))
     }
+
+    @Test
+    fun sidewaysHalf_reconnectsSideways() {
+        pm.connect("L:jc2"); pm.connect("R:jc2")
+        pm.split(1)
+        pm.disconnect("R:jc2")
+        assertEquals(2, pm.connect("R:jc2"))
+        assertEquals(true, pm.isSideways("R:jc2"))
+    }
+
+    @Test
+    fun splitWhenFull_changesNothing() {
+        pm.connect("L:jc2"); pm.connect("R:jc2")
+        for (i in 1..3) pm.connect("F:pad:/dev/input/event$i")
+        pm.split(1)
+        assertEquals(listOf("L:jc2", "R:jc2"), pm.slots()[0])
+        assertEquals(false, pm.isSideways("L:jc2"))
+    }
 }

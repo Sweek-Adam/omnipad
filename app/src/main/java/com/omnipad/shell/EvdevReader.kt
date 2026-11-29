@@ -19,6 +19,8 @@ class EvdevReader(
     private class AxisRange(val min: Int, val max: Int)
 
     private class Dev(val path: String, val fd: Int, val kind: Kind, val name: String, val layout: KeyLayout?) {
+        /** For a motion node: the key of the button node of the same physical controller, once known. */
+        var siblingKey: String? = null
         var buttons = 0
         var lx = 0; var ly = 0; var rx = 0; var ry = 0
         var lt = -1; var rt = -1
@@ -26,7 +28,8 @@ class EvdevReader(
         val motionRes = IntArray(6)
         val isMotion get() = kind == Kind.MOTION_LEFT || kind == Kind.MOTION_RIGHT || kind == Kind.MOTION_PAD
         val ranges = HashMap<Int, AxisRange>()
-        val key get() = when (kind) {
+        val key get() = siblingKey ?: ownKey
+        val ownKey get() = when (kind) {
             Kind.JOYCON_LEFT -> "L:jc1:$path"
             Kind.JOYCON_RIGHT -> "R:jc1:$path"
             Kind.GAMEPAD, Kind.MOTION_PAD -> "F:pad:$path"
@@ -214,6 +217,7 @@ class EvdevReader(
             synchronized(devices) { devices += dev }
             log("Détectée : ${dev.name}")
         }
+        linkMotionSiblings()
         // Event nodes are reused when devices come and go: forget rejected nodes that vanished.
         rejected.retainAll(nodes.map { it.absolutePath }.toSet())
     }
@@ -271,6 +275,20 @@ class EvdevReader(
         // Under the lock: release() closes the fd, whose number may be reused right away.
         val d = devices.firstOrNull { it.key == sourceKey } ?: return false
         Native.evdevRumble(d.fd, strong, weak, 0) == 0
+    }
+
+    /** sysfs directory of the HID device behind an event node (shared by its button and motion nodes). */
+    private fun hidParent(path: String): String? =
+        runCatching { File("/sys/class/input/${File(path).name}/device/device").canonicalPath }.getOrNull()
+
+    /** Links each motion node to the button node of the same controller, so its gyro follows that player. */
+    private fun linkMotionSiblings() {
+        val list = synchronized(devices) { devices.toList() }
+        for (m in list.filter { it.isMotion && it.siblingKey == null }) {
+            val parent = hidParent(m.path) ?: continue
+            val buttons = list.firstOrNull { !it.isMotion && hidParent(it.path) == parent } ?: continue
+            m.siblingKey = buttons.ownKey
+        }
     }
 
     private fun motionDev(path: String, fd: Int, kind: Kind, name: String): Dev {

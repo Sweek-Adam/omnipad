@@ -81,6 +81,14 @@ fun PlayersContent(players: List<PlayerRow>, running: Boolean, onAction: (String
                 if (halves.size == 1 && halves[0] !in p.sideways) {
                     OutlinedButton(onClick = { onAction("sideways", p.slot, 0) }) { Text("Horizontale") }
                 }
+            }
+            if (halves.size == 1 && halves[0] !in p.sideways && p.sources.size == 1) {
+                Text(
+                    "Joy-Con seule - maintenez SL+SR pour la passer à l'horizontale",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (p == sidewaysLeft && sidewaysRight != null && sidewaysRight != p) {
                     OutlinedButton(onClick = { onAction("pair", p.slot, sidewaysRight.slot) }) { Text("Associer") }
                 }

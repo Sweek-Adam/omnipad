@@ -6,6 +6,7 @@ enum class SourceKind { JOYCON_LEFT, JOYCON_RIGHT, FULL }
 sealed class GestureEvent {
     data class Split(val slot: Int) : GestureEvent()
     data class Paired(val slot: Int) : GestureEvent()
+    data class Sideways(val slot: Int) : GestureEvent()
 }
 
 /** "L:…" left Joy-Con half, "R:…" right half, anything else ("F:…") a full controller. */
@@ -29,6 +30,7 @@ class PlayerManager(private val maxSlots: Int = 4) {
     private val slots = ArrayList<MutableList<String>>()
     private val sideways = HashSet<String>()
     private val lastSlot = HashMap<String, Int>()
+    private val lastSideways = HashSet<String>()        // sideways choice survives a short disconnect
     private val raw = HashMap<String, Int>()           // raw Joy-Con buttons, before any remapping
     private val slSrSince = HashMap<String, Long>()     // SL+SR held since (paired half)
     private val shoulderSince = HashMap<String, Long>() // L (left) / R (right) held since (sideways half)
@@ -57,9 +59,12 @@ class PlayerManager(private val maxSlots: Int = 4) {
             if (nowMs - since < SPLIT_HOLD_MS) continue
             slSrSince.remove(key)
             val slot = slotOf(key) ?: continue
-            if (slots[slot - 1].count { kindOf(it) != SourceKind.FULL } < 2) continue
-            split(slot)
-            return GestureEvent.Split(slot)
+            if (slots[slot - 1].count { kindOf(it) != SourceKind.FULL } < 2) {
+                // Lone Joy-Con: SL+SR turns it sideways (spec 10.1).
+                setSideways(key, true)
+                return if (isSideways(key)) GestureEvent.Sideways(slotOf(key) ?: slot) else null
+            }
+            return if (split(slot)) GestureEvent.Split(slot) else null
         }
         val left = shoulderSince.entries.firstOrNull { kindOf(it.key) == SourceKind.JOYCON_LEFT }
         val right = shoulderSince.entries.firstOrNull { kindOf(it.key) == SourceKind.JOYCON_RIGHT }
@@ -80,6 +85,7 @@ class PlayerManager(private val maxSlots: Int = 4) {
             else -> halfSlot(key)
         } ?: return null
         slots[index] += key
+        if (lastSideways.remove(key) && lastSlot[key] == index + 1) sideways += key
         return index + 1
     }
 
@@ -88,7 +94,7 @@ class PlayerManager(private val maxSlots: Int = 4) {
         val s = slotOf(key) ?: return
         slots[s - 1].remove(key)
         lastSlot[key] = s
-        sideways.remove(key)
+        if (sideways.remove(key)) lastSideways += key else lastSideways.remove(key)
         raw.remove(key); slSrSince.remove(key); shoulderSince.remove(key)
     }
 
@@ -103,13 +109,13 @@ class PlayerManager(private val maxSlots: Int = 4) {
     fun setSideways(key: String, on: Boolean) {
         if (kindOf(key) == SourceKind.FULL) return
         if (!on) { sideways.remove(key); return }
-        sideways += key
         val s = slotOf(key) ?: return
         if (slots[s - 1].size > 1) {
-            val target = firstEmptyOrNew() ?: return
+            val target = firstEmptyOrNew() ?: return // no free player: change nothing
             slots[s - 1].remove(key)
             slots[target] += key
         }
+        sideways += key
     }
 
     /** Puts [b] in [a]'s slot as one player (both no longer sideways). */
@@ -123,14 +129,15 @@ class PlayerManager(private val maxSlots: Int = 4) {
 
     /** Splits the Joy-Con pair of [slot] into two sideways players. */
     @Synchronized
-    fun split(slot: Int) {
-        val halves = slots.getOrNull(slot - 1)?.filter { kindOf(it) != SourceKind.FULL } ?: return
-        if (halves.size < 2) return
+    fun split(slot: Int): Boolean {
+        val halves = slots.getOrNull(slot - 1)?.filter { kindOf(it) != SourceKind.FULL } ?: return false
+        if (halves.size < 2) return false
+        val target = firstEmptyOrNew() ?: return false // all 4 players taken: change nothing
         sideways += halves
         val moving = halves[1]
-        val target = firstEmptyOrNew() ?: return
         slots[slot - 1].remove(moving)
         slots[target] += moving
+        return true
     }
 
     /** Swaps the controllers of [slot] with the neighbouring slot ([delta] = -1 up, +1 down). */

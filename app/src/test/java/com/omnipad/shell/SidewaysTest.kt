@@ -50,4 +50,10 @@ class SidewaysTest {
 
     @Test
     fun rightStickClick_isLeftStickClick() = assertTrue(has(sideways(PadInput(true, Btn.RS), false).buttons, Btn.LS))
+
+    @Test
+    fun topShoulder_isAbsorbed() {
+        assertEquals(0, sideways(PadInput(true, Btn.L), true).buttons)
+        assertEquals(0, sideways(PadInput(true, Btn.R), false).buttons)
+    }
 }
