@@ -1,6 +1,6 @@
 # OmniPad (Android)
 
-Développée par **Adam SOUIKI**.
+Développée par **Adam SOUIKI**. · [English version below](#english)
 
 Une manette pour tous vos jeux. OmniPad prend vos manettes et les expose à Android et aux jeux comme
 **une seule manette virtuelle** de type **Xbox**, **PS5 (DualSense)** ou **Switch Pro** :
@@ -97,14 +97,18 @@ jeux qui le lisent.
 | `shell/VirtualPad.kt`, `shell/Profiles.kt` | idem | Fusion des sources, pavé tactile, codes evdev conformes aux `.kl` AOSP (`045e:0b12`, `054c:0ce6`, `057e:2009`) |
 | `cpp/bridge.c` | JNI | ioctl uinput / evdev |
 | `ble/Switch2JoyCons.kt` | Process de l'app | Client BLE GATT des Joy-Con 2 (protocole Nintendo propriétaire) |
+| `shell/PlayerHub.kt`, `shell/PlayerManager.kt` | Service shell | Joueurs 1-4, une manette virtuelle par joueur, gestes, mode horizontal |
+| `shell/Rumble*.kt`, `shell/Motion*.kt`, `shell/Dsu*.kt` | Service shell | Vibrations, gyroscope (capteurs Android), serveur DSU |
+| `shell/Remap.kt`, `shell/ShellText.kt` | Service shell | Remappage, textes du service (fr / en) |
 | `ui/Guide.kt` | Process de l'app | Manuel et guide d'installation de Shizuku |
+| `update/` | Process de l'app | Vérification, téléchargement et installation des mises à jour |
 
 uinput est utilisé (et non uhid) : aucun driver HID du noyau (hid-nintendo, hid-playstation) ne se lie
 au périphérique, ce qui permet de reprendre les vrais identifiants vendeur/produit.
 
 ## Limites connues
 
-- Pas de vibration ni de gyroscope pour l'instant ; le pavé tactile et le gyroscope d'une vraie DualSense ne sont pas transmis.
+- Le pavé tactile d'une vraie DualSense source n'est pas transmis ; la vibration des Joy-Con 2 est une vibration simple (pas de HD Rumble fidèle).
 - Joy-Con 2 : il faut maintenir SYNC à chaque connexion (Android ne peut pas se reconnecter en tant qu'hôte mémorisé).
 - ZL/ZR des Joy-Con sont numériques (0 ou 100 %).
 - Profil Switch Pro : Home envoie la touche HOME d'Android (comme une vraie manette Pro).
@@ -120,6 +124,76 @@ au périphérique, ce qui permet de reprendre les vrais identifiants vendeur/pro
   **Sauvegardez ces deux fichiers** : sans eux, impossible de publier une mise à jour installable par-dessus.
 - **Passage de la v0.9.0 à la v1.0** : la v0.9.0 était signée avec la clé de développement. Désinstallez-la une fois,
   installez la v1.0, puis réautorisez OmniPad dans Shizuku. Les mises à jour suivantes s'installent par-dessus.
+
+## Build
+
+```sh
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+---
+
+<a id="english"></a>
+
+# OmniPad (Android) - English
+
+Developed by **Adam SOUIKI**. The app follows the phone's language (English by default, French on French phones).
+
+One controller for all your games. OmniPad takes your controllers and exposes them to Android and games as
+**one virtual controller** of type **Xbox**, **PS5 (DualSense)** or **Switch Pro**:
+
+- 2 **Switch 1** and/or **Switch 2** Joy-Cons (can be mixed) merged into one full controller;
+- a real **Xbox / PS / other** controller re-exposed under another identity (e.g. Xbox → PS5);
+- vibration, gyroscope, mouse / touchpad, up to 4 players, button remapping.
+
+## Requirements
+
+- Android 13+
+- [Shizuku](https://shizuku.rikka.app/): the app includes a **step-by-step guide** ("Manual" button) with a button
+  for each step (install, developer options, Wi-Fi, wireless debugging, pairing, start, permission); steps are
+  ticked automatically. Shizuku must be started again after each reboot unless the phone is rooted.
+
+## Usage
+
+1. Open the app and follow the Shizuku guide if needed.
+2. Pick the emulated controller type (Xbox / PS5 / Switch Pro).
+3. Pick the source controllers:
+   - **Switch 1 Joy-Cons**: pair them first in Settings › Bluetooth;
+   - **Switch 2 Joy-Cons**: nothing to pair; after "Start", hold SYNC on each Joy-Con;
+   - **Xbox / PS / other controllers**: pair them normally (Bluetooth or USB).
+4. Tap "Start". A notification stays while OmniPad runs.
+
+## Features
+
+- **Vibration** forwarded from games to the real controllers (intensity setting, optional phone fallback).
+- **Gyroscope**: motion sensors on the virtual PS5 / Switch Pro controller (read by games and emulators through
+  Android), plus an optional **DSU (Cemuhook) server** on `127.0.0.1:26760` for emulators that use it.
+- **Mouse / cursor**: hold C or SL (Joy-Con) or Select / View (other controllers) to move a smooth cursor with a stick,
+  scroll with the other one; L / R / Capture / stick click = left click, ZL / ZR = right click. Optional DualSense
+  touchpad mode.
+- **Several players** (up to 4): one full controller or one Joy-Con pair per player. With a single pair, hold
+  **SL+SR** 1.5 s on a Joy-Con to split it into two sideways controllers, hold **L+R** 1 s on both to pair them again.
+  "Players" card for split / pair / sideways / order, and an "Everything on player 1" option.
+- **Remapping** profiles: any button can send another button or nothing; sticks can be swapped or inverted; applied live.
+- **Shortcuts**: Quick Settings tile, optional auto-start when a Bluetooth controller connects, battery levels with a
+  low-battery alert, live "Test" screen.
+- **In-app updates**: the GitHub repository is private, so paste a fine-grained token (this repository only,
+  "Contents: read-only") in the "Updates" card; it is encrypted with the Android Keystore. The manual explains how
+  to create it.
+
+## Test status (Galaxy S25 Ultra, Android 17)
+
+Tested on hardware: Joy-Con 2 → Xbox / PS5 / Switch Pro, DualSense touchpad, Shizuku guide, release signature.
+Coded and unit-tested, to be tried on hardware: vibration, gyroscope, mouse mode, multiplayer, remapping, DSU,
+tile / auto-start / battery / test screen, in-app updates. Not tested (no hardware): Switch 1 Joy-Cons, real Xbox / PS
+controllers.
+
+## Signing
+
+Release builds are signed with a personal key stored **outside the repository** (`~/.android/omnipad-release.jks`,
+passwords in `~/.gradle/gradle.properties`, `OMNIPAD_*` properties). **Back up both files.** Moving from v0.9.0
+(debug key) to v1.0: uninstall once, install v1.0, then allow OmniPad again in Shizuku.
 
 ## Build
 
