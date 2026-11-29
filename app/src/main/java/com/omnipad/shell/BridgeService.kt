@@ -127,6 +127,8 @@ class BridgeService : IBridge.Stub() {
         return arr.toString()
     }
 
+    override fun batteries(): String = org.json.JSONObject(reader?.batteries().orEmpty() as Map<*, *>).toString()
+
     override fun playerAction(action: String, a: Int, b: Int) {
         hub?.playerAction(action, a, b)
     }

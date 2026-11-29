@@ -48,7 +48,12 @@ fun sourceLabel(key: String): String = when {
  * [onAction] receives ("split" | "pair" | "move" | "sideways", a, b).
  */
 @Composable
-fun PlayersContent(players: List<PlayerRow>, running: Boolean, onAction: (String, Int, Int) -> Unit) {
+fun PlayersContent(
+    players: List<PlayerRow>,
+    running: Boolean,
+    batteries: Map<String, Int> = emptyMap(),
+    onAction: (String, Int, Int) -> Unit,
+) {
     val active = players.filter { it.sources.isNotEmpty() }
     if (!running) {
         Text("Démarrez OmniPad pour voir les joueurs.", style = MaterialTheme.typography.bodySmall)
@@ -69,7 +74,11 @@ fun PlayersContent(players: List<PlayerRow>, running: Boolean, onAction: (String
                 }
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
                     for (s in p.sources) {
-                        Text(sourceLabel(s) + if (s in p.sideways) " (horizontale)" else "", style = MaterialTheme.typography.bodyMedium)
+                        val battery = batteries[s]?.let { "  ·  $it %" } ?: ""
+                        Text(
+                            sourceLabel(s) + (if (s in p.sideways) " (horizontale)" else "") + battery,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
                 }
                 if (p.slot > 1) TextButton(onClick = { onAction("move", p.slot, -1) }) { Text("↑") }

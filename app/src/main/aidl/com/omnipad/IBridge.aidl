@@ -25,6 +25,8 @@ interface IBridge {
     String players() = 9;
     // "split" (slot), "pair" (slot a, slot b), "move" (slot, delta), "sideways" (slot).
     oneway void playerAction(String action, int a, int b) = 10;
+    // Battery percent per source key as JSON: {"L:jc1:/dev/input/event5": 80, ...}
+    String batteries() = 11;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }

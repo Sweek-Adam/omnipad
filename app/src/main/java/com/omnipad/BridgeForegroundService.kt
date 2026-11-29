@@ -28,6 +28,9 @@ class BridgeForegroundService : Service() {
     companion object {
         private val _status = MutableStateFlow("")
         val status: StateFlow<String> = _status
+        private val _batteries = MutableStateFlow<Map<String, Int>>(emptyMap())
+        /** Battery percent per source key (Joy-Con 2 from BLE, others from the shell service). */
+        val batteries: StateFlow<Map<String, Int>> = _batteries
         private val _players = MutableStateFlow("[]")
         /** Players as JSON (see IBridge.players). */
         val players: StateFlow<String> = _players
@@ -227,6 +230,7 @@ class BridgeForegroundService : Service() {
 
     private fun refreshStatus() {
         _players.value = bridge?.let { b -> runCatching { b.players() }.getOrNull() } ?: "[]"
+        refreshBatteries()
         val shell = bridge?.let { b -> runCatching { b.status() }.getOrNull() } ?: "Manette virtuelle : non connectée au service Shizuku\n"
         val ble = switch2?.describe()?.joinToString("\n")?.takeIf { it.isNotEmpty() }
         _status.value = buildString {
@@ -234,6 +238,44 @@ class BridgeForegroundService : Service() {
             if (ble != null) append("\n").append(ble)
             if (appLog.isNotEmpty()) append("\n-\n").append(appLog.joinToString("\n"))
         }
+    }
+
+    private val batteryAlerts = com.omnipad.shell.BatteryAlerts()
+    private var lastNotificationText = ""
+
+    private fun refreshBatteries() {
+        val map = HashMap<String, Int>()
+        switch2?.batteries()?.let { map.putAll(it) }
+        bridge?.let { b ->
+            runCatching { org.json.JSONObject(b.batteries()) }.getOrNull()?.let { o ->
+                o.keys().forEach { k -> map[k] = o.getInt(k) }
+            }
+        }
+        _batteries.value = map
+        val nm = getSystemService(NotificationManager::class.java)
+        for ((k, pct) in map) if (batteryAlerts.check(k, pct)) {
+            nm.notify(
+                3, Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_gamepad)
+                    .setContentTitle("Batterie faible")
+                    .setContentText("${com.omnipad.ui.sourceLabel(k)} : $pct %").build(),
+            )
+        }
+        val text = batteryText(map)
+        if (text != lastNotificationText && _running.value) {
+            lastNotificationText = text
+            nm.notify(1, buildNotification())
+        }
+    }
+
+    /** "J1 : Joy-Con 2 gauche 80 % · Joy-Con 2 droite 75 %" (or the default text without battery info). */
+    private fun batteryText(map: Map<String, Int>): String {
+        if (map.isEmpty()) return "Vos manettes sont exposées comme une seule manette virtuelle"
+        val players = com.omnipad.ui.parsePlayers(_players.value)
+        return players.filter { it.sources.isNotEmpty() }.joinToString("  ·  ") { p ->
+            "J${p.slot} : " + p.sources.joinToString(", ") { k ->
+                com.omnipad.ui.sourceLabel(k) + (map[k]?.let { " $it %" } ?: "")
+            }
+        }.ifEmpty { map.entries.joinToString(" · ") { "${com.omnipad.ui.sourceLabel(it.key)} ${it.value} %" } }
     }
 
     private fun buildNotification(): Notification {
@@ -249,7 +291,7 @@ class BridgeForegroundService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_gamepad)
             .setContentTitle("OmniPad actif")
-            .setContentText("Vos manettes sont exposées comme une seule manette virtuelle")
+            .setContentText(lastNotificationText.ifEmpty { "Vos manettes sont exposées comme une seule manette virtuelle" })
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, "Arrêter", stop).build())
             .setOngoing(true)

@@ -354,7 +354,8 @@ class MainActivity : ComponentActivity() {
                     mergeAll = it; onSaveMergeAll(it)
                     BridgeForegroundService.update(this@MainActivity, currentConfig())
                 }
-                com.omnipad.ui.PlayersContent(playerRows, running) { action, a, b ->
+                val batteries by BridgeForegroundService.batteries.collectAsState()
+                com.omnipad.ui.PlayersContent(playerRows, running, batteries) { action, a, b ->
                     BridgeForegroundService.playerAction(this@MainActivity, action, a, b)
                 }
             }

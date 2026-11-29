@@ -39,6 +39,8 @@ class EvdevReader(
     }
 
     @Volatile private var running = false
+    private val batteryLevels = HashMap<String, Int>()
+    private var lastBatteryRead = 0L
     private var thread: Thread? = null
     private val devices = ArrayList<Dev>()
     private val rejected = HashSet<String>()
@@ -75,7 +77,13 @@ class EvdevReader(
         var lastScan = 0L
         while (running) {
             val now = System.currentTimeMillis()
-            if (now - lastScan > 1500) { scan(); lastScan = now }
+            if (now - lastScan > 1500) {
+                val before = synchronized(devices) { devices.size }
+                scan(); lastScan = now
+                // read new controllers' battery right away, then every minute
+                if (synchronized(devices) { devices.size } != before) lastBatteryRead = 0
+            }
+            if (now - lastBatteryRead > 60_000) { readBatteries(); lastBatteryRead = now }
 
             val snapshot = synchronized(devices) { devices.toList() }
             val fds = IntArray(snapshot.size) { snapshot[it].fd }
@@ -268,6 +276,23 @@ class EvdevReader(
             val n = led.name.substringAfterLast("player-", "").toIntOrNull() ?: continue
             runCatching { File(led, "brightness").writeText(if (n == player) "1" else "0") }
         }
+    }
+
+    /** Battery percent per source key, from sysfs power_supply (refreshed every minute). */
+    fun batteries(): Map<String, Int> = synchronized(batteryLevels) { HashMap(batteryLevels) }
+
+    private fun readBatteries() {
+        val list = synchronized(devices) { devices.filter { !it.isMotion } }
+        val found = HashMap<String, Int>()
+        for (d in list) {
+            val supplies = File("/sys/class/input/${File(d.path).name}/device/device/power_supply").listFiles() ?: continue
+            for (ps in supplies) {
+                val pct = runCatching { File(ps, "capacity").readText().trim().toInt() }.getOrNull()
+                    ?: runCatching { levelToPercent(File(ps, "capacity_level").readText()) }.getOrNull()
+                if (pct != null) { found[d.key] = pct.coerceIn(0, 100); break }
+            }
+        }
+        synchronized(batteryLevels) { batteryLevels.clear(); batteryLevels.putAll(found) }
     }
 
     /** Makes one real controller vibrate (0/0 stops). Unknown keys are ignored. */

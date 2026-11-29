@@ -70,6 +70,11 @@ class Switch2JoyCons(
         main.post { links.getOrNull(side)?.setPlayer(player) }
     }
 
+    /** Battery percent per side key ("L:jc2", "R:jc2") of connected Joy-Con 2. */
+    fun batteries(): Map<String, Int> = links.mapIndexedNotNull { i, l ->
+        l?.battery?.let { (if (i == 0) "L:jc2" else "R:jc2") to it }
+    }.toMap()
+
     fun describe(): List<String> = links.mapIndexedNotNull { i, l ->
         l?.let { "Switch 2 ${if (i == 0) "gauche" else "droit"} : ${it.stateText}" }
     }
@@ -183,6 +188,7 @@ class Switch2JoyCons(
             if (initDone) send(ledCommand(player))
         }
 
+        @Volatile var battery: Int? = null
         var stateText = "connexion…"
         var streaming = false
         private val cal = arrayOf(AxisCal(), AxisCal())
@@ -298,6 +304,10 @@ class Switch2JoyCons(
                     dy = (my - lastMouseY).toShort().toInt()
                 }
                 lastMouseX = mx; lastMouseY = my
+            }
+            if (value.size > 0x20) {
+                val mv = (value[0x1F].toInt() and 0xFF) or ((value[0x20].toInt() and 0xFF) shl 8)
+                if (mv in 2500..4500) battery = com.omnipad.shell.jc2BatteryPercent(mv)
             }
             val nowMs = android.os.SystemClock.uptimeMillis()
             if (nowMs - lastMotionMs >= MOTION_INTERVAL_MS) {
