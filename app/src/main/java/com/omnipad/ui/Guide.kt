@@ -268,6 +268,20 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
             }
         }
 
+        CollapsibleCard("guide_players", "Jouer à plusieurs", defaultExpanded = false) {
+            BulletList(
+                listOf(
+                    "Jusqu'à 4 joueurs, chacun avec sa propre manette virtuelle.",
+                    "Une manette complète = un joueur ; une Joy-Con gauche + une droite = un joueur.",
+                    "À deux avec une seule paire : maintenez SL+SR 1,5 s sur une Joy-Con, chacune devient une petite manette horizontale.",
+                    "Pour les réunir : maintenez L+R ensemble 1 s sur les deux Joy-Con horizontales.",
+                    "La carte « Joueurs » permet aussi de séparer, associer, passer à l'horizontale et changer l'ordre.",
+                    "« Tout sur le joueur 1 » fusionne toutes les manettes en une seule, comme avant.",
+                    "Les voyants des Joy-Con indiquent le numéro du joueur.",
+                ),
+            )
+        }
+
         CollapsibleCard("guide_pointer", "Souris et pavé tactile", defaultExpanded = false) {
             BulletList(
                 listOf(

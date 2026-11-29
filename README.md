@@ -27,6 +27,16 @@ Une manette pour tous vos jeux. OmniPad prend vos manettes et les expose à Andr
    - **Manettes Xbox / PS / autres** : les appairer normalement (Bluetooth ou USB).
 4. « Démarrer ». Une notification reste affichée tant qu'OmniPad est actif.
 
+### Jouer à plusieurs
+
+Jusqu'à 4 joueurs, chacun avec sa propre manette virtuelle :
+
+- une manette complète (Xbox, PS, Stadia…) = un joueur ; une Joy-Con gauche + une droite = un joueur ;
+- **deux joueurs avec une seule paire** : maintenir **SL+SR** 1,5 s sur une Joy-Con → chacune devient une petite
+  manette horizontale ; maintenir **L+R** 1 s sur les deux → elles redeviennent une paire ;
+- la carte **Joueurs** de l'app permet aussi de séparer, associer, passer à l'horizontale et changer l'ordre ;
+- option **Tout sur le joueur 1** pour tout fusionner comme avant.
+
 ### Souris / curseur
 
 Le curseur se pilote au stick comme une souris (vitesse et sensibilité réglables en direct) :
@@ -50,6 +60,7 @@ jeux qui le lisent.
 | Capteur optique Joy-Con 2 | ⏳ à confirmer |
 | Vibrations (Joy-Con 2, Joy-Con 1, manettes réelles, téléphone) | ⏳ codées, à essayer sur matériel |
 | Gyroscope (capteurs Android, profils PS5 / Switch Pro) | ⏳ codé ; orientation des axes Joy-Con à régler sur matériel |
+| Plusieurs joueurs, gestes, voyants | ⏳ codés et testés en unitaire, à essayer sur matériel |
 | Joy-Con Switch 1 | ⏳ non testé (pas de matériel) |
 | Manette Xbox / PS ré-exposée | ⏳ non testé (pas de matériel) |
 | Guide Shizuku (détection automatique des étapes) | ✅ testé |
