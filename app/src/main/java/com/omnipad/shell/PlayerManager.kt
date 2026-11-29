@@ -2,6 +2,12 @@ package com.omnipad.shell
 
 enum class SourceKind { JOYCON_LEFT, JOYCON_RIGHT, FULL }
 
+/** Result of a Switch-like gesture. */
+sealed class GestureEvent {
+    data class Split(val slot: Int) : GestureEvent()
+    data class Paired(val slot: Int) : GestureEvent()
+}
+
 /** "L:…" left Joy-Con half, "R:…" right half, anything else ("F:…") a full controller. */
 fun kindOf(key: String): SourceKind = when {
     key.startsWith("L:") -> SourceKind.JOYCON_LEFT
@@ -23,6 +29,47 @@ class PlayerManager(private val maxSlots: Int = 4) {
     private val slots = ArrayList<MutableList<String>>()
     private val sideways = HashSet<String>()
     private val lastSlot = HashMap<String, Int>()
+    private val raw = HashMap<String, Int>()           // raw Joy-Con buttons, before any remapping
+    private val slSrSince = HashMap<String, Long>()     // SL+SR held since (paired half)
+    private val shoulderSince = HashMap<String, Long>() // L (left) / R (right) held since (sideways half)
+
+    /**
+     * Feeds the raw buttons of a Joy-Con half; returns a gesture when one completes:
+     * SL+SR held [SPLIT_HOLD_MS] on a paired half splits the pair; L on a sideways left half and
+     * R on a sideways right half held together [PAIR_HOLD_MS] pair them.
+     */
+    @Synchronized
+    fun onButtons(key: String, rawButtons: Int, nowMs: Long): GestureEvent? {
+        if (kindOf(key) == SourceKind.FULL) return null
+        raw[key] = rawButtons
+        val slSr = rawButtons and (Btn.SL or Btn.SR) == (Btn.SL or Btn.SR)
+        if (slSr && key !in sideways) slSrSince.putIfAbsent(key, nowMs) else slSrSince.remove(key)
+        val shoulder = if (kindOf(key) == SourceKind.JOYCON_LEFT) Btn.L else Btn.R
+        if (rawButtons and shoulder != 0 && key in sideways) shoulderSince.putIfAbsent(key, nowMs)
+        else shoulderSince.remove(key)
+        return tick(nowMs)
+    }
+
+    /** Completes gestures held long enough (call periodically). */
+    @Synchronized
+    fun tick(nowMs: Long): GestureEvent? {
+        for ((key, since) in slSrSince.entries.toList()) {
+            if (nowMs - since < SPLIT_HOLD_MS) continue
+            slSrSince.remove(key)
+            val slot = slotOf(key) ?: continue
+            if (slots[slot - 1].count { kindOf(it) != SourceKind.FULL } < 2) continue
+            split(slot)
+            return GestureEvent.Split(slot)
+        }
+        val left = shoulderSince.entries.firstOrNull { kindOf(it.key) == SourceKind.JOYCON_LEFT }
+        val right = shoulderSince.entries.firstOrNull { kindOf(it.key) == SourceKind.JOYCON_RIGHT }
+        if (left != null && right != null && nowMs - maxOf(left.value, right.value) >= PAIR_HOLD_MS) {
+            shoulderSince.remove(left.key); shoulderSince.remove(right.key)
+            pair(left.key, right.key)
+            return slotOf(left.key)?.let { GestureEvent.Paired(it) }
+        }
+        return null
+    }
 
     @Synchronized
     fun connect(key: String): Int? {
@@ -42,6 +89,7 @@ class PlayerManager(private val maxSlots: Int = 4) {
         slots[s - 1].remove(key)
         lastSlot[key] = s
         sideways.remove(key)
+        raw.remove(key); slSrSince.remove(key); shoulderSince.remove(key)
     }
 
     @Synchronized
@@ -116,6 +164,11 @@ class PlayerManager(private val maxSlots: Int = 4) {
         if (slots.size >= maxSlots) return null
         slots += mutableListOf<String>()
         return slots.size - 1
+    }
+
+    companion object {
+        const val SPLIT_HOLD_MS = 1500L
+        const val PAIR_HOLD_MS = 1000L
     }
 
     private fun ensureSlot(i: Int) {
