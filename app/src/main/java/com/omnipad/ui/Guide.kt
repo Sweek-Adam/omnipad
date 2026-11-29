@@ -329,6 +329,33 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
             )
         }
 
+        CollapsibleCard("guide_updates", "Mises à jour depuis l'app", defaultExpanded = false) {
+            Text(
+                "Le dépôt d'OmniPad est privé : l'app a besoin d'un « jeton » GitHub, une sorte de mot de passe limité " +
+                    "à la lecture de ce seul dépôt. Il est stocké chiffré sur le téléphone.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            BulletList(
+                listOf(
+                    "Touchez le bouton ci-dessous (connectez-vous à GitHub si besoin).",
+                    "Nom : « OmniPad », expiration au choix (par exemple 1 an).",
+                    "Repository access : « Only select repositories », puis choisissez « omnipad ».",
+                    "Permissions › Repository permissions › Contents : « Read-only ».",
+                    "Touchez « Generate token », puis copiez le jeton (il commence par « github_pat_ »).",
+                    "Dans OmniPad, carte « Mises à jour » : collez-le et touchez « Enregistrer ».",
+                ),
+                numbered = true,
+            )
+            Button(onClick = {
+                open(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/settings/personal-access-tokens/new")))
+            }, modifier = Modifier.fillMaxWidth()) { Text("Créer le jeton sur GitHub") }
+            Text(
+                "Ensuite, OmniPad vérifie les nouvelles versions une fois par jour ; « Vérifier » le fait tout de suite. " +
+                    "Si le jeton expire ou est révoqué, l'app le signale : collez-en un nouveau.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+
         CollapsibleCard("guide_trouble", "En cas de problème", defaultExpanded = false) {
             BulletList(
                 listOf(

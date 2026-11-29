@@ -82,6 +82,7 @@ jeux qui le lisent.
 | Tuile, démarrage auto, batterie, écran de test | ⏳ codés, à essayer sur matériel |
 | Remappage | ⏳ codé et testé en unitaire, à essayer sur matériel |
 | Serveur DSU | ⏳ codé et testé en unitaire, à essayer avec un émulateur |
+| Mises à jour depuis l'app, signature | ✅ signature vérifiée ; ⏳ mise à jour à essayer avec un jeton |
 | Joy-Con Switch 1 | ⏳ non testé (pas de matériel) |
 | Manette Xbox / PS ré-exposée | ⏳ non testé (pas de matériel) |
 | Guide Shizuku (détection automatique des étapes) | ✅ testé |
@@ -108,6 +109,17 @@ au périphérique, ce qui permet de reprendre les vrais identifiants vendeur/pro
 - ZL/ZR des Joy-Con sont numériques (0 ou 100 %).
 - Profil Switch Pro : Home envoie la touche HOME d'Android (comme une vraie manette Pro).
 - Joy-Con Switch 1 : nécessite le driver noyau `hid-nintendo` (présent sur le S25).
+
+## Mises à jour et signature
+
+- **Mises à jour depuis l'app** : carte « Mises à jour ». Le dépôt étant privé, collez un jeton GitHub *fine-grained*
+  (dépôt `omnipad` seul, « Contents : read-only ») ; il est chiffré par le Keystore Android. Guide pas à pas dans le
+  manuel de l'app. Sans jeton : bouton « Voir les releases ».
+- **Clé de signature** : les builds release sont signés avec une clé personnelle stockée **hors du dépôt**
+  (`~/.android/omnipad-release.jks`, mots de passe dans `~/.gradle/gradle.properties`, variables `OMNIPAD_*`).
+  **Sauvegardez ces deux fichiers** : sans eux, impossible de publier une mise à jour installable par-dessus.
+- **Passage de la v0.9.0 à la v1.0** : la v0.9.0 était signée avec la clé de développement. Désinstallez-la une fois,
+  installez la v1.0, puis réautorisez OmniPad dans Shizuku. Les mises à jour suivantes s'installent par-dessus.
 
 ## Build
 

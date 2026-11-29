@@ -526,6 +526,10 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
+            CollapsibleCard("card_updates", "8. Mises à jour", summary = "Version ${BuildConfig.VERSION_NAME}") {
+                com.omnipad.ui.UpdatesContent(this@MainActivity)
+            }
+
             if (status.isNotBlank()) {
                 Card(Modifier.fillMaxWidth()) {
                     Text(
