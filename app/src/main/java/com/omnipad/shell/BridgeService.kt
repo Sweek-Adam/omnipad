@@ -49,7 +49,7 @@ class BridgeService : IBridge.Stub() {
         loadError?.let { return "Erreur: bibliothèque native introuvable ($it)" }
         stopInternal()
         val profile = Profile.forId(c.profileId)
-        val p = VirtualPad(profile, c.nintendoLayout, c.cursorMode, phys = "omnipad/p1")
+        val p = VirtualPad(profile, c.nintendoLayout, c.cursorMode, phys = "omnipad/p1", motion = c.motionEnabled)
         p.setPointer(c.speed, c.sensitivity)
         val r = newRouter().also { router = it }
         r.setSettings(c.rumbleEnabled, c.rumbleIntensity)
@@ -92,6 +92,17 @@ class BridgeService : IBridge.Stub() {
             PadInput(connected, buttons, rx = stickX, ry = stickY, touchDx = touchDx, touchDy = touchDy)
         }
         pad?.update(key, input)
+        if (!connected) pad?.updateMotion(key, null)
+    }
+
+    override fun updateMotion(side: Int, motion: FloatArray) {
+        if (motion.size < 6) return
+        val key = (if (side == 0) "L:" else "R:") + "jc2"
+        pad?.updateMotion(key, Motion(motion[0], motion[1], motion[2], motion[3], motion[4], motion[5]))
+    }
+
+    override fun recenterGyro() {
+        pad?.recenterGyro()
     }
 
     override fun updateConfig(bundle: Bundle) {

@@ -14,7 +14,7 @@ class EvdevReader(
     private val readGamepads: Boolean,
     private val log: (String) -> Unit,
 ) {
-    private enum class Kind { JOYCON_LEFT, JOYCON_RIGHT, GAMEPAD }
+    private enum class Kind { JOYCON_LEFT, JOYCON_RIGHT, GAMEPAD, MOTION_LEFT, MOTION_RIGHT, MOTION_PAD }
 
     private class AxisRange(val min: Int, val max: Int)
 
@@ -22,11 +22,16 @@ class EvdevReader(
         var buttons = 0
         var lx = 0; var ly = 0; var rx = 0; var ry = 0
         var lt = -1; var rt = -1
+        val motionValues = IntArray(6)
+        val motionRes = IntArray(6)
+        val isMotion get() = kind == Kind.MOTION_LEFT || kind == Kind.MOTION_RIGHT || kind == Kind.MOTION_PAD
         val ranges = HashMap<Int, AxisRange>()
         val key get() = when (kind) {
             Kind.JOYCON_LEFT -> "L:jc1:$path"
             Kind.JOYCON_RIGHT -> "R:jc1:$path"
-            Kind.GAMEPAD -> "F:pad:$path"
+            Kind.GAMEPAD, Kind.MOTION_PAD -> "F:pad:$path"
+            Kind.MOTION_LEFT -> "L:jc1:$path"
+            Kind.MOTION_RIGHT -> "R:jc1:$path"
         }
     }
 
@@ -57,6 +62,7 @@ class EvdevReader(
                 Kind.JOYCON_LEFT -> "Switch 1 gauche : ${it.name}"
                 Kind.JOYCON_RIGHT -> "Switch 1 droite : ${it.name}"
                 Kind.GAMEPAD -> "Manette : ${it.name} (${it.layout?.file?.substringAfterLast('/')})"
+                else -> "Capteurs : ${it.name}"
             }
         }
     }
@@ -86,7 +92,8 @@ class EvdevReader(
                 }
             }
             for (d in dirty) if (d !in gone) {
-                pad.update(d.key, PadInput(true, d.buttons, d.lx, d.ly, d.rx, d.ry, d.lt, d.rt))
+                if (d.isMotion) pad.updateMotion(d.key, motionFromEvdev(d.motionValues, d.motionRes))
+                else pad.update(d.key, PadInput(true, d.buttons, d.lx, d.ly, d.rx, d.ry, d.lt, d.rt))
             }
             for (d in gone) {
                 log("Déconnectée : ${d.name}")
@@ -101,6 +108,7 @@ class EvdevReader(
 
     private fun handleKey(d: Dev, code: Int, value: Int) {
         val bit = when (d.kind) {
+            Kind.MOTION_LEFT, Kind.MOTION_RIGHT, Kind.MOTION_PAD -> 0
             // hid-nintendo: left_joycon_button_mappings / left_joycon_s_button_mappings
             Kind.JOYCON_LEFT -> when (code) {
                 Codes.BTN_TL -> Btn.L
@@ -142,6 +150,10 @@ class EvdevReader(
     }
 
     private fun handleAbs(d: Dev, code: Int, value: Int) {
+        if (d.isMotion) {
+            if (code in 0..5) d.motionValues[code] = value
+            return
+        }
         if (d.kind != Kind.GAMEPAD) {
             when (code) {
                 // hid-nintendo already calibrates sticks to ±32767 with up = negative.
@@ -213,8 +225,16 @@ class EvdevReader(
         val (vendor, product, version) = Triple(id[1], id[2], id[3])
         val isNintendo = vendor == 0x057e
         if (isNintendo && (product == 0x2006 || product == 0x2007)) {
-            if (!readJoyCons || name.contains("IMU", ignoreCase = true)) return null
-            return Dev(path, fd, if (product == 0x2006) Kind.JOYCON_LEFT else Kind.JOYCON_RIGHT, name, null)
+            if (!readJoyCons) return null
+            val left = product == 0x2006
+            if (name.contains("IMU", ignoreCase = true)) {
+                return motionDev(path, fd, if (left) Kind.MOTION_LEFT else Kind.MOTION_RIGHT, name)
+            }
+            return Dev(path, fd, if (left) Kind.JOYCON_LEFT else Kind.JOYCON_RIGHT, name, null)
+        }
+        // Motion node of a real DualSense / DualShock 4 (hid-playstation / hid-sony).
+        if (readGamepads && vendor == 0x054c && name.endsWith("Motion Sensors")) {
+            return motionDev(path, fd, Kind.MOTION_PAD, name)
         }
         if (!readGamepads) return null
         // A gamepad has a south button and a left stick; this skips motion sensors and touchpads.
@@ -239,8 +259,14 @@ class EvdevReader(
         Native.evdevRumble(d.fd, strong, weak, 0) == 0
     }
 
+    private fun motionDev(path: String, fd: Int, kind: Kind, name: String): Dev {
+        val d = Dev(path, fd, kind, name, null)
+        for (code in 0..5) d.motionRes[code] = Native.evdevAbsInfo(fd, code)[3]
+        return d
+    }
+
     private fun release(d: Dev) {
-        pad.update(d.key, null)
+        if (d.isMotion) pad.updateMotion(d.key, null) else pad.update(d.key, null)
         Native.evdevRumble(d.fd, 0, 0, 0)
         Native.evdevForgetRumble(d.fd)
         Native.evdevGrab(d.fd, false)

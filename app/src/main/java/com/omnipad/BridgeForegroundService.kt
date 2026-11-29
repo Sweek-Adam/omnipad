@@ -148,7 +148,7 @@ class BridgeForegroundService : Service() {
         if (c.switch2) {
             switch2 = Switch2JoyCons(this, { side, buttons, x, y, connected, dx, dy ->
                 runCatching { bridge?.updateRemote(side, buttons, x, y, connected, dx, dy) }
-            }, ::log).also { it.start() }
+            }, ::log, onMotion = { side, m -> runCatching { bridge?.updateMotion(side, m) } }).also { it.start() }
             log("Recherche des Joy-Con 2 : maintenez le bouton SYNC")
         }
         main.removeCallbacks(poll)

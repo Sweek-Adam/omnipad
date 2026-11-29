@@ -15,13 +15,14 @@ data class BridgeConfig(
     val rumbleEnabled: Boolean = true,
     val rumbleIntensity: Int = 100,
     val phoneRumbleFallback: Boolean = false,
+    val motionEnabled: Boolean = true,
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
         "switch1" to switch1, "switch2" to switch2, "gamepads" to gamepads,
         "cursorMode" to cursorMode, "speed" to speed, "sensitivity" to sensitivity,
         "rumbleEnabled" to rumbleEnabled, "rumbleIntensity" to rumbleIntensity,
-        "phoneRumbleFallback" to phoneRumbleFallback,
+        "phoneRumbleFallback" to phoneRumbleFallback, "motionEnabled" to motionEnabled,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -43,6 +44,7 @@ data class BridgeConfig(
                 int("cursorMode", defaults.cursorMode), int("speed", defaults.speed), int("sensitivity", defaults.sensitivity),
                 bool("rumbleEnabled", defaults.rumbleEnabled), int("rumbleIntensity", defaults.rumbleIntensity),
                 bool("phoneRumbleFallback", defaults.phoneRumbleFallback),
+                bool("motionEnabled", defaults.motionEnabled),
             )
         }
 

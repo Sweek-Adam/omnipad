@@ -17,6 +17,10 @@ interface IBridge {
     oneway void updateConfig(in Bundle config) = 5;
     // Lets the shell call the app back (Joy-Con 2 and phone rumble).
     void setCallback(IBridgeCallback cb) = 6;
+    // Joy-Con 2 motion (side 0/1): [ax, ay, az] in g then [gx, gy, gz] in deg/s, raw sensor axes.
+    oneway void updateMotion(int side, in float[] motion) = 7;
+    // Measures the gyro drift on the next samples (controller lying still).
+    oneway void recenterGyro() = 8;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }

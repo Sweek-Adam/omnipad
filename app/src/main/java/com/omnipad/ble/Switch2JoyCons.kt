@@ -36,6 +36,8 @@ class Switch2JoyCons(
     context: Context,
     private val onState: (side: Int, buttons: Int, x: Int, y: Int, connected: Boolean, touchDx: Int, touchDy: Int) -> Unit,
     private val log: (String) -> Unit,
+    /** Motion of one side (raw sensor axes), at most every [MOTION_INTERVAL_MS]. */
+    private val onMotion: (side: Int, motion: FloatArray) -> Unit = { _, _ -> },
 ) {
     private val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
     private val appContext = context.applicationContext
@@ -171,6 +173,7 @@ class Switch2JoyCons(
         var stateText = "connexion…"
         var streaming = false
         private val cal = arrayOf(AxisCal(), AxisCal())
+        private var lastMotionMs = 0L
         private var lastMouseX = Int.MIN_VALUE
         private var lastMouseY = 0
 
@@ -283,6 +286,13 @@ class Switch2JoyCons(
                 }
                 lastMouseX = mx; lastMouseY = my
             }
+            val nowMs = android.os.SystemClock.uptimeMillis()
+            if (nowMs - lastMotionMs >= MOTION_INTERVAL_MS) {
+                Jc2Motion.parse(value)?.let { m ->
+                    lastMotionMs = nowMs
+                    onMotion(side, floatArrayOf(m.ax, m.ay, m.az, m.gx, m.gy, m.gz))
+                }
+            }
             // Raw Y grows upwards; Linux/Android sticks use up = negative.
             onState(side, buttons, cal[0].map(rawX), -cal[1].map(rawY), true, dx, dy)
         }
@@ -326,6 +336,7 @@ class Switch2JoyCons(
         private val VIBRATION_LEFT = UUID.fromString("289326cb-a471-485d-a8f4-240c14f18241")
         private val VIBRATION_RIGHT = UUID.fromString("fa19b0fb-cd1f-46a7-84a1-bbb09e00c149")
         private const val RUMBLE_PERIOD_MS = 12L
+        private const val MOTION_INTERVAL_MS = 8L
         private val CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
         private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
