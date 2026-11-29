@@ -48,6 +48,7 @@ jeux qui le lisent.
 | Pavé tactile DualSense (doigt via C + stick) | ✅ testé |
 | Mode souris, clics, défilement, réglages | ⏳ à confirmer |
 | Capteur optique Joy-Con 2 | ⏳ à confirmer |
+| Vibrations (Joy-Con 2, Joy-Con 1, manettes réelles, téléphone) | ⏳ codées, à essayer sur matériel |
 | Joy-Con Switch 1 | ⏳ non testé (pas de matériel) |
 | Manette Xbox / PS ré-exposée | ⏳ non testé (pas de matériel) |
 | Guide Shizuku (détection automatique des étapes) | ✅ testé |
