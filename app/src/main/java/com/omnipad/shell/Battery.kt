@@ -38,3 +38,26 @@ class BatteryAlerts {
         const val REARM = 25
     }
 }
+
+/**
+ * Steadies a Joy-Con 2 battery reading: moving average over the last [WINDOW] voltage samples,
+ * percent rounded down to 5 %, and the shown value only goes up again on a clear rise (charging).
+ */
+class BatterySmoother {
+    private val samples = ArrayDeque<Int>()
+    private var shown = -1
+
+    @Synchronized
+    fun add(mv: Int): Int {
+        samples.addLast(mv)
+        while (samples.size > WINDOW) samples.removeFirst()
+        val pct = jc2BatteryPercent(samples.sum() / samples.size) / 5 * 5
+        shown = if (shown < 0 || pct < shown || pct >= shown + RISE) pct else shown
+        return shown
+    }
+
+    companion object {
+        const val WINDOW = 30
+        const val RISE = 10
+    }
+}

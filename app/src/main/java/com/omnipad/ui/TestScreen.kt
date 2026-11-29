@@ -42,6 +42,7 @@ import com.omnipad.shell.Btn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.lifecycle.repeatOnLifecycle
 
 private val buttonLabels = listOf(
     Btn.UP to "↑", Btn.DOWN to "↓", Btn.LEFT to "←", Btn.RIGHT to "→",
@@ -85,12 +86,14 @@ fun TestScreen(running: Boolean, players: List<PlayerRow>, onVibrate: (Int) -> U
 @Composable
 private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit) {
     var state by remember { mutableStateOf(IntArray(7)) }
-    LaunchedEffect(p.slot) {
-        while (true) {
-            com.omnipad.BridgeForegroundService.let { svc ->
-                withContext(Dispatchers.IO) { svc.liveState(p.slot) }?.let { state = it }
+    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(p.slot, lifecycle) {
+        // Only while the screen is visible: no binder traffic once the user switches to a game.
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                withContext(Dispatchers.IO) { com.omnipad.BridgeForegroundService.liveState(p.slot) }?.let { state = it }
+                delay(33)
             }
-            delay(33)
         }
     }
     val isJoycon = p.sources.isNotEmpty() && p.sources.all { it.startsWith("L:") || it.startsWith("R:") }

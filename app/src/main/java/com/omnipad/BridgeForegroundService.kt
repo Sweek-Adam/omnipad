@@ -42,6 +42,7 @@ class BridgeForegroundService : Service() {
         private const val ACTION_RECENTER = "recenter"
         private const val ACTION_PLAYER = "player"
         private const val CHANNEL = "bridge"
+        private const val ALERT_CHANNEL = "battery"
         private const val ACTION_STOP = "stop"
 
         fun startIntent(context: Context, c: BridgeConfig): Intent =
@@ -88,7 +89,7 @@ class BridgeForegroundService : Service() {
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private var bridge: IBridge? = null
+    @Volatile private var bridge: IBridge? = null
     private var config: BridgeConfig? = null
     private var switch2: Switch2JoyCons? = null
     private val appLog = ArrayDeque<String>()
@@ -189,10 +190,8 @@ class BridgeForegroundService : Service() {
         val b = bridge
         if (b != null) {
             startPad(b, c)
-        } else if (!Shizuku.pingBinder() || Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            log("Shizuku n'est pas lancé ou pas autorisé")
         } else {
-            Shizuku.bindUserService(userServiceArgs, connection)
+            bindWhenShizukuReady()
         }
         if (c.switch2) {
             switch2 = Switch2JoyCons(this, { side, buttons, x, y, connected, dx, dy ->
@@ -212,7 +211,45 @@ class BridgeForegroundService : Service() {
         main.post { getSystemService(android.os.VibratorManager::class.java).defaultVibrator.cancel() }
     }
 
+    private var shizukuListener: Shizuku.OnBinderReceivedListener? = null
+
+    /**
+     * Binds the shell service as soon as Shizuku answers: right after a cold process start (auto-start,
+     * tile, notification) its binder arrives asynchronously. Gives up after 8 s with a message.
+     */
+    private fun bindWhenShizukuReady() {
+        fun tryBind(): Boolean {
+            if (!Shizuku.pingBinder()) return false
+            if (Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                log("Shizuku n'autorise pas encore OmniPad : ouvrez l'app")
+                return true
+            }
+            Shizuku.bindUserService(userServiceArgs, connection)
+            return true
+        }
+        if (tryBind()) return
+        val l = Shizuku.OnBinderReceivedListener {
+            main.post {
+                shizukuListener?.let { Shizuku.removeBinderReceivedListener(it) }
+                shizukuListener = null
+                if (config != null) tryBind()
+            }
+        }
+        shizukuListener = l
+        Shizuku.addBinderReceivedListenerSticky(l)
+        main.postDelayed({
+            if (shizukuListener === l) {
+                Shizuku.removeBinderReceivedListener(l)
+                shizukuListener = null
+                log("Shizuku n'est pas lancé : démarrez-le puis réessayez")
+            }
+        }, 8000)
+    }
+
     private fun shutdown() {
+        shizukuListener?.let { Shizuku.removeBinderReceivedListener(it) }
+        shizukuListener = null
+        getSystemService(NotificationManager::class.java).let { nm -> alertIds.forEach { nm.cancel(it) } }
         silenceRumble()
         switch2?.stop()
         switch2 = null
@@ -254,6 +291,7 @@ class BridgeForegroundService : Service() {
     }
 
     private val batteryAlerts = com.omnipad.shell.BatteryAlerts()
+    private val alertIds = HashSet<Int>()
     private var lastNotificationText = ""
 
     private fun refreshBatteries() {
@@ -267,10 +305,14 @@ class BridgeForegroundService : Service() {
         _batteries.value = map
         val nm = getSystemService(NotificationManager::class.java)
         for ((k, pct) in map) if (batteryAlerts.check(k, pct)) {
+            nm.createNotificationChannel(NotificationChannel(ALERT_CHANNEL, "Batterie faible", NotificationManager.IMPORTANCE_HIGH))
+            val id = 100 + (k.hashCode() and 0xFFFF)
+            alertIds += id
             nm.notify(
-                3, Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_gamepad)
+                id, Notification.Builder(this, ALERT_CHANNEL).setSmallIcon(R.drawable.ic_gamepad)
                     .setContentTitle("Batterie faible")
-                    .setContentText("${com.omnipad.ui.sourceLabel(k)} : $pct %").build(),
+                    .setContentText("${com.omnipad.ui.sourceLabel(k)} : $pct %")
+                    .setAutoCancel(true).build(),
             )
         }
         val text = batteryText(map)

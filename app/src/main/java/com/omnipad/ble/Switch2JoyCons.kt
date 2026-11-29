@@ -189,6 +189,8 @@ class Switch2JoyCons(
         }
 
         @Volatile var battery: Int? = null
+        private val batterySmoother = com.omnipad.shell.BatterySmoother()
+        private var lastBatterySampleMs = 0L
         var stateText = "connexion…"
         var streaming = false
         private val cal = arrayOf(AxisCal(), AxisCal())
@@ -307,7 +309,12 @@ class Switch2JoyCons(
             }
             if (value.size > 0x20) {
                 val mv = (value[0x1F].toInt() and 0xFF) or ((value[0x20].toInt() and 0xFF) shl 8)
-                if (mv in 2500..4500) battery = com.omnipad.shell.jc2BatteryPercent(mv)
+                val t = android.os.SystemClock.uptimeMillis()
+                // one sample per second into a moving average: rumble makes the raw voltage jump
+                if (mv in 2500..4500 && t - lastBatterySampleMs >= 1000) {
+                    lastBatterySampleMs = t
+                    battery = batterySmoother.add(mv)
+                }
             }
             val nowMs = android.os.SystemClock.uptimeMillis()
             if (nowMs - lastMotionMs >= MOTION_INTERVAL_MS) {

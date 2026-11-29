@@ -8,8 +8,6 @@ import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import rikka.shizuku.Shizuku
 
 /**
  * Starts OmniPad when a Bluetooth controller connects (option "Démarrer automatiquement").
@@ -27,10 +25,8 @@ class AutoStartReceiver : BroadcastReceiver() {
         val name = runCatching { device.name }.getOrNull()
         val cls = runCatching { device.bluetoothClass }.getOrNull()
         if (!isController(name, cls?.majorDeviceClass ?: 0, cls?.deviceClass ?: 0)) return
-        val shizukuReady = runCatching {
-            Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-        }.getOrDefault(false)
-        if (!shizukuReady) return
+        // No Shizuku check here: in a freshly started process its binder arrives a moment later;
+        // the service waits for it.
         try {
             BridgeForegroundService.start(context, config)
         } catch (e: Exception) {

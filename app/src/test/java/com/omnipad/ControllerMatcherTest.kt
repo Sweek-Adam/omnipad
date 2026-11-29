@@ -17,4 +17,6 @@ class ControllerMatcherTest {
     @Test fun headset_isNotController() = assertFalse(isController("WH-1000XM5", audioVideo, headset))
     @Test fun nullName_usesClass() = assertTrue(isController(null, peripheral, gamepad))
     @Test fun keyboard_isNotController() = assertFalse(isController("K380", peripheral, 0x0540))
+
+    @Test fun xboxHeadset_isNotController() = assertFalse(isController("Xbox Wireless Headset", audioVideo, headset))
 }
