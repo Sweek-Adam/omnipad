@@ -160,7 +160,7 @@ class BridgeService : IBridge.Stub() {
                     else -> ShellText.t(if (k.startsWith("L:")) "label_left" else "label_right") + " · Switch 1"
                 }
                 val (x, y) = if (k.startsWith("R:")) s.rx to s.ry else s.lx to s.ly
-                sb.append("J${info.slot} [$label] ${Btn.describe(s.buttons)}  stick ${x / 328},${y / 328}\n")
+                sb.append(ShellText.t("player_line", info.slot, label, Btn.describe(s.buttons), x / 328, y / 328)).append('\n')
             }
         }
         synchronized(logLines) {

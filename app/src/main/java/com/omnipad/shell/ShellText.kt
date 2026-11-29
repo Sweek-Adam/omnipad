@@ -29,6 +29,7 @@ object ShellText {
         "label_pad" to "Controller",
         "label_left" to "L",
         "label_right" to "R",
+        "player_line" to "P%1\$d [%2\$s] %3\$s  stick %4\$d,%5\$d",
     )
 
     private val fr = mapOf(
@@ -52,18 +53,22 @@ object ShellText {
         "label_pad" to "Manette",
         "label_left" to "G",
         "label_right" to "D",
+        "player_line" to "J%1\$d [%2\$s] %3\$s  stick %4\$d,%5\$d",
     )
 
     private fun table(lang: String) = if (lang.startsWith("fr")) fr else en
 
     fun keys(lang: String): Set<String> = table(lang).keys
 
-    /** Text for [key] in [lang] (unknown language → English, unknown key → the key itself). */
-    fun t(lang: String, key: String, vararg args: Any): String {
+    /**
+     * Text for [key] in [lang] (unknown language → English, unknown key → the key itself).
+     * Named differently from [t] on purpose: an overload t(lang, key, …) would swallow t(key, "text").
+     */
+    fun tIn(lang: String, key: String, vararg args: Any): String {
         val pattern = table(lang)[key] ?: return key
         return if (args.isEmpty()) pattern else String.format(java.util.Locale.ROOT, pattern, *args)
     }
 
     /** Text in the current [lang]. */
-    fun t(key: String, vararg args: Any): String = t(lang, key, *args)
+    fun t(key: String, vararg args: Any): String = tIn(lang, key, *args)
 }

@@ -189,6 +189,29 @@ Coded and unit-tested, to be tried on hardware: vibration, gyroscope, mouse mode
 tile / auto-start / battery / test screen, in-app updates. Not tested (no hardware): Switch 1 Joy-Cons, real Xbox / PS
 controllers.
 
+## How it works
+
+| Part | Where | Role |
+|---|---|---|
+| `shell/BridgeService.kt` | Shizuku user service (shell uid) | Creates the virtual controllers through `/dev/uinput` |
+| `shell/EvdevReader.kt`, `shell/KeyLayout.kt` | same | Reads and grabs (`EVIOCGRAB`) Switch 1 Joy-Cons and real controllers in `/dev/input`, decoded with Android's own `.kl` files |
+| `shell/PlayerHub.kt`, `shell/PlayerManager.kt`, `shell/VirtualPad.kt` | same | Players 1-4, one virtual controller each, gestures, sideways mode, merging, mouse / touchpad |
+| `shell/Rumble*.kt`, `shell/Motion*.kt`, `shell/Dsu*.kt`, `shell/Remap.kt` | same | Vibration, gyroscope (Android sensors), DSU server, remapping |
+| `cpp/bridge.c` | JNI | uinput / evdev ioctls |
+| `ble/Switch2JoyCons.kt` | App process | BLE GATT client for Switch 2 Joy-Cons (proprietary Nintendo protocol) |
+| `update/`, `ui/` | App process | In-app updates, screens, manual |
+
+uinput (not uhid) is used so that no kernel HID driver (hid-nintendo, hid-playstation) binds to the virtual device,
+which lets OmniPad reuse the real vendor / product ids.
+
+## Known limitations
+
+- The touchpad of a real source DualSense is not forwarded; Joy-Con 2 vibration is simple rumble (not faithful HD Rumble).
+- Switch 2 Joy-Cons: hold SYNC at every connection (Android cannot reconnect as their remembered host).
+- Joy-Con ZL / ZR are digital (0 or 100 %).
+- Switch Pro profile: Home sends Android's HOME key (like a real Pro Controller).
+- Switch 1 Joy-Cons need the kernel `hid-nintendo` driver (present on the S25).
+
 ## Signing
 
 Release builds are signed with a personal key stored **outside the repository** (`~/.android/omnipad-release.jks`,
