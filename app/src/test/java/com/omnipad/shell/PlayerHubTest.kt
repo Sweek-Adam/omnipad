@@ -130,4 +130,28 @@ class PlayerHubTest {
         h.tick()
         assertEquals(2, h.snapshot().count { it.sources.isNotEmpty() })
     }
+
+    @Test
+    fun sidewaysJoycon_ignoresStickSwap() {
+        val h = hub()
+        h.setRemap(Remap(emptyMap(), swapSticks = true, invertLeftY = false, invertRightY = false))
+        h.update("L:jc2", PadInput(true))
+        h.update("R:jc2", PadInput(true))
+        h.playerAction("split", 1, 0)
+        h.update("L:jc2", PadInput(true, 0, ly = -32767)) // stick up = left when sideways
+        val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
+        assertEquals(true, sink.emitted(pad1, Native.EV_ABS, Codes.ABS_X).any { it < 0 })
+    }
+
+    @Test
+    fun remappedModifier_noLongerMovesMouse() {
+        val h = hub()
+        h.setRemap(Remap(mapOf(Btn.SL to 0), false, false, false))
+        h.update("L:jc2", PadInput(true, Btn.SL, lx = 32767))
+        nowNs += 100_000_000L
+        val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
+        val mouse = sink.handleNamed("OmniPad Mouse")
+        assertEquals(true, sink.emitted(pad1, Native.EV_ABS, Codes.ABS_X).any { it > 0 })
+        assertEquals(true, sink.emitted(mouse, Native.EV_REL, Codes.REL_X).isEmpty())
+    }
 }

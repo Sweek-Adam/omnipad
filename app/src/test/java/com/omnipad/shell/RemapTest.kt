@@ -48,4 +48,21 @@ class RemapTest {
         assertEquals(false, r.swapSticks)
         assertEquals(Remap.IDENTITY.map, Remap.parse("").map)
     }
+
+    @Test fun analogTrigger_toButton() {
+        val out = Remap(mapOf(Btn.ZL to Btn.A), false, false, false).apply(PadInput(true, 0, lt = 255))
+        assertEquals(Btn.A, out.buttons)
+        assertEquals(-1, out.lt)
+    }
+
+    @Test fun analogTrigger_toNone() {
+        val out = Remap(mapOf(Btn.ZL to 0), false, false, false).apply(PadInput(true, Btn.ZL, lt = 200))
+        assertEquals(0, out.buttons)
+        assertEquals(-1, out.lt)
+    }
+
+    @Test fun analogTriggers_swap() {
+        val out = Remap(mapOf(Btn.ZL to Btn.ZR, Btn.ZR to Btn.ZL), false, false, false).apply(PadInput(true, 0, lt = 255, rt = 10))
+        assertEquals(10, out.lt); assertEquals(255, out.rt)
+    }
 }

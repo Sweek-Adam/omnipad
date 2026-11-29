@@ -18,6 +18,19 @@ fun decodeProfiles(s: String): List<RemapProfile> {
     return listOf(RemapProfile(DEFAULT_PROFILE, "")) + parsed
 }
 
+/**
+ * Name to store for a profile: trimmed, without tabs/newlines, never empty, never "Par défaut",
+ * and unique among [existing] (except the profile's own [current] name), e.g. "Mario Kart (2)".
+ */
+fun profileName(desired: String, existing: List<String>, current: String?): String {
+    val base = desired.replace(Regex("[\\t\\n\\r]"), " ").trim().ifEmpty { "Profil" }
+    val taken = existing.filter { it != current }.toSet()
+    if (base != DEFAULT_PROFILE && base !in taken) return base
+    var n = 2
+    while ("$base ($n)" in taken || "$base ($n)" == DEFAULT_PROFILE) n++
+    return "$base ($n)"
+}
+
 /** Remap profiles and the active one, in the app's preferences. */
 object RemapStore {
     private const val PREFS = "settings"
@@ -29,8 +42,11 @@ object RemapStore {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("remapProfiles", encodeProfiles(list)).apply()
     }
 
-    fun activeName(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("remapActive", DEFAULT_PROFILE) ?: DEFAULT_PROFILE
+    /** Active profile name; falls back to the default profile if the stored one no longer exists. */
+    fun activeName(context: Context): String {
+        val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("remapActive", DEFAULT_PROFILE)
+        return if (profiles(context).any { it.name == stored }) stored!! else DEFAULT_PROFILE
+    }
 
     fun setActive(context: Context, name: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("remapActive", name).apply()

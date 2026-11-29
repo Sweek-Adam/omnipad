@@ -196,8 +196,13 @@ class PlayerHub(
         val prev = placed[key]
         if (prev != null && prev != slot to padKey) pads[prev.first]?.update(prev.second, null)
         placed[key] = slot to padKey
-        val mapped = remap.apply(input)
-        pad.update(padKey, if (side) sideways(mapped, kindOf(key) == SourceKind.JOYCON_LEFT) else mapped)
+        // Buttons are remapped before the sideways turn; stick options after it (on the stick the game sees).
+        val out = if (side) {
+            remap.applySidewaysStick(sideways(remap.applyButtons(input), kindOf(key) == SourceKind.JOYCON_LEFT))
+        } else {
+            remap.apply(input)
+        }
+        pad.update(padKey, out)
     }
 
     private fun unroute(key: String) {

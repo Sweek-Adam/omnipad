@@ -24,4 +24,13 @@ class RemapStoreTest {
         val decoded = decodeProfiles(encodeProfiles(listOf(RemapProfile("Par défaut", ""), RemapProfile("a\tb\nc", "A=B"))))
         assertEquals("a b c", decoded[1].name)
     }
+
+    @Test fun profileName_isTrimmedAndUnique() {
+        val existing = listOf("Par défaut", "Mario Kart")
+        assertEquals("Zelda", profileName("  Zelda \t", existing, current = null))
+        assertEquals("Mario Kart (2)", profileName("Mario Kart ", existing, current = null))
+        assertEquals("Mario Kart", profileName("Mario Kart", existing, current = "Mario Kart")) // renaming to itself
+        assertEquals("Par défaut (2)", profileName("Par défaut", existing, current = null))
+        assertEquals("Profil", profileName("   ", existing, current = null))
+    }
 }

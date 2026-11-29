@@ -10,19 +10,45 @@ class Remap(
     val invertLeftY: Boolean,
     val invertRightY: Boolean,
 ) {
-    fun apply(input: PadInput): PadInput {
+    fun apply(input: PadInput): PadInput = applySticks(applyButtons(input))
+
+    /**
+     * Buttons only. Analog triggers count as ZL / ZR (pressed above half) for the mapping; a remapped trigger
+     * loses its analog value, except when swapped with the other trigger (the value follows).
+     */
+    fun applyButtons(input: PadInput): PadInput {
+        var raw = input.buttons
+        if (input.lt > 128) raw = raw or Btn.ZL
+        if (input.rt > 128) raw = raw or Btn.ZR
         var b = 0
         var bit = 1
         while (bit != 0 && bit <= Btn.C) {
-            if (input.buttons and bit != 0) b = b or (map[bit] ?: bit)
+            if (raw and bit != 0) b = b or (map[bit] ?: bit)
             bit = bit shl 1
         }
+        // Analog value of a destination trigger = the highest physical trigger that now lands on it.
+        fun analogTo(target: Int): Int {
+            var v = -1
+            if ((map[Btn.ZL] ?: Btn.ZL) == target) v = maxOf(v, input.lt)
+            if ((map[Btn.ZR] ?: Btn.ZR) == target) v = maxOf(v, input.rt)
+            return v
+        }
+        val lt = analogTo(Btn.ZL)
+        val rt = analogTo(Btn.ZR)
+        return input.copy(buttons = b, lt = lt, rt = rt)
+    }
+
+    /** Stick swap then Y inversions (the inversion applies to the destination stick). */
+    fun applySticks(input: PadInput): PadInput {
         var lx = input.lx; var ly = input.ly; var rx = input.rx; var ry = input.ry
         if (swapSticks) { lx = input.rx; ly = input.ry; rx = input.lx; ry = input.ly }
         if (invertLeftY) ly = -ly
         if (invertRightY) ry = -ry
-        return input.copy(buttons = b, lx = lx, ly = ly, rx = rx, ry = ry)
+        return input.copy(lx = lx, ly = ly, rx = rx, ry = ry)
     }
+
+    /** Sideways Joy-Con: its single stick is the left stick; only the left-stick inversion applies (no swap). */
+    fun applySidewaysStick(input: PadInput): PadInput = if (invertLeftY) input.copy(ly = -input.ly) else input
 
     fun serialize(): String {
         val parts = map.entries.sortedBy { it.key }.mapNotNull { (from, to) ->

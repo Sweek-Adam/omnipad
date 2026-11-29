@@ -125,9 +125,12 @@ class MainActivity : ComponentActivity() {
                     val state = setup.value ?: SetupState.read(this).also { setup.value = it }
                     editing.value?.let { prof ->
                         BackHandler { editing.value = null }
-                        com.omnipad.ui.RemapScreen(prof, onSave = { saved ->
+                        com.omnipad.ui.RemapScreen(prof, onSave = { edited ->
                             val list = RemapStore.profiles(this).toMutableList()
                             val i = list.indexOfFirst { it.name == prof.name }
+                            val saved = edited.copy(
+                                name = profileName(edited.name, list.map { it.name }, current = if (i >= 0) prof.name else null),
+                            )
                             if (i >= 0) list[i] = saved else list += saved
                             RemapStore.saveProfiles(this, list)
                             if (RemapStore.activeName(this) == prof.name || i < 0) RemapStore.setActive(this, saved.name)
@@ -468,7 +471,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
-                        onClick = { editing.value = profiles.first { it.name == active } },
+                        onClick = { editing.value = profiles.firstOrNull { it.name == active } },
                         enabled = active != DEFAULT_PROFILE,
                     ) { Text("Modifier") }
                     OutlinedButton(onClick = {
