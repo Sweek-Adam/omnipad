@@ -58,6 +58,11 @@ class Switch2JoyCons(
         links.forEachIndexed { i, l -> l?.close(); links[i] = null }
     }
 
+    /** Rumble for one side (0 = left, 1 = right), strong / weak 0..65535; 0/0 stops. */
+    fun rumble(side: Int, strong: Int, weak: Int) {
+        main.post { links.getOrNull(side)?.rumble(strong, weak) }
+    }
+
     fun describe(): List<String> = links.mapIndexedNotNull { i, l ->
         l?.let { "Switch 2 ${if (i == 0) "gauche" else "droit"} : ${it.stateText}" }
     }
@@ -130,6 +135,37 @@ class Switch2JoyCons(
     private inner class Link(val side: Int, val device: BluetoothDevice) : BluetoothGattCallback() {
         private var gatt: BluetoothGatt? = null
         private var writeChar: BluetoothGattCharacteristic? = null
+        private var vibChar: BluetoothGattCharacteristic? = null
+        private var rumbleStrong = 0
+        private var rumbleWeak = 0
+        private var rumbleSeq = 0
+        private var rumbleStreaming = false
+
+        // While vibrating, a frame (~12 ms of rumble) must be sent every 12 ms or the motor stops.
+        private val rumbleTick = object : Runnable {
+            override fun run() {
+                writeRumble(rumbleStrong, rumbleWeak)
+                if (rumbleStrong > 0 || rumbleWeak > 0) main.postDelayed(this, RUMBLE_PERIOD_MS)
+                else rumbleStreaming = false
+            }
+        }
+
+        fun rumble(strong: Int, weak: Int) {
+            rumbleStrong = strong
+            rumbleWeak = weak
+            if (!rumbleStreaming) {
+                rumbleStreaming = true
+                main.post(rumbleTick)
+            }
+        }
+
+        private fun writeRumble(strong: Int, weak: Int) {
+            val g = gatt ?: return
+            val c = vibChar ?: return
+            g.writeCharacteristic(
+                c, Jc2Rumble.encode(rumbleSeq++, strong, weak), BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE,
+            )
+        }
         var stateText = "connexion…"
         var streaming = false
         private val cal = arrayOf(AxisCal(), AxisCal())
@@ -148,6 +184,8 @@ class Switch2JoyCons(
         }
 
         fun close() {
+            main.removeCallbacks(rumbleTick)
+            rumbleStreaming = false
             gatt?.disconnect()
             gatt?.close()
             gatt = null
@@ -174,6 +212,7 @@ class Switch2JoyCons(
             val chars = g.services.flatMap { it.characteristics }
             val notify = chars.firstOrNull { it.uuid == INPUT_NOTIFY }
             writeChar = chars.firstOrNull { it.uuid == COMMAND_WRITE }
+            vibChar = chars.firstOrNull { it.uuid == if (side == 0) VIBRATION_LEFT else VIBRATION_RIGHT }
             if (notify == null || writeChar == null) {
                 stateText = "service Nintendo introuvable"
                 log("Joy-Con 2 : caractéristiques GATT introuvables")
@@ -191,6 +230,8 @@ class Switch2JoyCons(
             val commands = listOf(
                 bytes(0x0C, 0x91, 0x01, 0x02, 0x00, 0x04, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00),
                 bytes(0x0C, 0x91, 0x01, 0x04, 0x00, 0x04, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00),
+                // Rumble readiness query (Linux sends it before rumble; the reply is ignored).
+                bytes(0x11, 0x91, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00),
                 bytes(0x09, 0x91, 0x01, 0x07, 0x00, 0x08, 0x00, 0x00, led, 0, 0, 0, 0, 0, 0, 0),
             )
             commands.forEachIndexed { i, cmd -> main.postDelayed({ send(cmd) }, 300L + 500L * i) }
@@ -278,6 +319,9 @@ class Switch2JoyCons(
         private const val PID_RIGHT = 0x2066
         private val INPUT_NOTIFY = UUID.fromString("ab7de9be-89fe-49ad-828f-118f09df7fd2")
         private val COMMAND_WRITE = UUID.fromString("649d4ac9-8eb7-4e6c-af44-1ea54fe5f005")
+        private val VIBRATION_LEFT = UUID.fromString("289326cb-a471-485d-a8f4-240c14f18241")
+        private val VIBRATION_RIGHT = UUID.fromString("fa19b0fb-cd1f-46a7-84a1-bbb09e00c149")
+        private const val RUMBLE_PERIOD_MS = 12L
         private val CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
         private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }

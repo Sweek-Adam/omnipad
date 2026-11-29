@@ -74,6 +74,7 @@ class BridgeForegroundService : Service() {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             val b = IBridge.Stub.asInterface(binder ?: return)
             bridge = b
+            runCatching { b.setCallback(bridgeCallback) }
             config?.let { startPad(b, it) }
         }
 
@@ -88,6 +89,24 @@ class BridgeForegroundService : Service() {
             .getOrElse { "Erreur: ${it.message}" }
         log(if (result == "OK") "Manette virtuelle prête" else result)
     }.start()
+
+    /** Rumble requests coming back from the shell service. */
+    private val bridgeCallback = object : IBridgeCallback.Stub() {
+        override fun onRumble(side: Int, strong: Int, weak: Int) {
+            if (side >= 0) switch2?.rumble(side, strong, weak) else main.post { phoneRumble(strong, weak) }
+        }
+    }
+
+    /** Vibrates the phone when no controller can (option "Faire vibrer le téléphone"). */
+    private fun phoneRumble(strong: Int, weak: Int) {
+        val vibrator = getSystemService(android.os.VibratorManager::class.java).defaultVibrator
+        val amp = (maxOf(strong, weak) shr 8).coerceIn(0, 255)
+        if (amp == 0 || config?.phoneRumbleFallback != true) {
+            vibrator.cancel()
+        } else {
+            vibrator.vibrate(android.os.VibrationEffect.createOneShot(10_000, amp))
+        }
+    }
 
     private val poll = object : Runnable {
         override fun run() {
