@@ -76,7 +76,8 @@ jeux qui le lisent.
 | Pavé tactile DualSense (doigt via C + stick) | ✅ testé |
 | Mode souris, clics, défilement, réglages | ⏳ à confirmer |
 | Capteur optique Joy-Con 2 | ⏳ à confirmer |
-| Vibrations (Joy-Con 2, Joy-Con 1, manettes réelles, téléphone) | ⏳ codées, à essayer sur matériel |
+| Vibrations Joy-Con 2 | ✅ testé |
+| Vibrations (Joy-Con 1, manettes réelles, téléphone) | ⏳ codées, à essayer sur matériel |
 | Gyroscope (capteurs Android, profils PS5 / Switch Pro) | ⏳ codé ; orientation des axes Joy-Con à régler sur matériel |
 | Plusieurs joueurs, gestes, voyants | ⏳ codés et testés en unitaire, à essayer sur matériel |
 | Tuile, démarrage auto, batterie, écran de test | ⏳ codés, à essayer sur matériel |
@@ -184,8 +185,8 @@ One controller for all your games. OmniPad takes your controllers and exposes th
 
 ## Test status (Galaxy S25 Ultra, Android 17)
 
-Tested on hardware: Joy-Con 2 → Xbox / PS5 / Switch Pro, DualSense touchpad, Shizuku guide, release signature.
-Coded and unit-tested, to be tried on hardware: vibration, gyroscope, mouse mode, multiplayer, remapping, DSU,
+Tested on hardware: Joy-Con 2 → Xbox / PS5 / Switch Pro, Joy-Con 2 vibration, DualSense touchpad, Shizuku guide, release signature.
+Coded and unit-tested, to be tried on hardware: vibration of other controllers, gyroscope, mouse mode, multiplayer, remapping, DSU,
 tile / auto-start / battery / test screen, in-app updates. Not tested (no hardware): Switch 1 Joy-Cons, real Xbox / PS
 controllers.
 
