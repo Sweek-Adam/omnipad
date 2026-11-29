@@ -12,23 +12,25 @@ import kotlin.system.exitProcess
  */
 class BridgeService : IBridge.Stub() {
 
-    private var pad: VirtualPad? = null
-    private var reader: EvdevReader? = null
+    @Volatile private var pad: VirtualPad? = null
+    @Volatile private var reader: EvdevReader? = null
     private var profileLabel = ""
     @Volatile private var callback: IBridgeCallback? = null
-    private val router = RumbleRouter(
-        object : RumbleTarget {
-            override fun rumble(sourceKey: String, strong: Int, weak: Int) {
-                when {
-                    sourceKey == RumbleRouter.PHONE -> runCatching { callback?.onRumble(-1, strong, weak) }
-                    sourceKey.endsWith(":jc2") ->
-                        runCatching { callback?.onRumble(if (sourceKey.startsWith("L:")) 0 else 1, strong, weak) }
-                    else -> reader?.rumble(sourceKey, strong, weak)
-                }
-            }
-        },
-        clockMs = { System.nanoTime() / 1_000_000 },
-    )
+    private val rumbleTarget = object : RumbleTarget {
+        override fun rumble(sourceKey: String, strong: Int, weak: Int): Boolean = when {
+            sourceKey == RumbleRouter.PHONE -> callAppRumble(-1, strong, weak)
+            sourceKey.endsWith(":jc2") -> callAppRumble(if (sourceKey.startsWith("L:")) 0 else 1, strong, weak)
+            else -> reader?.rumble(sourceKey, strong, weak) ?: false
+        }
+    }
+    @Volatile private var router = newRouter()
+
+    private fun newRouter() = RumbleRouter(rumbleTarget, clockMs = { System.nanoTime() / 1_000_000 })
+
+    private fun callAppRumble(side: Int, strong: Int, weak: Int): Boolean {
+        val cb = callback ?: return false
+        return runCatching { cb.onRumble(side, strong, weak) }.isSuccess
+    }
     private val logLines = ArrayDeque<String>()
     private val loadError: String? = try {
         System.loadLibrary("omnipad"); null
@@ -49,11 +51,12 @@ class BridgeService : IBridge.Stub() {
         val profile = Profile.forId(c.profileId)
         val p = VirtualPad(profile, c.nintendoLayout, c.cursorMode, phys = "omnipad/p1")
         p.setPointer(c.speed, c.sensitivity)
-        router.setSettings(c.rumbleEnabled, c.rumbleIntensity)
+        val r = newRouter().also { router = it }
+        r.setSettings(c.rumbleEnabled, c.rumbleIntensity)
         p.onRumble = { strong, weak ->
-            router.setSources(p.snapshot().keys)
-            router.update(strong, weak)
-            router.tick()
+            r.setSources(p.snapshot().keys)
+            r.update(strong, weak)
+            r.tick()
         }
         val fd = p.open()
         if (fd < 0) return "Erreur: impossible de créer la manette virtuelle (errno ${-fd})"
@@ -69,7 +72,9 @@ class BridgeService : IBridge.Stub() {
     @Synchronized
     override fun stop() = stopInternal()
 
+    /** Ordered teardown: no more rumble reports, controllers silenced, readers stopped, devices destroyed. */
     private fun stopInternal() {
+        pad?.stopRumble()
         router.stopAll()
         reader?.stop()
         reader = null

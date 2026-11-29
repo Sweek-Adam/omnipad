@@ -80,6 +80,7 @@ class BridgeForegroundService : Service() {
 
         override fun onServiceDisconnected(name: ComponentName?) {
             bridge = null
+            silenceRumble() // nobody will send the "stop" any more
             log("Service Shizuku arrêté")
         }
     }
@@ -155,7 +156,15 @@ class BridgeForegroundService : Service() {
         return START_NOT_STICKY
     }
 
+    /** Stops every vibration the app drives (Joy-Con 2 and phone). */
+    private fun silenceRumble() {
+        switch2?.rumble(0, 0, 0)
+        switch2?.rumble(1, 0, 0)
+        main.post { getSystemService(android.os.VibratorManager::class.java).defaultVibrator.cancel() }
+    }
+
     private fun shutdown() {
+        silenceRumble()
         switch2?.stop()
         switch2 = null
         bridge?.let { b -> Thread { runCatching { b.stop() } }.start() }

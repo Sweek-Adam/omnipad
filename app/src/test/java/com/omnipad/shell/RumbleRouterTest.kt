@@ -7,9 +7,13 @@ import org.junit.Test
 class RumbleRouterTest {
     private var now = 0L
     private val writes = mutableListOf<Triple<String, Int, Int>>()
+    private val failing = HashSet<String>()
     private val router = RumbleRouter(
         object : RumbleTarget {
-            override fun rumble(sourceKey: String, strong: Int, weak: Int) { writes += Triple(sourceKey, strong, weak) }
+            override fun rumble(sourceKey: String, strong: Int, weak: Int): Boolean {
+                writes += Triple(sourceKey, strong, weak)
+                return sourceKey !in failing
+            }
         },
         clockMs = { now },
     )
@@ -95,5 +99,34 @@ class RumbleRouterTest {
         router.stopAll()
         assertEquals(0 to 0, to("L:jc2").last().let { it.second to it.third })
         assertEquals(0 to 0, to("F:pad:/dev/input/event9").last().let { it.second to it.third })
+    }
+
+    @Test
+    fun updateAfterStopAll_writesNothing() {
+        router.setSources(listOf("F:pad:/dev/input/event9"))
+        router.update(40000, 20000)
+        router.stopAll()
+        writes.clear()
+        router.update(30000, 10000)
+        router.tick()
+        assertTrue(writes.isEmpty())
+    }
+
+    @Test
+    fun failingSource_fallsBackToPhone() {
+        failing += "F:pad:/dev/input/event9"
+        router.setSources(listOf("F:pad:/dev/input/event9"))
+        router.update(40000, 20000)
+        router.update(30000, 10000)
+        assertEquals(30000, to("phone").last().second)
+    }
+
+    @Test
+    fun workingSource_silencesPhone() {
+        router.setSources(emptyList())
+        router.update(40000, 20000)
+        router.setSources(listOf("F:pad:/dev/input/event9"))
+        router.update(40000, 20000)
+        assertEquals(0 to 0, to("phone").last().let { it.second to it.third })
     }
 }

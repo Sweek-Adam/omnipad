@@ -327,7 +327,12 @@ JNI(evdevRumble)(JNIEnv *env, jclass clazz, jint fd, jint strong, jint weak, jin
     e.u.rumble.strong_magnitude = (__u16) (strong > 0xFFFF ? 0xFFFF : strong);
     e.u.rumble.weak_magnitude = (__u16) (weak > 0xFFFF ? 0xFFFF : weak);
     e.replay.length = (__u16) (lengthMs > 0xFFFF ? 0xFFFF : (lengthMs < 0 ? 0 : lengthMs));
-    if (ioctl(fd, EVIOCSFF, &e) < 0) return -errno;
+    if (ioctl(fd, EVIOCSFF, &e) < 0) {
+        // A stale id (fd reused by another device) is refused: retry once as a new effect.
+        if (e.id < 0) return -errno;
+        e.id = -1;
+        if (ioctl(fd, EVIOCSFF, &e) < 0) { rumble_ids[fd] = -1; return -errno; }
+    }
     rumble_ids[fd] = e.id;
     play.code = (__u16) e.id;
     play.value = 1;

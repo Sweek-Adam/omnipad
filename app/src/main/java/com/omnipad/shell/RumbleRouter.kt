@@ -2,7 +2,8 @@ package com.omnipad.shell
 
 /** Something that can make one source controller (or the phone, key [RumbleRouter.PHONE]) vibrate. */
 interface RumbleTarget {
-    fun rumble(sourceKey: String, strong: Int, weak: Int)
+    /** Returns false when the controller could not vibrate (no rumble support, write refused…). */
+    fun rumble(sourceKey: String, strong: Int, weak: Int): Boolean
 }
 
 /**
@@ -10,8 +11,10 @@ interface RumbleTarget {
  * - applies the user's on/off switch and intensity;
  * - only writes changes;
  * - Joy-Con 2 links (keys ending in ":jc2") get at most one write every [JC2_MIN_INTERVAL_MS]
- *   (BLE cannot keep up with 60 updates/s); the latest pending value is sent by [tick];
- * - with no controller able to vibrate, the phone gets it ([PHONE]).
+ *   (limits value changes; the Joy-Con 2 stream itself resends a frame every 12 ms); the latest pending value is sent by [tick];
+ * - with no controller able to vibrate (none connected, or every write failed), the phone gets it
+ *   ([PHONE]); once a controller works again the phone is silenced;
+ * - after [stopAll] nothing is written any more (OmniPad stopping).
  */
 class RumbleRouter(private val target: RumbleTarget, private val clockMs: () -> Long) {
     private var sources: List<String> = emptyList()
@@ -20,6 +23,8 @@ class RumbleRouter(private val target: RumbleTarget, private val clockMs: () -> 
     private val lastSent = HashMap<String, Pair<Int, Int>>()
     private val lastWriteMs = HashMap<String, Long>()
     private val pending = HashMap<String, Pair<Int, Int>>()
+    private val failed = HashSet<String>()
+    private var stopped = false
 
     @Synchronized
     fun setSources(keys: Collection<String>) {
@@ -28,6 +33,7 @@ class RumbleRouter(private val target: RumbleTarget, private val clockMs: () -> 
         lastSent.keys.retainAll(keep)
         lastWriteMs.keys.retainAll(keep)
         pending.keys.retainAll(keep)
+        failed.retainAll(keep)
     }
 
     @Synchronized
@@ -38,15 +44,18 @@ class RumbleRouter(private val target: RumbleTarget, private val clockMs: () -> 
 
     @Synchronized
     fun update(strong: Int, weak: Int) {
+        if (stopped) return
         val s = if (enabled) strong * intensity / 100 else 0
         val w = if (enabled) weak * intensity / 100 else 0
-        val keys = sources.ifEmpty { listOf(PHONE) }
-        for (k in keys) send(k, s to w)
+        for (k in sources) send(k, s to w)
+        val noWorkingSource = sources.isEmpty() || sources.all { it in failed }
+        send(PHONE, if (noWorkingSource) s to w else ZERO)
     }
 
     /** Flushes throttled Joy-Con 2 values whose waiting time is over. */
     @Synchronized
     fun tick() {
+        if (stopped) return
         for ((k, v) in pending.entries.toList()) {
             if (canWrite(k)) { pending.remove(k); write(k, v) }
         }
@@ -57,10 +66,12 @@ class RumbleRouter(private val target: RumbleTarget, private val clockMs: () -> 
     fun stopAll() {
         pending.clear()
         for ((k, v) in lastSent.entries.toList()) if (v != ZERO) write(k, ZERO)
+        stopped = true
     }
 
     private fun send(key: String, v: Pair<Int, Int>) {
-        if ((pending[key] ?: lastSent[key] ?: ZERO) == v) return
+        // A controller that failed is retried with every new value (it may have recovered).
+        if (key !in failed && (pending[key] ?: lastSent[key] ?: ZERO) == v) return
         if (canWrite(key)) { pending.remove(key); write(key, v) } else pending[key] = v
     }
 
@@ -71,10 +82,10 @@ class RumbleRouter(private val target: RumbleTarget, private val clockMs: () -> 
     }
 
     private fun write(key: String, v: Pair<Int, Int>) {
-        if ((lastSent[key] ?: ZERO) == v) return
+        if (key !in failed && (lastSent[key] ?: ZERO) == v) return
         lastSent[key] = v
         lastWriteMs[key] = clockMs()
-        target.rumble(key, v.first, v.second)
+        if (target.rumble(key, v.first, v.second)) failed.remove(key) else if (v != ZERO) failed.add(key)
     }
 
     companion object {

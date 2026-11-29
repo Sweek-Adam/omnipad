@@ -136,36 +136,38 @@ class Switch2JoyCons(
         private var gatt: BluetoothGatt? = null
         private var writeChar: BluetoothGattCharacteristic? = null
         private var vibChar: BluetoothGattCharacteristic? = null
-        private var rumbleStrong = 0
-        private var rumbleWeak = 0
-        private var rumbleSeq = 0
-        private var rumbleStreaming = false
+        private val rumbleStream = Jc2RumbleStream()
+        private var rumbleScheduled = false
 
-        // While vibrating, a frame (~12 ms of rumble) must be sent every 12 ms or the motor stops.
+        // While vibrating, a frame (~12 ms of rumble) must be written every 12 ms or the motor stops.
         private val rumbleTick = object : Runnable {
             override fun run() {
-                writeRumble(rumbleStrong, rumbleWeak)
-                if (rumbleStrong > 0 || rumbleWeak > 0) main.postDelayed(this, RUMBLE_PERIOD_MS)
-                else rumbleStreaming = false
+                val frame = rumbleStream.nextFrame()
+                if (frame == null) { rumbleScheduled = false; return }
+                rumbleStream.onWritten(writeRumble(frame))
+                main.postDelayed(this, RUMBLE_PERIOD_MS)
             }
         }
 
         fun rumble(strong: Int, weak: Int) {
-            rumbleStrong = strong
-            rumbleWeak = weak
-            if (!rumbleStreaming) {
-                rumbleStreaming = true
+            rumbleStream.set(strong, weak)
+            scheduleRumble()
+        }
+
+        private fun scheduleRumble() {
+            if (!rumbleScheduled && rumbleStream.active) {
+                rumbleScheduled = true
                 main.post(rumbleTick)
             }
         }
 
-        private fun writeRumble(strong: Int, weak: Int) {
-            val g = gatt ?: return
-            val c = vibChar ?: return
-            g.writeCharacteristic(
-                c, Jc2Rumble.encode(rumbleSeq++, strong, weak), BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE,
-            )
+        private fun writeRumble(frame: ByteArray): Boolean {
+            val g = gatt ?: return false
+            val c = vibChar ?: return false
+            return g.writeCharacteristic(c, frame, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE) ==
+                android.bluetooth.BluetoothStatusCodes.SUCCESS
         }
+
         var stateText = "connexion…"
         var streaming = false
         private val cal = arrayOf(AxisCal(), AxisCal())
@@ -185,7 +187,7 @@ class Switch2JoyCons(
 
         fun close() {
             main.removeCallbacks(rumbleTick)
-            rumbleStreaming = false
+            rumbleScheduled = false
             gatt?.disconnect()
             gatt?.close()
             gatt = null
@@ -235,6 +237,8 @@ class Switch2JoyCons(
                 bytes(0x09, 0x91, 0x01, 0x07, 0x00, 0x08, 0x00, 0x00, led, 0, 0, 0, 0, 0, 0, 0),
             )
             commands.forEachIndexed { i, cmd -> main.postDelayed({ send(cmd) }, 300L + 500L * i) }
+            // Rumble only once the init commands are out (they share the GATT write queue).
+            main.postDelayed({ rumbleStream.ready = true; scheduleRumble() }, 300L + 500L * commands.size)
             stateText = "connectée"
         }
 

@@ -41,4 +41,31 @@ class VirtualPadTest {
         assertEquals("omnipad/p2", sink.specs.getValue(sink.handleNamed("Xbox Wireless Controller")).phys)
         assertEquals("omnipad/mouse", sink.specs.getValue(sink.handleNamed("OmniPad Mouse")).phys)
     }
+
+    @Test
+    fun rumbleStep_feedsMixer_andReportsMagnitudes() {
+        val p = pad()
+        val got = mutableListOf<Pair<Int, Int>>()
+        p.onRumble = { s, w -> got += s to w }
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        sink.ffQueue += intArrayOf(Native.FF_UPLOAD, 0, 40000, 20000, 0)
+        sink.ffQueue += intArrayOf(Native.FF_PLAY, 0, 1, 0, 0)
+        p.rumbleStep(h)
+        sink.ffQueue += intArrayOf(Native.FF_PLAY, 0, 0, 0, 0)
+        p.rumbleStep(h)
+        assertEquals(listOf(40000 to 20000, 0 to 0), got)
+    }
+
+    @Test
+    fun closedPad_reportsNoRumble() {
+        val p = pad()
+        val got = mutableListOf<Pair<Int, Int>>()
+        p.onRumble = { s, w -> got += s to w }
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.close()
+        sink.ffQueue += intArrayOf(Native.FF_UPLOAD, 0, 40000, 20000, 0)
+        sink.ffQueue += intArrayOf(Native.FF_PLAY, 0, 1, 0, 0)
+        p.rumbleStep(h)
+        assertTrue(got.isEmpty())
+    }
 }

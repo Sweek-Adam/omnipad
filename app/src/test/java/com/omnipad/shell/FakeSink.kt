@@ -25,7 +25,16 @@ class FakeSink : InputSink {
         specs.remove(handle)
     }
 
-    override fun pollFf(handle: Int, timeoutMs: Int, out: IntArray): Int = 0
+    /** Force-feedback records ([kind, id, a, b, c]) the next pollFf call returns. */
+    val ffQueue = ArrayDeque<IntArray>()
+
+    override fun pollFf(handle: Int, timeoutMs: Int, out: IntArray): Int {
+        var n = 0
+        while (ffQueue.isNotEmpty() && (n + 1) * 5 <= out.size) {
+            ffQueue.removeFirst().copyInto(out, n * 5); n++
+        }
+        return n
+    }
 
     fun handleNamed(name: String): Int = specs.entries.first { it.value.name == name }.key
     fun emitted(handle: Int, type: Int, code: Int): List<Int> =

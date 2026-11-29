@@ -25,3 +25,42 @@ object Jc2Rumble {
         return frame
     }
 }
+
+/**
+ * Decides which rumble frame to write next on one Joy-Con 2 (called every ~12 ms).
+ * - nothing before the controller is initialised ([ready]);
+ * - while vibrating, one frame per call; the sequence only advances when a write succeeded;
+ * - on stop, three silent frames (a dropped write must not leave the motor running), then idle.
+ */
+class Jc2RumbleStream {
+    var ready = false
+    private var strong = 0
+    private var weak = 0
+    private var seq = 0
+    private var silentLeft = 0
+
+    /** True while frames still have to be written. */
+    val active get() = ready && (strong > 0 || weak > 0 || silentLeft > 0)
+
+    fun set(strong: Int, weak: Int) {
+        val wasOn = this.strong > 0 || this.weak > 0
+        this.strong = strong
+        this.weak = weak
+        if (strong == 0 && weak == 0 && wasOn) silentLeft = SILENT_FRAMES
+    }
+
+    fun nextFrame(): ByteArray? {
+        if (!active) return null
+        return Jc2Rumble.encode(seq, strong, weak)
+    }
+
+    fun onWritten(ok: Boolean) {
+        if (!ok) return
+        seq = (seq + 1) and 0x0F
+        if (strong == 0 && weak == 0 && silentLeft > 0) silentLeft--
+    }
+
+    companion object {
+        const val SILENT_FRAMES = 3
+    }
+}

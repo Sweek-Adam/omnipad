@@ -166,28 +166,48 @@ class VirtualPad(
         }, "virtual-pad-ticker").apply { isDaemon = true; start() }
     }
 
-    /** Reads the game's force-feedback requests every 10 ms and reports the resulting rumble. */
+    private var rumbleThread: Thread? = null
+    @Volatile private var closed = false
+    private val ffOut = IntArray(5 * 32)
+
+    /** Reads the game's force-feedback requests (10 ms timeout) and reports the resulting rumble. */
     private fun startRumbleThread() {
         val handle = fd
-        Thread({
-            val out = IntArray(5 * 32)
-            while (tickerRunning) {
-                val n = sink.pollFf(handle, 10, out)
-                val now = clockNs() / 1_000_000
-                for (i in 0 until n) {
-                    val r = i * 5
-                    when (out[r]) {
-                        Native.FF_UPLOAD -> rumbleMixer.upload(out[r + 1], out[r + 2], out[r + 3], out[r + 4])
-                        Native.FF_ERASE -> rumbleMixer.erase(out[r + 1])
-                        Native.FF_PLAY -> rumbleMixer.play(out[r + 1], out[r + 2], now)
-                        Native.FF_GAIN -> rumbleMixer.setGain(out[r + 2])
-                    }
+        rumbleThread = Thread({
+            while (!closed) {
+                try {
+                    rumbleStep(handle)
+                } catch (t: Throwable) {
+                    // Keep answering uploads: a dead loop would block games for 30 s per vibrate call.
                 }
-                if (!tickerRunning) break
-                val (strong, weak) = rumbleMixer.current(now)
-                onRumble?.invoke(strong, weak)
             }
         }, "virtual-pad-rumble").apply { isDaemon = true; start() }
+    }
+
+    /** One poll of the force-feedback requests; reports the current rumble unless the pad is closed. */
+    fun rumbleStep(handle: Int) {
+        val n = sink.pollFf(handle, 10, ffOut)
+        val now = clockNs() / 1_000_000
+        for (i in 0 until n) {
+            val r = i * 5
+            when (ffOut[r]) {
+                Native.FF_UPLOAD -> rumbleMixer.upload(ffOut[r + 1], ffOut[r + 2], ffOut[r + 3], ffOut[r + 4])
+                Native.FF_ERASE -> rumbleMixer.erase(ffOut[r + 1])
+                Native.FF_PLAY -> rumbleMixer.play(ffOut[r + 1], ffOut[r + 2], now)
+                Native.FF_GAIN -> rumbleMixer.setGain(ffOut[r + 2])
+            }
+        }
+        if (closed) return
+        val (strong, weak) = rumbleMixer.current(now)
+        onRumble?.invoke(strong, weak)
+    }
+
+    /** Stops reporting rumble and waits for the rumble thread (call before tearing everything down). */
+    fun stopRumble() {
+        closed = true
+        onRumble = null
+        rumbleThread?.let { if (it !== Thread.currentThread()) it.join(500) }
+        rumbleThread = null
     }
 
     /** One ticker step: ends the short Select pulse and moves the pointer. */
@@ -199,8 +219,13 @@ class VirtualPad(
         pointerStep(clockNs())
     }
 
-    @Synchronized
     fun close() {
+        stopRumble() // outside the lock: the rumble thread must be able to finish its step
+        closeDevices()
+    }
+
+    @Synchronized
+    private fun closeDevices() {
         tickerRunning = false
         if (fd >= 0) sink.destroy(fd)
         if (mouseFd >= 0) sink.destroy(mouseFd)

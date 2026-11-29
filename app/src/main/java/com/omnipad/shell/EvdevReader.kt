@@ -90,8 +90,7 @@ class EvdevReader(
             }
             for (d in gone) {
                 log("Déconnectée : ${d.name}")
-                synchronized(devices) { devices.remove(d) }
-                release(d)
+                synchronized(devices) { devices.remove(d); release(d) }
             }
         }
     }
@@ -234,9 +233,10 @@ class EvdevReader(
     }
 
     /** Makes one real controller vibrate (0/0 stops). Unknown keys are ignored. */
-    fun rumble(sourceKey: String, strong: Int, weak: Int) {
-        val d = synchronized(devices) { devices.firstOrNull { it.key == sourceKey } } ?: return
-        Native.evdevRumble(d.fd, strong, weak, 0)
+    fun rumble(sourceKey: String, strong: Int, weak: Int): Boolean = synchronized(devices) {
+        // Under the lock: release() closes the fd, whose number may be reused right away.
+        val d = devices.firstOrNull { it.key == sourceKey } ?: return false
+        Native.evdevRumble(d.fd, strong, weak, 0) == 0
     }
 
     private fun release(d: Dev) {
