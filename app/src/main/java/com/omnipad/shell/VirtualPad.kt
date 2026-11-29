@@ -81,6 +81,10 @@ class VirtualPad(
 
     @Volatile private var tickerRunning = false
 
+    /** Called (from a background thread) with the rumble the game wants, strong / weak 0..65535. */
+    @Volatile var onRumble: ((Int, Int) -> Unit)? = null
+    private val rumbleMixer = RumbleMixer()
+
     val pointerDevice: String get() = when {
         mouseFd >= 0 -> "souris"
         touchFd >= 0 -> "pavé tactile"
@@ -112,12 +116,12 @@ class VirtualPad(
         fd = sink.create(
             DeviceSpec(
                 profile.deviceName, Codes.BUS_USB, profile.vendor, profile.product, 0x0111,
-                profile.keyCodes(), axes.toIntArray(), IntArray(0), phys, IntArray(0),
+                profile.keyCodes(), axes.toIntArray(), IntArray(0), phys, IntArray(0), ffEffects = FF_EFFECTS,
             ),
         )
         if (fd < 0) return fd
         if (cursorMode == CURSOR_TOUCHPAD && profile.id == Profile.DUALSENSE) openTouchpad() else openMouse()
-        if (ticker) startTicker()
+        if (ticker) { startTicker(); startRumbleThread() }
         return fd
     }
 
@@ -160,6 +164,30 @@ class VirtualPad(
                 if (tickerRunning) tick()
             }
         }, "virtual-pad-ticker").apply { isDaemon = true; start() }
+    }
+
+    /** Reads the game's force-feedback requests every 10 ms and reports the resulting rumble. */
+    private fun startRumbleThread() {
+        val handle = fd
+        Thread({
+            val out = IntArray(5 * 32)
+            while (tickerRunning) {
+                val n = sink.pollFf(handle, 10, out)
+                val now = clockNs() / 1_000_000
+                for (i in 0 until n) {
+                    val r = i * 5
+                    when (out[r]) {
+                        Native.FF_UPLOAD -> rumbleMixer.upload(out[r + 1], out[r + 2], out[r + 3], out[r + 4])
+                        Native.FF_ERASE -> rumbleMixer.erase(out[r + 1])
+                        Native.FF_PLAY -> rumbleMixer.play(out[r + 1], out[r + 2], now)
+                        Native.FF_GAIN -> rumbleMixer.setGain(out[r + 2])
+                    }
+                }
+                if (!tickerRunning) break
+                val (strong, weak) = rumbleMixer.current(now)
+                onRumble?.invoke(strong, weak)
+            }
+        }, "virtual-pad-rumble").apply { isDaemon = true; start() }
     }
 
     /** One ticker step: ends the short Select pulse and moves the pointer. */
@@ -423,6 +451,8 @@ class VirtualPad(
 
     companion object {
         const val MOUSE_PHYS = "omnipad/mouse"
+        /** Rumble effects a game can upload at once. */
+        const val FF_EFFECTS = 8
         const val CURSOR_MOUSE = 0
         const val CURSOR_TOUCHPAD = 1
 

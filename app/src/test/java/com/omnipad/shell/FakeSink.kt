@@ -25,6 +25,8 @@ class FakeSink : InputSink {
         specs.remove(handle)
     }
 
+    override fun pollFf(handle: Int, timeoutMs: Int, out: IntArray): Int = 0
+
     fun handleNamed(name: String): Int = specs.entries.first { it.value.name == name }.key
     fun emitted(handle: Int, type: Int, code: Int): List<Int> =
         events.getValue(handle).filter { it[0] == type && it[1] == code }.map { it[2] }

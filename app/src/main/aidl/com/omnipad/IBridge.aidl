@@ -1,6 +1,7 @@
 package com.omnipad;
 
 import android.os.Bundle;
+import com.omnipad.IBridgeCallback;
 
 interface IBridge {
     // Creates the virtual pad(s) and starts the readers. config = BridgeConfig.toBundle().
@@ -14,6 +15,8 @@ interface IBridge {
     String status() = 4;
     // Live settings (pointer, rumble) while running.
     oneway void updateConfig(in Bundle config) = 5;
+    // Lets the shell call the app back (Joy-Con 2 and phone rumble).
+    void setCallback(IBridgeCallback cb) = 6;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }

@@ -23,6 +23,8 @@ interface InputSink {
     fun create(spec: DeviceSpec): Int
     fun emit(handle: Int, events: IntArray)
     fun destroy(handle: Int)
+    /** Force-feedback requests read back from a device: [kind, id, a, b, c] records (see bridge.c). */
+    fun pollFf(handle: Int, timeoutMs: Int, out: IntArray): Int
 }
 
 object NativeSink : InputSink {
@@ -36,4 +38,6 @@ object NativeSink : InputSink {
     }
 
     override fun destroy(handle: Int) = Native.uinputDestroy(handle)
+
+    override fun pollFf(handle: Int, timeoutMs: Int, out: IntArray): Int = Native.uinputPollFf(handle, timeoutMs, out)
 }

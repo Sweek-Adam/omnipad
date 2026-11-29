@@ -233,8 +233,16 @@ class EvdevReader(
         return dev
     }
 
+    /** Makes one real controller vibrate (0/0 stops). Unknown keys are ignored. */
+    fun rumble(sourceKey: String, strong: Int, weak: Int) {
+        val d = synchronized(devices) { devices.firstOrNull { it.key == sourceKey } } ?: return
+        Native.evdevRumble(d.fd, strong, weak, 0)
+    }
+
     private fun release(d: Dev) {
         pad.update(d.key, null)
+        Native.evdevRumble(d.fd, 0, 0, 0)
+        Native.evdevForgetRumble(d.fd)
         Native.evdevGrab(d.fd, false)
         Native.closeFd(d.fd)
     }
