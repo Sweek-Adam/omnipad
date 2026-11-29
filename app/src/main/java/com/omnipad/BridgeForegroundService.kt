@@ -187,6 +187,7 @@ class BridgeForegroundService : Service() {
             val c = intent.getBundleExtra(EXTRA_CONFIG)?.let { BridgeConfig.fromBundle(it) } ?: return START_NOT_STICKY
             config = c
             bridge?.let { b -> runCatching { b.updateConfig(c.toBundle()) } }
+            if (_running.value) getSystemService(NotificationManager::class.java).notify(1, buildNotification())
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_STOP) {

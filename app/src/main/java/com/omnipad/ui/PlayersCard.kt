@@ -39,6 +39,17 @@ fun parsePlayers(json: String): List<PlayerRow> = runCatching {
 }.getOrDefault(emptyList())
 
 /** "L:jc2" → "Left Joy-Con 2", "F:pad:…" → "Controller" (translated). */
+/**
+ * Two players that can be paired again: each holds a single Joy-Con half (upright or sideways),
+ * one left and one right. Returns their slots (left half's slot first), or null.
+ */
+fun pairCandidates(players: List<PlayerRow>): Pair<Int, Int>? {
+    fun lone(prefix: String) = players.firstOrNull { p -> p.sources.size == 1 && p.sources[0].startsWith(prefix) }
+    val l = lone("L:") ?: return null
+    val r = lone("R:") ?: return null
+    return l.slot to r.slot
+}
+
 fun sourceLabel(context: Context, key: String): String = context.getString(
     when {
         key.startsWith("L:jc2") -> R.string.players_source_jc2_left
@@ -68,8 +79,7 @@ fun PlayersContent(
         Text(stringResource(R.string.players_none_connected), style = MaterialTheme.typography.bodySmall)
     }
     // Two sideways halves of opposite sides can be paired again.
-    val sidewaysLeft = active.firstOrNull { p -> p.sources.any { it.startsWith("L:") && it in p.sideways } }
-    val sidewaysRight = active.firstOrNull { p -> p.sources.any { it.startsWith("R:") && it in p.sideways } }
+    val pair = pairCandidates(active)
     for (p in players) {
         if (p.sources.isEmpty()) continue
         val isJoycon = p.sources.all { it.startsWith("L:") || it.startsWith("R:") }
@@ -110,8 +120,8 @@ fun PlayersContent(
                         Text(androidx.compose.ui.res.stringResource(com.omnipad.R.string.players_upright))
                     }
                 }
-                if (p == sidewaysLeft && sidewaysRight != null && sidewaysRight != p) {
-                    OutlinedButton(onClick = { onAction("pair", p.slot, sidewaysRight.slot) }) { Text(stringResource(R.string.players_pair)) }
+                if (pair != null && p.slot == pair.first) {
+                    OutlinedButton(onClick = { onAction("pair", pair.first, pair.second) }) { Text(stringResource(R.string.players_pair)) }
                 }
             }
         }

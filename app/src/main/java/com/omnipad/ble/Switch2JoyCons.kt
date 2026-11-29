@@ -196,12 +196,16 @@ class Switch2JoyCons(
             if (initDone) send(ledCommand(player))
         }
 
+        private val blinkEnd = Runnable { if (gatt != null) send(ledCommand(player)) }
+
         /** Blinks the player LED for 1.5 s (gesture confirmation), then back to solid. */
         fun blink(p: Int) {
             player = p.coerceIn(1, 4)
             if (!initDone) return
-            send(ledCommand(player, blink = true))
-            main.postDelayed({ if (gatt != null) send(ledCommand(player)) }, 1500)
+            // Spaced from the solid LED write sent just before (GATT refuses overlapping writes).
+            main.removeCallbacks(blinkEnd)
+            main.postDelayed({ if (gatt != null) send(ledCommand(player, blink = true)) }, 150)
+            main.postDelayed(blinkEnd, 1650)
         }
 
         @Volatile var battery: Int? = null
