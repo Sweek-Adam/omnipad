@@ -33,6 +33,7 @@ class BridgeForegroundService : Service() {
 
         private const val EXTRA_CONFIG = "config"
         private const val ACTION_UPDATE = "update"
+        private const val ACTION_RECENTER = "recenter"
         private const val CHANNEL = "bridge"
         private const val ACTION_STOP = "stop"
 
@@ -49,6 +50,12 @@ class BridgeForegroundService : Service() {
                 Intent(context, BridgeForegroundService::class.java).setAction(ACTION_UPDATE)
                     .putExtra(EXTRA_CONFIG, c.toBundle()),
             )
+        }
+
+        /** Measures the gyro drift now (controller lying still). */
+        fun recenterGyro(context: Context) {
+            if (!running.value) return
+            context.startService(Intent(context, BridgeForegroundService::class.java).setAction(ACTION_RECENTER))
         }
 
         fun stop(context: Context) {
@@ -119,6 +126,10 @@ class BridgeForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_RECENTER) {
+            bridge?.let { b -> runCatching { b.recenterGyro() } }
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_UPDATE) {
             val c = intent.getBundleExtra(EXTRA_CONFIG)?.let { BridgeConfig.fromBundle(it) } ?: return START_NOT_STICKY
             config = c

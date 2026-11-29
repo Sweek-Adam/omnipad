@@ -126,6 +126,8 @@ class MainActivity : ComponentActivity() {
                         initialCursor = prefs.getInt("cursor", 0),
                         initialSpeed = prefs.getInt("speed", 1500),
                         initialSens = prefs.getInt("sens", 5),
+                        initialMotion = prefs.getBoolean("motion", true),
+                        onSaveMotion = { prefs.edit().putBoolean("motion", it).apply() },
                         initialRumble = prefs.getBoolean("rumble", true),
                         initialRumbleIntensity = prefs.getInt("rumbleIntensity", 100),
                         initialPhoneRumble = prefs.getBoolean("phoneRumble", false),
@@ -177,6 +179,7 @@ class MainActivity : ComponentActivity() {
         initialProfile: Int, initialLayout: Boolean, initialS1: Boolean, initialS2: Boolean,
         initialPads: Boolean,
         initialCursor: Int, initialSpeed: Int, initialSens: Int,
+        initialMotion: Boolean, onSaveMotion: (Boolean) -> Unit,
         initialRumble: Boolean, initialRumbleIntensity: Int, initialPhoneRumble: Boolean,
         onSaveRumble: (Boolean, Int, Boolean) -> Unit,
         onSavePointer: (Int, Int, Int) -> Unit,
@@ -193,11 +196,13 @@ class MainActivity : ComponentActivity() {
         var rumbleOn by remember { mutableStateOf(initialRumble) }
         var rumbleIntensity by remember { mutableFloatStateOf(initialRumbleIntensity.toFloat()) }
         var phoneRumble by remember { mutableStateOf(initialPhoneRumble) }
+        var motionOn by remember { mutableStateOf(initialMotion) }
         fun currentConfig() = BridgeConfig(
             profileId = profile, nintendoLayout = layout, switch1 = s1, switch2 = s2, gamepads = pads,
             cursorMode = if (profile == Profile.DUALSENSE) cursor else 0,
             speed = speed.toInt(), sensitivity = sens.toInt(),
             rumbleEnabled = rumbleOn, rumbleIntensity = rumbleIntensity.toInt(), phoneRumbleFallback = phoneRumble,
+            motionEnabled = motionOn,
         )
         fun pushRumble() {
             onSaveRumble(rumbleOn, rumbleIntensity.toInt(), phoneRumble)
@@ -385,6 +390,28 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
+            val hasGyro = profile != Profile.XBOX
+            CollapsibleCard(
+                "card_motion", "6. Gyroscope",
+                summary = when { !hasGyro -> "Indisponible (Xbox)"; motionOn -> "Activé"; else -> "Désactivé" },
+            ) {
+                ToggleRow("Gyroscope", motionOn && hasGyro, !running && hasGyro) { motionOn = it; onSaveMotion(it) }
+                if (!hasGyro) {
+                    Text("La manette Xbox n'a pas de gyroscope.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    Text(
+                        "Les émulateurs et jeux qui lisent le gyroscope d'une manette le verront " +
+                            "(Joy-Con droite en priorité, comme sur Switch).",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedButton(
+                        onClick = { BridgeForegroundService.recenterGyro(this@MainActivity) },
+                        enabled = running && motionOn,
+                    ) { Text("Recentrer (manette posée à plat)") }
+                    if (running && motionOn) MotionReadout(profile)
+                }
+            }
+
             if (status.isNotBlank()) {
                 Card(Modifier.fillMaxWidth()) {
                     Text(
@@ -442,13 +469,46 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Vibrates OmniPad's virtual pad through Android, exactly like a game would. */
-    private fun testRumble(profileId: Int) {
+    /** OmniPad's virtual pad as Android sees it, or null. */
+    private fun virtualPadDevice(profileId: Int): android.view.InputDevice? {
         val wanted = Profile.forId(profileId)
-        val device = android.view.InputDevice.getDeviceIds().asSequence()
+        return android.view.InputDevice.getDeviceIds().asSequence()
             .mapNotNull { android.view.InputDevice.getDevice(it) }
             .firstOrNull { it.vendorId == wanted.vendor && it.productId == wanted.product && it.name == wanted.deviceName }
-        val vibrator = device?.vibratorManager?.defaultVibrator
+    }
+
+    /** Live accelerometer / gyroscope values read through Android's InputDevice sensor API. */
+    @Composable
+    private fun MotionReadout(profileId: Int) {
+        var text by remember { mutableStateOf("Recherche des capteurs…") }
+        androidx.compose.runtime.DisposableEffect(profileId) {
+            val sm = virtualPadDevice(profileId)?.sensorManager
+            val accel = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+            val gyro = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_GYROSCOPE)
+            var a = FloatArray(3)
+            var g = FloatArray(3)
+            val listener = object : android.hardware.SensorEventListener {
+                override fun onSensorChanged(e: android.hardware.SensorEvent) {
+                    if (e.sensor.type == android.hardware.Sensor.TYPE_ACCELEROMETER) a = e.values.copyOf() else g = e.values.copyOf()
+                    text = "Accél. (m/s²) : %.2f  %.2f  %.2f\nGyro (rad/s) : %.3f  %.3f  %.3f"
+                        .format(a[0], a[1], a[2], g[0], g[1], g[2])
+                }
+                override fun onAccuracyChanged(s: android.hardware.Sensor?, accuracy: Int) {}
+            }
+            if (accel == null && gyro == null) {
+                text = "Android ne voit pas encore les capteurs de la manette virtuelle."
+            } else {
+                accel?.let { sm.registerListener(listener, it, android.hardware.SensorManager.SENSOR_DELAY_UI) }
+                gyro?.let { sm.registerListener(listener, it, android.hardware.SensorManager.SENSOR_DELAY_UI) }
+            }
+            onDispose { sm?.unregisterListener(listener) }
+        }
+        Text(text, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+    }
+
+    /** Vibrates OmniPad's virtual pad through Android, exactly like a game would. */
+    private fun testRumble(profileId: Int) {
+        val vibrator = virtualPadDevice(profileId)?.vibratorManager?.defaultVibrator
         if (vibrator == null || !vibrator.hasVibrator()) {
             android.widget.Toast.makeText(this, "Manette virtuelle introuvable ou sans vibration", android.widget.Toast.LENGTH_SHORT).show()
             return

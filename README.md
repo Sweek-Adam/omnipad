@@ -49,6 +49,7 @@ jeux qui le lisent.
 | Mode souris, clics, défilement, réglages | ⏳ à confirmer |
 | Capteur optique Joy-Con 2 | ⏳ à confirmer |
 | Vibrations (Joy-Con 2, Joy-Con 1, manettes réelles, téléphone) | ⏳ codées, à essayer sur matériel |
+| Gyroscope (capteurs Android, profils PS5 / Switch Pro) | ⏳ codé ; orientation des axes Joy-Con à régler sur matériel |
 | Joy-Con Switch 1 | ⏳ non testé (pas de matériel) |
 | Manette Xbox / PS ré-exposée | ⏳ non testé (pas de matériel) |
 | Guide Shizuku (détection automatique des étapes) | ✅ testé |
