@@ -208,6 +208,7 @@ class MainActivity : ComponentActivity() {
         var phoneRumble by remember { mutableStateOf(initialPhoneRumble) }
         var motionOn by remember { mutableStateOf(initialMotion) }
         var mergeAll by remember { mutableStateOf(initialMergeAll) }
+        var autoStart by remember { mutableStateOf(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("autoStart", false)) }
         val playersJson by BridgeForegroundService.players.collectAsState()
         fun currentConfig() = BridgeConfig(
             profileId = profile, nintendoLayout = layout, switch1 = s1, switch2 = s2, gamepads = pads,
@@ -328,6 +329,10 @@ class MainActivity : ComponentActivity() {
                         "Pas d'appairage système : après « Démarrer », maintenez le bouton SYNC de chaque Joy-Con 2.",
                         style = MaterialTheme.typography.bodySmall,
                     )
+                }
+                ToggleRow("Démarrer automatiquement quand une manette se connecte", autoStart, true) {
+                    autoStart = it
+                    getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("autoStart", it).apply()
                 }
                 TintedBlock(brush = FamilyColors.gamepadsBrush) {
                     ToggleRow("Manettes Xbox / PS / Stadia / autres", pads, !running) { pads = it }

@@ -9,7 +9,7 @@ class BridgeConfigTest {
         val c = BridgeConfig(
             profileId = 1, nintendoLayout = true, switch1 = false, switch2 = true, gamepads = true,
             cursorMode = 1, speed = 2300, sensitivity = 7,
-            rumbleEnabled = false, rumbleIntensity = 40, phoneRumbleFallback = true, motionEnabled = false, mergeAll = true,
+            rumbleEnabled = false, rumbleIntensity = 40, phoneRumbleFallback = true, motionEnabled = false, mergeAll = true, autoStart = true,
         )
         assertEquals(c, BridgeConfig.fromMap(c.toMap()))
     }
@@ -23,5 +23,6 @@ class BridgeConfigTest {
         assertEquals(1500, c.speed)
         assertEquals(true, c.motionEnabled)
         assertEquals(false, c.mergeAll)
+        assertEquals(false, c.autoStart)
     }
 }

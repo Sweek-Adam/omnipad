@@ -41,10 +41,11 @@ class BridgeForegroundService : Service() {
         private const val CHANNEL = "bridge"
         private const val ACTION_STOP = "stop"
 
+        fun startIntent(context: Context, c: BridgeConfig): Intent =
+            Intent(context, BridgeForegroundService::class.java).putExtra(EXTRA_CONFIG, c.toBundle())
+
         fun start(context: Context, c: BridgeConfig) {
-            context.startForegroundService(
-                Intent(context, BridgeForegroundService::class.java).putExtra(EXTRA_CONFIG, c.toBundle()),
-            )
+            context.startForegroundService(startIntent(context, c))
         }
 
         /** Applies live settings (pointer speed / sensitivity, rumble) to a running bridge. */
