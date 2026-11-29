@@ -25,6 +25,7 @@ object ConfigStore {
             mergeAll = p.getBoolean("mergeAll", false),
             autoStart = p.getBoolean("autoStart", false),
             remap = RemapStore.activeText(context),
+            dsu = p.getBoolean("dsu", false),
         )
     }
 }

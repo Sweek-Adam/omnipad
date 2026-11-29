@@ -318,6 +318,17 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
             PointerHelp()
         }
 
+        CollapsibleCard("guide_dsu", "Gyroscope dans les émulateurs (DSU)", defaultExpanded = false) {
+            BulletList(
+                listOf(
+                    "La plupart des jeux et émulateurs lisent le gyroscope directement sur la manette virtuelle (profils PS5 et Switch Pro).",
+                    "Certains émulateurs le lisent en « DSU / Cemuhook » : activez « Serveur DSU » dans la carte « Gyroscope ».",
+                    "Dans l'émulateur, choisissez la source de mouvement DSU / Cemuhook, adresse 127.0.0.1, port 26760.",
+                    "Les joueurs 1 à 4 correspondent aux emplacements 1 à 4. Le serveur n'écoute que sur le téléphone lui-même.",
+                ),
+            )
+        }
+
         CollapsibleCard("guide_trouble", "En cas de problème", defaultExpanded = false) {
             BulletList(
                 listOf(

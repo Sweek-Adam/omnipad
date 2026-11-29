@@ -238,6 +238,7 @@ class MainActivity : ComponentActivity() {
         var phoneRumble by remember { mutableStateOf(initialPhoneRumble) }
         var motionOn by remember { mutableStateOf(initialMotion) }
         var mergeAll by remember { mutableStateOf(initialMergeAll) }
+        var dsuOn by remember { mutableStateOf(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("dsu", false)) }
         var autoStart by remember { mutableStateOf(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("autoStart", false)) }
         val playersJson by BridgeForegroundService.players.collectAsState()
         fun currentConfig() = BridgeConfig(
@@ -246,6 +247,7 @@ class MainActivity : ComponentActivity() {
             speed = speed.toInt(), sensitivity = sens.toInt(),
             rumbleEnabled = rumbleOn, rumbleIntensity = rumbleIntensity.toInt(), phoneRumbleFallback = phoneRumble,
             motionEnabled = motionOn, mergeAll = mergeAll, remap = RemapStore.activeText(this@MainActivity),
+            dsu = dsuOn,
         )
         fun pushRumble() {
             onSaveRumble(rumbleOn, rumbleIntensity.toInt(), phoneRumble)
@@ -511,6 +513,15 @@ class MainActivity : ComponentActivity() {
                         enabled = running && motionOn,
                     ) { Text("Recentrer (manette posée à plat)") }
                     if (running && motionOn) MotionReadout(profile)
+                    ToggleRow("Serveur DSU pour émulateurs", dsuOn, !running) {
+                        dsuOn = it
+                        getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("dsu", it).apply()
+                    }
+                    Text(
+                        "Pour les émulateurs qui lisent le gyroscope en « DSU / Cemuhook » : adresse 127.0.0.1, port 26760. " +
+                            "Joueurs 1 à 4 = emplacements 1 à 4.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
 

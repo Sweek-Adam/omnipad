@@ -35,6 +35,11 @@ Une manette pour tous vos jeux. OmniPad prend vos manettes et les expose à Andr
 - **Batterie** de chaque manette dans la carte Joueurs et la notification ; alerte sous 15 %.
 - **Écran « Tester »** : boutons, sticks et gâchettes de chaque manette virtuelle en direct, et test de vibration.
 
+### Gyroscope dans les émulateurs (DSU)
+
+Option « Serveur DSU » (carte Gyroscope) : protocole Cemuhook sur `127.0.0.1:26760`, joueurs 1-4 = emplacements 1-4,
+pour les émulateurs qui lisent le mouvement de cette façon.
+
 ### Remappage
 
 Profils nommés (carte « Remappage ») : chaque bouton peut envoyer un autre bouton ou rien, les sticks peuvent être
@@ -76,6 +81,7 @@ jeux qui le lisent.
 | Plusieurs joueurs, gestes, voyants | ⏳ codés et testés en unitaire, à essayer sur matériel |
 | Tuile, démarrage auto, batterie, écran de test | ⏳ codés, à essayer sur matériel |
 | Remappage | ⏳ codé et testé en unitaire, à essayer sur matériel |
+| Serveur DSU | ⏳ codé et testé en unitaire, à essayer avec un émulateur |
 | Joy-Con Switch 1 | ⏳ non testé (pas de matériel) |
 | Manette Xbox / PS ré-exposée | ⏳ non testé (pas de matériel) |
 | Guide Shizuku (détection automatique des étapes) | ✅ testé |
