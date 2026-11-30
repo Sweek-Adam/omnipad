@@ -82,8 +82,9 @@ object Widgets {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    /** Redraws the widgets that show OmniPad's state (after a start, a stop or a controller change). */
+    /** Redraws the widgets that show OmniPad's state or the saved type (start, stop, controller or type change). */
     fun refreshStatus(context: Context) {
         runCatching { OmniPadWidget.updateAll(context) }
+        runCatching { OmniPadProfileWidget.updateAll(context) }
     }
 }

@@ -583,4 +583,6 @@
     <string name="diag_share">Share</string>
     <string name="diag_copied">Diagnostic report copied</string>
     <string name="diag_subject">OmniPad diagnostic report</string>
+    <string name="widget_profile_label">OmniPad controller type</string>
+    <string name="widget_profile_description">Switch the emulated controller between Xbox, PS5 and Switch Pro</string>
 </resources>

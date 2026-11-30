@@ -11,6 +11,7 @@ import com.omnipad.BridgeForegroundService
 import com.omnipad.ConfigStore
 import com.omnipad.JoyCon1Leds
 import com.omnipad.RemapStore
+import com.omnipad.Widgets
 import com.omnipad.shell.Profile
 
 /**
@@ -83,6 +84,14 @@ class AppState(private val context: Context, private val onStartRequest: (Bridge
         settings.edit().putInt("profile", c.profileId).putBoolean("layout", c.nintendoLayout)
             .putBoolean("s1", c.switch1).putBoolean("s2", c.switch2)
             .putBoolean("pads", c.gamepads).apply()
+        Widgets.refreshStatus(context)
+    }
+
+    /** Type chosen in the selector: saved at once, so the type widget (and the tile's next start) show it. */
+    fun selectProfile(id: Int) {
+        profile = id
+        settings.edit().putInt("profile", id).apply()
+        Widgets.refreshStatus(context)
     }
 
     fun start() {

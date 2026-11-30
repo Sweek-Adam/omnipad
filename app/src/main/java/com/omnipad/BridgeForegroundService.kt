@@ -227,6 +227,17 @@ class BridgeForegroundService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
+        /**
+         * Saves [type] as the default emulated type (type widget). While OmniPad runs, the bridge is recreated with it
+         * like with the notification's Type action; while stopped it is only saved. Main thread.
+         */
+        fun setDefaultType(context: Context, type: Int) {
+            val s = instance
+            if (s != null && running.value) { s.applyDefaultType(type); return }
+            context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putInt("profile", type).apply()
+            Widgets.refreshStatus(context.applicationContext)
+        }
+
         /** Widgets redrawn at most this often while OmniPad runs (start and stop are drawn at once). */
         private const val WIDGET_MIN_INTERVAL_MS = 3000L
     }

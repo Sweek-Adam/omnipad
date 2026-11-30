@@ -79,7 +79,7 @@ fun SettingsScreen(
         TabHeader(stringResource(R.string.tab_settings))
         SurfaceCard {
             Text(stringResource(R.string.card_profile_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            ProfileSelector(app.profile, enabled = !running) { app.profile = it }
+            ProfileSelector(app.profile, enabled = !running) { app.selectProfile(it) }
             ToggleRow(stringResource(R.string.card_profile_nintendo_layout), app.layout, !running) { app.layout = it }
             Hint(stringResource(if (app.layout) R.string.card_profile_layout_label else R.string.card_profile_layout_position))
             if (running) Hint(stringResource(R.string.settings_profile_locked))
