@@ -118,4 +118,16 @@ class AppProfilesTest {
     }
 
     @Test fun nextType_unknown_isXbox() = org.junit.Assert.assertEquals(0, nextControllerType(7))
+
+    @Test fun widgetGames_skipsUninstalled_keepsOrder() {
+        val rules = listOf(AppRule("a.b", 0, null), AppRule("gone.app", 1, null), AppRule("c.d", 2, null))
+        assertEquals(listOf("a.b", "c.d"), widgetGames(rules, { it != "gone.app" }))
+    }
+
+    @Test fun widgetGames_atMostMax() {
+        val rules = (1..10).map { AppRule("p.a$it", 0, null) }
+        assertEquals((1..8).map { "p.a$it" }, widgetGames(rules, { true }))
+    }
+
+    @Test fun widgetGames_none() = assertEquals(emptyList<String>(), widgetGames(emptyList(), { true }))
 }

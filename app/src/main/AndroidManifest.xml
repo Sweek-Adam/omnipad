@@ -95,6 +95,27 @@
         </receiver>
 
         <receiver
+            android:name=".OmniPadGamesWidget"
+            android:exported="true"
+            android:label="@string/widget_games_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/omnipad_games_widget_info" />
+        </receiver>
+
+        <!-- Tap on a game of the "My games" widget: starts OmniPad, opens the game, shows nothing itself. -->
+        <activity
+            android:name=".GameLaunchActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <receiver
             android:name=".update.InstallResultReceiver"
             android:exported="false" />
 

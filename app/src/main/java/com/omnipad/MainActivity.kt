@@ -62,6 +62,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Extra set by the tile when Shizuku is not ready: open the Shizuku setup. */
         const val EXTRA_OPEN_GUIDE = "open_guide"
+        /** Opens the Per-app profiles page (empty "My games" widget). */
+        const val EXTRA_OPEN_APP_PROFILES = "open_app_profiles"
     }
 
     private var pendingStart: BridgeConfig? = null
@@ -134,6 +136,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             val notReady = !SetupState.read(this).ready && !UiPrefs.setupDismissed()
             if (notReady || intent.getBooleanExtra(EXTRA_OPEN_GUIDE, false)) push(Route.Setup)
+            else if (intent.getBooleanExtra(EXTRA_OPEN_APP_PROFILES, false)) push(Route.Settings(SettingsPage.APP_PROFILES))
         }
 
         setContent {
@@ -252,6 +255,8 @@ class MainActivity : ComponentActivity() {
                 onEditTouch = { push(Route.Touch(it)) },
                 onEditRemap = { push(Route.Remap(it)) },
                 onImported = {
+                    com.omnipad.Widgets.refreshGames(this@MainActivity)
+                    com.omnipad.Widgets.refreshStatus(this@MainActivity)
                     app.remapVersion++
                     importVersion.intValue++
                 },

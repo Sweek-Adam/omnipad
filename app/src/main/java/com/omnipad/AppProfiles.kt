@@ -22,6 +22,10 @@ val PROFILE_LABELS = listOf("Xbox", "PS5", "Switch Pro")
 /** The emulated type after [current] (Xbox → PS5 → Switch Pro → Xbox); an unknown id goes back to Xbox. */
 fun nextControllerType(current: Int): Int = if (current !in PROFILE_LABELS.indices) 0 else (current + 1) % PROFILE_LABELS.size
 
+/** Games shown by the "My games" widget: the packages of the rules, in their order, installed ones only, at most [max]. */
+fun widgetGames(rules: List<AppRule>, isInstalled: (String) -> Boolean, max: Int = 8): List<String> =
+    rules.asSequence().map { it.packageName }.distinct().filter(isInstalled).take(max).toList()
+
 /** Emulated controller types a rule can choose (shell.Profile ids: Xbox, PS5, Switch Pro). */
 private val RULE_PROFILES = 0..2
 private val PACKAGE_NAME = Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*")

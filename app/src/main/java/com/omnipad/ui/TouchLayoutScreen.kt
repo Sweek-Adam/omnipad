@@ -164,6 +164,7 @@ private fun enableTouchRule(context: Context, pkg: String) {
     if (i >= 0) rules[i] = rules[i].copy(touch = true)
     else rules += AppRule(pkg, prefs.getInt("profile", 0).coerceIn(PROFILE_LABELS.indices), null, touch = true)
     prefs.edit().putString(APP_RULES_KEY, encodeAppRules(rules)).apply()
+    com.omnipad.Widgets.refreshGames(context)
 }
 
 /**

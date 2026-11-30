@@ -585,4 +585,8 @@
     <string name="diag_subject">Rapport de diagnostic OmniPad</string>
     <string name="widget_profile_label">Type de manette OmniPad</string>
     <string name="widget_profile_description">Choisissez la manette émulée : Xbox, PS5 ou Switch Pro</string>
+    <string name="widget_games_title">Mes jeux</string>
+    <string name="widget_games_label">OmniPad : mes jeux</string>
+    <string name="widget_games_description">Vos jeux avec un profil par application : un appui démarre OmniPad et ouvre le jeu</string>
+    <string name="widget_games_empty">Ajoutez des profils par application dans OmniPad</string>
 </resources>

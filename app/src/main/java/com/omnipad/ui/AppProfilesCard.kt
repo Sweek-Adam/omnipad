@@ -93,6 +93,7 @@ fun AppProfilesCard(onEditTouch: (String) -> Unit) {
     fun save() {
         prefs.edit().putString(APP_RULES_KEY, encodeAppRules(rules)).apply()
         BridgeForegroundService.pushTouchLayouts(context)
+        com.omnipad.Widgets.refreshGames(context)
     }
     CollapsibleCard(
         "card_app_profiles", stringResource(R.string.card_app_profiles_title),

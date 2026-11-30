@@ -87,4 +87,9 @@ object Widgets {
         runCatching { OmniPadWidget.updateAll(context) }
         runCatching { OmniPadProfileWidget.updateAll(context) }
     }
+
+    /** Redraws the "My games" widget (per-app rules changed). */
+    fun refreshGames(context: Context) {
+        runCatching { OmniPadGamesWidget.updateAll(context.applicationContext) }
+    }
 }

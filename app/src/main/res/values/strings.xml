@@ -585,4 +585,8 @@
     <string name="diag_subject">OmniPad diagnostic report</string>
     <string name="widget_profile_label">OmniPad controller type</string>
     <string name="widget_profile_description">Switch the emulated controller between Xbox, PS5 and Switch Pro</string>
+    <string name="widget_games_title">My games</string>
+    <string name="widget_games_label">OmniPad: my games</string>
+    <string name="widget_games_description">Your games with a per-app profile: a tap starts OmniPad and opens the game</string>
+    <string name="widget_games_empty">Add per-app profiles in OmniPad</string>
 </resources>
