@@ -376,8 +376,15 @@ class PlayerHub(
     @Synchronized
     fun setTouchMuted(on: Boolean) {
         touchMuted = on
-        pads[1]?.setTouchMode(on)
-        pads[1]?.setMuted(mutedFor(1))
+        // On: muted first, so the state in touch mode (Select as a plain button, the real sticks) never reaches
+        // the game. Off: back to normal mode while still muted, then unmuted with the normal state.
+        if (on) {
+            pads[1]?.setMuted(mutedFor(1))
+            pads[1]?.setTouchMode(true)
+        } else {
+            pads[1]?.setTouchMode(false)
+            pads[1]?.setMuted(mutedFor(1))
+        }
     }
 
     private fun padFor(slot: Int): VirtualPad? {

@@ -312,4 +312,17 @@ class PlayerHubTest {
         h2.updateMotion("F:pad:/dev/input/event9", drift)
         assertEquals(0f, h2.dsuSlot(0, 0).motion!!.gx, 0.01f)
     }
+
+    @Test
+    fun touchActivation_sendsNothingButReleasesToThePad() {
+        // Select held (mouse shift) and a stick deflected: turning touch on must not leak one frame of the
+        // touch-mode state (Select as a plain button, the real stick) to the game before the pad is muted.
+        val h = hub()
+        h.update("F:pad:/dev/input/event9", PadInput(true, Btn.MINUS, lx = 30000))
+        val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
+        val before = sink.events.getValue(pad1).size
+        h.setTouchMuted(true)
+        val after = sink.events.getValue(pad1).drop(before)
+        assertTrue(after.map { it.toList() }.toString(), after.all { it[2] == 0 })
+    }
 }
