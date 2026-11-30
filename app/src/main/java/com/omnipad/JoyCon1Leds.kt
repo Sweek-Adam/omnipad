@@ -12,13 +12,13 @@ private val PLAYER_LED = Regex(":player-(\\d+)$")
 
 /**
  * Which of a Joy-Con 1's lights to turn on for [player]: index in [lightNames] → on/off. Only the four
- * "…:player-1..4" LEDs count (the blue "player-5" Home ring is left alone). One LED per player number,
- * as on the Joy-Con 2.
+ * "…:player-1..4" LEDs count (the blue "player-5" Home ring is left alone). Switch 1 style: player N
+ * lights LEDs 1 to N.
  */
 fun jc1LedStates(player: Int, lightNames: List<String>): Map<Int, Boolean> = buildMap {
     lightNames.forEachIndexed { i, name ->
         val n = PLAYER_LED.find(name)?.groupValues?.get(1)?.toIntOrNull() ?: return@forEachIndexed
-        if (n in 1..4) put(i, n == player)
+        if (n in 1..4) put(i, n <= player)
     }
 }
 

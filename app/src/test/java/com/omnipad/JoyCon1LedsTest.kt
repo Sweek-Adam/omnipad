@@ -13,12 +13,18 @@ class JoyCon1LedsTest {
         "0005:057E:2007.000D:green:player-4",
     )
 
+    // Switch 1 style: player N lights LEDs 1..N.
     @Test
-    fun player2_lightsOnlyTheSecondLed() {
+    fun player2_lightsTheFirstTwoLeds() {
         assertEquals(
-            mapOf(0 to false, 1 to false, 3 to true, 4 to false),
+            mapOf(0 to true, 1 to false, 3 to true, 4 to false),
             jc1LedStates(2, names),
         )
+    }
+
+    @Test
+    fun player4_lightsAllFour() {
+        assertEquals(mapOf(0 to true, 1 to true, 3 to true, 4 to true), jc1LedStates(4, names))
     }
 
     @Test
