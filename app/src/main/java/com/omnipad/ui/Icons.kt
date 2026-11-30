@@ -86,7 +86,7 @@ fun RoundBackButton(onClick: () -> Unit) {
 }
 
 /** Simple line icons drawn on a 24 x 24 grid (the app has no icon library). */
-enum class LineIcon { HOME, GAMEPAD, SLIDERS, CHEVRON, CHECK, PLAY, STOP, DRAG, GYRO, STICK, TEST, CALIBRATE, PROFILES }
+enum class LineIcon { HOME, GAMEPAD, SLIDERS, CHEVRON, CHECK, PLAY, STOP, DRAG, GYRO, STICK, TEST, CALIBRATE, PROFILES, APPS, TOUCH }
 
 @Composable
 fun LineIconView(icon: LineIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 22.dp) {
@@ -133,6 +133,10 @@ fun LineIconView(icon: LineIcon, tint: Color, modifier: Modifier = Modifier, siz
             LineIcon.TEST -> { ring(12f, 12f, 8f); poly(8f, 12f, 11f, 15f, 16f, 9f) }
             LineIcon.CALIBRATE -> { ring(12f, 12f, 7f); line(12f, 2f, 12f, 6f); line(12f, 18f, 12f, 22f); line(2f, 12f, 6f, 12f); line(18f, 12f, 22f, 12f) }
             LineIcon.PROFILES -> { line(5f, 7f, 19f, 7f); line(5f, 12f, 19f, 12f); line(5f, 17f, 13f, 17f) }
+            LineIcon.APPS -> for ((x, y) in listOf(4f to 4f, 14f to 4f, 4f to 14f, 14f to 14f)) {
+                drawRoundRect(tint, p(x, y), androidx.compose.ui.geometry.Size(6f * u, 6f * u), androidx.compose.ui.geometry.CornerRadius(1.8f * u), style = s)
+            }
+            LineIcon.TOUCH -> { dot(12f, 12f, 2.5f); ring(12f, 12f, 6f); drawArc(tint, 200f, 140f, false, p(2f, 2f), androidx.compose.ui.geometry.Size(20f * u, 20f * u), style = s) }
         }
     }
 }

@@ -204,7 +204,9 @@ class MainActivity : ComponentActivity() {
                         onOpenSetup = { push(Route.Setup) },
                         onTest = { push(Route.Test) },
                         onCalibrate = { push(Route.Calibrate(it)) },
-                        onProfiles = { push(Route.Settings(SettingsPage.REMAP)) },
+                        onButtonProfiles = { push(Route.Settings(SettingsPage.REMAP)) },
+                        onAppProfiles = { push(Route.Settings(SettingsPage.APP_PROFILES)) },
+                        onTouchLayouts = { push(Route.Settings(SettingsPage.TOUCH)) },
                         onPairing = { push(Route.Pairing) },
                     )
                     Tab.CONTROLLERS -> ControllersScreen(

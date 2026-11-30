@@ -561,7 +561,9 @@
     <string name="home_stopped">Arrêté</string>
     <string name="home_profile_label">Manette %1$s</string>
     <string name="home_calibrate">Calibrer</string>
-    <string name="home_profiles">Profils</string>
+    <string name="home_button_profiles">Profils de boutons</string>
+    <string name="home_app_profiles">Profils par appli</string>
+    <string name="home_touch_layouts">Dispositions tactiles</string>
     <string name="home_connected_title">Manettes connectées</string>
     <string name="home_empty_hint">Allumez une manette ou appuyez sur son bouton d\'appairage : elle apparaîtra ici.</string>
     <string name="home_details">Détails</string>

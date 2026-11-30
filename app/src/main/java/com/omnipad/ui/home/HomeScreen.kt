@@ -105,7 +105,9 @@ fun HomeScreen(
     onOpenSetup: () -> Unit,
     onTest: () -> Unit,
     onCalibrate: (CalibrationMode) -> Unit,
-    onProfiles: () -> Unit,
+    onButtonProfiles: () -> Unit,
+    onAppProfiles: () -> Unit,
+    onTouchLayouts: () -> Unit,
     onPairing: () -> Unit,
 ) {
     val running by BridgeForegroundService.running.collectAsState()
@@ -131,7 +133,12 @@ fun HomeScreen(
             ShizukuBanner(shizuku.level, shizuku.current, onOpenSetup)
         }
         Hero(app, running, setup.ready, players.size)
-        QuickActions(connected, onTest, onCalibrate, onProfiles)
+        QuickActions(connected, onTest, onCalibrate)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ShortcutTile(LineIcon.PROFILES, stringResource(R.string.home_button_profiles), Modifier.weight(1f), onButtonProfiles)
+            ShortcutTile(LineIcon.APPS, stringResource(R.string.home_app_profiles), Modifier.weight(1f), onAppProfiles)
+            ShortcutTile(LineIcon.TOUCH, stringResource(R.string.home_touch_layouts), Modifier.weight(1f), onTouchLayouts)
+        }
         SectionTitle(stringResource(R.string.home_connected_title))
         when {
             !running -> EmptyControllers(stringResource(R.string.players_start_hint), onPairing = onPairing)
@@ -141,6 +148,12 @@ fun HomeScreen(
             else -> for (p in players) ControllerRow(p, batteries)
         }
         Details(status)
+        Text(
+            stringResource(R.string.main_credits, com.omnipad.BuildConfig.VERSION_NAME),
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -268,7 +281,7 @@ private fun Hero(app: AppState, running: Boolean, shizukuReady: Boolean, playerC
 }
 
 @Composable
-private fun QuickActions(connected: Boolean, onTest: () -> Unit, onCalibrate: (CalibrationMode) -> Unit, onProfiles: () -> Unit) {
+private fun QuickActions(connected: Boolean, onTest: () -> Unit, onCalibrate: (CalibrationMode) -> Unit) {
     var calibMenu by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         QuickAction(LineIcon.TEST, stringResource(R.string.main_test), Modifier.weight(1f), onTest)
@@ -292,7 +305,23 @@ private fun QuickActions(connected: Boolean, onTest: () -> Unit, onCalibrate: (C
                 }
             }
         }
-        QuickAction(LineIcon.PROFILES, stringResource(R.string.home_profiles), Modifier.weight(1f), onProfiles)
+    }
+}
+
+/** Shortcut to a settings page: icon above a label of up to two lines. */
+@Composable
+private fun ShortcutTile(icon: LineIcon, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.height(84.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(onClick = onClick).padding(horizontal = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        LineIconView(icon, MaterialTheme.colorScheme.primary, size = 20.dp)
+        Text(
+            label, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp, maxLines = 2, lineHeight = 16.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
     }
 }
 

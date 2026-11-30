@@ -561,7 +561,9 @@
     <string name="home_stopped">متوقف</string>
     <string name="home_profile_label">وحدة تحكم %1$s</string>
     <string name="home_calibrate">معايرة</string>
-    <string name="home_profiles">ملفات التعريف</string>
+    <string name="home_button_profiles">ملفات الأزرار</string>
+    <string name="home_app_profiles">ملفات التطبيقات</string>
+    <string name="home_touch_layouts">تخطيطات اللمس</string>
     <string name="home_connected_title">وحدات التحكم المتصلة</string>
     <string name="home_empty_hint">شغّل وحدة تحكم، أو اضغط على زر المزامنة فيها: ستظهر هنا.</string>
     <string name="home_details">التفاصيل</string>

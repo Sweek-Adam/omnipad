@@ -561,7 +561,9 @@
     <string name="home_stopped">Stopped</string>
     <string name="home_profile_label">%1$s controller</string>
     <string name="home_calibrate">Calibrate</string>
-    <string name="home_profiles">Profiles</string>
+    <string name="home_button_profiles">Button profiles</string>
+    <string name="home_app_profiles">Per-app profiles</string>
+    <string name="home_touch_layouts">Touch layouts</string>
     <string name="home_connected_title">Connected controllers</string>
     <string name="home_empty_hint">Turn a controller on, or press its sync button: it shows up here.</string>
     <string name="home_details">Details</string>
