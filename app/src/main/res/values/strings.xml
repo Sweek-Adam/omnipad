@@ -234,6 +234,14 @@
         <item>Tap the button below, then \"Allow all the time\".</item>
     </string-array>
     <string name="guide_step_allow_action">Allow OmniPad</string>
+    <string name="guide_step_battery_title">\"Unrestricted\" battery for Shizuku</string>
+    <string-array name="guide_step_battery_lines">
+        <item>Otherwise the phone (Samsung in particular) puts Shizuku to sleep in the background, and OmniPad can no longer start.</item>
+        <item>Tap the button below: the Shizuku app settings open.</item>
+        <item>Tap \"Battery\", then choose \"Unrestricted\".</item>
+        <item>Come back here: the step ticks itself.</item>
+    </string-array>
+    <string name="guide_step_battery_action">Open Shizuku settings</string>
     <string name="guide_back">Back</string>
     <string name="guide_title">Manual</string>
     <string name="guide_heading">User manual</string>

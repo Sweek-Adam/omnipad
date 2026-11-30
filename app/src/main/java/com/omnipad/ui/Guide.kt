@@ -58,6 +58,8 @@ data class SetupState(
     val wirelessDebugging: Boolean?,
     val shizukuRunning: Boolean,
     val permission: Boolean,
+    /** Shizuku exempt from battery restrictions ("Unrestricted"), so the phone does not freeze it in the background. */
+    val shizukuUnrestricted: Boolean = true,
 ) {
     val ready get() = shizukuRunning && permission
 
@@ -80,7 +82,9 @@ data class SetupState(
             }
             val running = Shizuku.pingBinder()
             val granted = running && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-            return SetupState(installed, dev, wifi, adbWifi, running, granted)
+            val unrestricted = installed &&
+                context.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(SHIZUKU_PACKAGE)
+            return SetupState(installed, dev, wifi, adbWifi, running, granted, unrestricted)
         }
     }
 }
@@ -162,6 +166,16 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
             state.permission,
             stringArrayResource(R.array.guide_step_allow_lines).toList(),
             listOf(stringResource(R.string.guide_step_allow_action) to { if (state.shizukuRunning) Shizuku.requestPermission(1) }),
+        ),
+        Step(
+            stringResource(R.string.guide_step_battery_title),
+            state.shizukuUnrestricted,
+            stringArrayResource(R.array.guide_step_battery_lines).toList(),
+            listOf(
+                stringResource(R.string.guide_step_battery_action) to {
+                    open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$SHIZUKU_PACKAGE")))
+                },
+            ),
         ),
     )
     val current = steps.indexOfFirst { !it.done }.let { if (it < 0) steps.size else it }
