@@ -150,6 +150,7 @@
     <string name="players_sideways_suffix">(horizontale)</string>
     <string name="players_split">Séparer</string>
     <string name="players_sideways">Horizontale</string>
+    <string name="players_drag_hint">Maintenez une carte, puis glissez-la sur une autre : les deux joueurs échangent leur numéro.</string>
     <string name="players_single_hint">Joy-Con seule - maintenez SL+SR pour la passer à l\'horizontale</string>
     <string name="players_pair">Associer</string>
     <string name="players_gestures_hint">Avec OmniPad ouvert à l\'écran : maintenir SL+SR pour séparer une paire · maintenir L+R sur deux Joy-Con horizontales pour les associer. En jeu, ces gestes sont ignorés.</string>

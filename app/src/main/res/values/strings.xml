@@ -150,6 +150,7 @@
     <string name="players_sideways_suffix">(sideways)</string>
     <string name="players_split">Split</string>
     <string name="players_sideways">Sideways</string>
+    <string name="players_drag_hint">Hold a card, then drag it onto another one: the two players swap numbers.</string>
     <string name="players_single_hint">Single Joy-Con - hold SL+SR to turn it sideways</string>
     <string name="players_pair">Pair</string>
     <string name="players_gestures_hint">With OmniPad on screen: hold SL+SR to split a pair · hold L+R on two sideways Joy-Con to pair them. In a game these gestures are ignored.</string>

@@ -133,8 +133,13 @@ fun BulletList(items: List<String>, numbered: Boolean = false, color: Color = Co
 
 /** Small tinted block, e.g. one controller source in the color of its family. */
 @Composable
-fun TintedBlock(color: Color? = null, brush: Brush? = null, content: @Composable ColumnScope.() -> Unit) {
-    val base = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+fun TintedBlock(
+    color: Color? = null,
+    brush: Brush? = null,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val base = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
     val bg = when {
         brush != null -> base.background(brush)
         color != null -> base.background(color.copy(alpha = 0.18f))

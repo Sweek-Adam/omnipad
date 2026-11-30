@@ -13,7 +13,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +76,8 @@ fun sourceLabel(context: Context, key: String): String = context.getString(
 
 /**
  * Players list with the actions the user needs, plus a reminder of the controller gestures.
- * [onAction] receives ("split" | "pair" | "move" | "sideways", a, b).
+ * [onAction] receives ("split" | "pair" | "move" | "sideways" | "upright", a, b); "move" swaps player a with a + b
+ * (drag and drop of a card onto another).
  */
 @Composable
 fun PlayersContent(
@@ -80,11 +95,56 @@ fun PlayersContent(
     }
     // Two sideways halves of opposite sides can be paired again.
     val pair = pairCandidates(active)
+    // Drag and drop: long-press a card, drag it onto another one, the two players swap numbers.
+    val haptics = LocalHapticFeedback.current
+    var dragged by remember { mutableStateOf<Int?>(null) }
+    var dragY by remember { mutableFloatStateOf(0f) }
+    val bounds = remember { HashMap<Int, ClosedFloatingPointRange<Float>>() }
+    fun dropTarget(): Int? {
+        val from = dragged ?: return null
+        val r = bounds[from] ?: return null
+        val centre = (r.start + r.endInclusive) / 2 + dragY
+        return bounds.entries.firstOrNull { it.key != from && centre in it.value }?.key
+    }
+    val target = dropTarget()
+    if (active.size > 1) {
+        Text(stringResource(R.string.players_drag_hint), style = MaterialTheme.typography.bodySmall)
+    }
     for (p in players) {
         if (p.sources.isEmpty()) continue
         val isJoycon = p.sources.all { it.startsWith("L:") || it.startsWith("R:") }
         val color = if (isJoycon) FamilyColors.forJoyCons(p.sources) else FamilyColors.Other
-        TintedBlock(color = color) {
+        val isDragged = dragged == p.slot
+        TintedBlock(
+            color = color,
+            modifier = Modifier
+                .onGloballyPositioned { c ->
+                    val top = c.positionInParent().y
+                    if (!isDragged) bounds[p.slot] = top..(top + c.size.height)
+                }
+                .zIndex(if (isDragged) 1f else 0f)
+                .graphicsLayer {
+                    translationY = if (isDragged) dragY else 0f
+                    if (isDragged) { scaleX = 1.03f; scaleY = 1.03f; shadowElevation = 12f }
+                }
+                .then(if (target == p.slot) Modifier.border(2.dp, color, RoundedCornerShape(12.dp)) else Modifier)
+                .pointerInput(p.slot, players.size) {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = {
+                            dragged = p.slot
+                            dragY = 0f
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        onDrag = { change, amount -> change.consume(); dragY += amount.y },
+                        onDragEnd = {
+                            dropTarget()?.let { to -> onAction("move", p.slot, to - p.slot) }
+                            dragged = null
+                            dragY = 0f
+                        },
+                        onDragCancel = { dragged = null; dragY = 0f },
+                    )
+                },
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(32.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.players_slot_badge, p.slot), color = Color.White, fontWeight = FontWeight.Bold)
@@ -98,8 +158,12 @@ fun PlayersContent(
                         )
                     }
                 }
-                if (p.slot > 1) TextButton(onClick = { onAction("move", p.slot, -1) }) { Text("↑") }
-                if (p.slot < players.size) TextButton(onClick = { onAction("move", p.slot, 1) }) { Text("↓") }
+                if (active.size > 1) {
+                    Text(
+                        "⋮⋮", Modifier.padding(horizontal = 8.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold,
+                    )
+                }
             }
             val halves = p.sources.filter { it.startsWith("L:") || it.startsWith("R:") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
