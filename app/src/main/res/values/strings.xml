@@ -577,4 +577,10 @@
     <string name="notif_type_changed">Controller type: %1$s</string>
     <string name="notif_type_default_saved">Default type: %1$s (the per-app profile still applies)</string>
     <string name="notif_player_line">P%1$d · %2$s</string>
+    <string name="diag_title">Diagnostic report</string>
+    <string name="diag_hint">Versions, Shizuku, controllers, calibrations, settings and the log, to send when you report a problem. Bluetooth addresses are removed.</string>
+    <string name="diag_copy">Copy report</string>
+    <string name="diag_share">Share</string>
+    <string name="diag_copied">Diagnostic report copied</string>
+    <string name="diag_subject">OmniPad diagnostic report</string>
 </resources>

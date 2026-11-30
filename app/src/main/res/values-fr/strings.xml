@@ -577,4 +577,10 @@
     <string name="notif_type_changed">Type de manette : %1$s</string>
     <string name="notif_type_default_saved">Type par défaut : %1$s (le profil par application reste appliqué)</string>
     <string name="notif_player_line">J%1$d · %2$s</string>
+    <string name="diag_title">Rapport de diagnostic</string>
+    <string name="diag_hint">Versions, Shizuku, manettes, calibrations, réglages et journal, à envoyer quand vous signalez un problème. Les adresses Bluetooth sont retirées.</string>
+    <string name="diag_copy">Copier le rapport</string>
+    <string name="diag_share">Partager</string>
+    <string name="diag_copied">Rapport de diagnostic copié</string>
+    <string name="diag_subject">Rapport de diagnostic OmniPad</string>
 </resources>

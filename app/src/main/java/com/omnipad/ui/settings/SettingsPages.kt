@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.omnipad.BridgeForegroundService
 import com.omnipad.BuildConfig
 import com.omnipad.DEFAULT_PROFILE
+import com.omnipad.DiagnosticsCollector
 import com.omnipad.R
 import com.omnipad.RemapProfile
 import com.omnipad.RemapStore
@@ -319,5 +321,37 @@ private fun AboutPage() {
             }
         }
         Hint(stringResource(R.string.about_types_principle))
+    }
+    DiagnosticsSection()
+}
+
+/** Diagnostic report (versions, Shizuku, players, calibrations, settings, log) to copy or share for support. */
+@Composable
+private fun DiagnosticsSection() {
+    val context = LocalContext.current
+    SectionTitle(stringResource(R.string.diag_title))
+    SurfaceCard {
+        Hint(stringResource(R.string.diag_hint))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(
+                onClick = {
+                    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                    clipboard.setPrimaryClip(
+                        android.content.ClipData.newPlainText(context.getString(R.string.diag_title), DiagnosticsCollector.report(context)),
+                    )
+                    android.widget.Toast.makeText(context, R.string.diag_copied, android.widget.Toast.LENGTH_SHORT).show()
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.diag_copy)) }
+            OutlinedButton(
+                onClick = {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.diag_subject))
+                        .putExtra(Intent.EXTRA_TEXT, DiagnosticsCollector.report(context))
+                    context.startActivity(Intent.createChooser(send, context.getString(R.string.diag_share)))
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.diag_share)) }
+        }
     }
 }

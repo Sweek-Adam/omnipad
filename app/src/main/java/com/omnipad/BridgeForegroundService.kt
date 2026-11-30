@@ -123,6 +123,12 @@ class BridgeForegroundService : Service() {
 
         @Volatile private var instance: BridgeForegroundService? = null
 
+        /** Emulated type the running bridge uses (null when stopped), for the diagnostic report. */
+        fun runningType(): Int? = instance?.config?.profileId
+
+        /** True while a per-app rule chose what runs, for the diagnostic report. */
+        fun appRuleApplied(): Boolean = instance?.appProfileActive == true
+
         /** Gestures wanted by the app (true while it is on screen); re-sent whenever the shell service (re)starts. */
         @Volatile private var gesturesWanted = false
 
@@ -398,17 +404,11 @@ class BridgeForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     /**
-     * `adb shell dumpsys activity service com.omnipad/.BridgeForegroundService`: saved calibrations and the player
-     * layout, for support (a release build cannot be inspected otherwise). No personal data.
+     * `adb shell dumpsys activity service com.omnipad/.BridgeForegroundService`: the same diagnostic report as
+     * Settings > About, for support (a release build cannot be inspected otherwise). Bluetooth addresses redacted.
      */
     override fun dump(fd: java.io.FileDescriptor?, writer: java.io.PrintWriter, args: Array<out String>?) {
-        val c = ConfigStore.load(this)
-        writer.println("OmniPad ${BuildConfig.VERSION_NAME} running=${_running.value} connected=${_connected.value}")
-        writer.println("motionAxes=${c.motionAxes}")
-        writer.println("stickCals=${c.stickCals}")
-        writer.println("players=${_players.value}")
-        writer.println("status:")
-        writer.println(_status.value)
+        writer.print(DiagnosticsCollector.report(this))
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
