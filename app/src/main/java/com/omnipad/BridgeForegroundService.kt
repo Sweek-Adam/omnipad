@@ -250,6 +250,8 @@ class BridgeForegroundService : Service() {
         writer.println("motionAxes=${c.motionAxes}")
         writer.println("stickCals=${c.stickCals}")
         writer.println("players=${_players.value}")
+        writer.println("status:")
+        writer.println(_status.value)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

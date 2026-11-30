@@ -316,9 +316,17 @@ class EvdevReader(
     /** Makes one real controller vibrate (0/0 stops). Unknown keys are ignored. */
     fun rumble(sourceKey: String, strong: Int, weak: Int): Boolean = synchronized(devices) {
         // Under the lock: release() closes the fd, whose number may be reused right away.
-        val d = devices.firstOrNull { it.key == sourceKey } ?: return false
-        Native.evdevRumble(d.fd, strong, weak, 0) == 0
+        // The button node: a linked motion node carries the same key but has no force feedback.
+        val d = devices.firstOrNull { it.key == sourceKey && !it.isMotion } ?: return false
+        val r = Native.evdevRumble(d.fd, strong, weak, 0)
+        if (r != 0 && (strong > 0 || weak > 0) && rumbleRefused.add(sourceKey)) {
+            log(ShellText.t("rumble_refused", d.name, -r))
+        }
+        r == 0
     }
+
+    /** Sources whose rumble failure was already reported (once each). */
+    private val rumbleRefused = HashSet<String>()
 
     /** sysfs directory of the HID device behind an event node (shared by its button and motion nodes). */
     private fun hidParent(path: String): String? =

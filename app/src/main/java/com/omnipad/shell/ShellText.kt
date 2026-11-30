@@ -11,6 +11,7 @@ object ShellText {
     private val en = mapOf(
         "native_missing" to "Error: native library not found (%1\$s)",
         "jc1_rumble_unavailable" to "Joy-Con 1 rumble over Bluetooth unavailable (%1\$s)",
+        "rumble_refused" to "%1\$s refused the rumble (error %2\$d)",
         "pad_create_failed" to "Error: could not create the virtual controller",
         "pad_created" to "Virtual controller created: %1\$s",
         "pad_stopped" to "Virtual controller: stopped",
@@ -36,6 +37,7 @@ object ShellText {
     private val fr = mapOf(
         "native_missing" to "Erreur : bibliothèque native introuvable (%1\$s)",
         "jc1_rumble_unavailable" to "Vibration Bluetooth des Joy-Con 1 indisponible (%1\$s)",
+        "rumble_refused" to "%1\$s refuse la vibration (erreur %2\$d)",
         "pad_create_failed" to "Erreur : impossible de créer la manette virtuelle",
         "pad_created" to "Manette virtuelle créée : %1\$s",
         "pad_stopped" to "Manette virtuelle : arrêtée",
