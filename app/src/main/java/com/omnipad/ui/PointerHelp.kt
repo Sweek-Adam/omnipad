@@ -54,7 +54,7 @@ fun PointerHelp() {
                         stringResource(f.title), Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleSmall,
                     )
-                    Text(if (expanded.value) "▾" else "▸", color = Color.White, fontSize = 18.sp)
+                    ExpandChevron(expanded.value, Color.White)
                 }
                 AnimatedVisibility(expanded.value) { BulletList(stringArrayResource(f.lines).toList(), color = Color.White) }
             }

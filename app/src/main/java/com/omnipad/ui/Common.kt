@@ -98,7 +98,7 @@ fun CollapsibleCard(
                         Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Text(if (expanded.value) "▾" else "▸", fontSize = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ExpandChevron(expanded.value, MaterialTheme.colorScheme.onSurfaceVariant)
             }
             AnimatedVisibility(expanded.value) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
@@ -141,10 +141,7 @@ fun TintedBlock(color: Color? = null, brush: Brush? = null, content: @Composable
 fun BackTopBar(title: String, onBack: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
     Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 6.dp) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalButton(onClick = onBack) {
-                Text("←", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("  " + stringResource(R.string.test_back), style = MaterialTheme.typography.titleSmall)
-            }
+            BackButton(stringResource(R.string.test_back), onBack)
             Text(title, Modifier.padding(start = 16.dp).weight(1f), style = MaterialTheme.typography.titleLarge)
             trailing?.invoke()
         }

@@ -184,10 +184,7 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
     // Top bar, always visible: back button + title.
     Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 6.dp) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalButton(onClick = onBack) {
-                Text("←", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("  " + stringResource(R.string.guide_back), style = MaterialTheme.typography.titleSmall)
-            }
+            BackButton(stringResource(R.string.guide_back), onBack)
             Text(
                 stringResource(R.string.guide_title),
                 Modifier.padding(start = 16.dp),
@@ -338,7 +335,7 @@ private fun StepCard(number: Int, step: Step, isCurrent: Boolean) {
                     Modifier.padding(start = 12.dp).weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                if (!isCurrent) Text(if (open) "▾" else "▸", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!isCurrent) ExpandChevron(open, MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (open) {
                 BulletList(step.instructions, numbered = step.instructions.size > 1)

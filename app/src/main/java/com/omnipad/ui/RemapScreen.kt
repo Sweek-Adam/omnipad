@@ -68,10 +68,7 @@ fun RemapScreen(profile: RemapProfile, onSave: (RemapProfile) -> Unit, onBack: (
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 6.dp) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onClick = back) {
-                    Text("←", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("  " + stringResource(R.string.remap_back), style = MaterialTheme.typography.titleSmall)
-                }
+                BackButton(stringResource(R.string.remap_back), back)
                 Text(stringResource(R.string.remap_title), Modifier.padding(start = 16.dp).weight(1f), style = MaterialTheme.typography.titleLarge)
                 Button(onClick = {
                     onSave(RemapProfile(name.ifBlank { profile.name }, Remap(map.toMap(), swap, invL, invR).serialize()))
