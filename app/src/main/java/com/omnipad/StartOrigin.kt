@@ -4,6 +4,7 @@ package com.omnipad
 enum class StartOrigin(val id: String) {
     APP("app"),
     TILE("tile"),
+    WIDGET("widget"),
     AUTO("auto");
 
     companion object {

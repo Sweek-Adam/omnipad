@@ -567,4 +567,10 @@
     <string name="about_types_title">Types de manettes</string>
     <string name="about_types_principle">Plein = Switch 1 · anneau = Switch 2 · pointillés = compatible. La forme ne dépend pas de la couleur : tout le monde les distingue.</string>
     <string name="common_back">Retour</string>
+    <string name="notif_started_widget">Démarré depuis le widget</string>
+    <string name="widget_start">Démarrer</string>
+    <string name="widget_player">J%1$d</string>
+    <string name="widget_player_battery">J%1$d %2$d %%</string>
+    <string name="widget_no_controller">Aucune manette connectée</string>
+    <string name="widget_main_description">État d\'OmniPad, bouton Démarrer / Arrêter et batterie des manettes</string>
 </resources>

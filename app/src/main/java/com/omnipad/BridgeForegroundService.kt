@@ -203,6 +203,24 @@ class BridgeForegroundService : Service() {
         fun stop(context: Context) {
             context.startService(Intent(context, BridgeForegroundService::class.java).setAction(ACTION_STOP))
         }
+
+        /** The Stop action (notification, widget). */
+        fun stopPendingIntent(context: Context): PendingIntent = PendingIntent.getService(
+            context, 1, Intent(context, BridgeForegroundService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        /**
+         * Start button of the widget. Carries no configuration: the service reads the saved one when tapped, so a
+         * setting changed while OmniPad was stopped is never replaced by the one current when the widget was drawn.
+         */
+        fun widgetStartPendingIntent(context: Context): PendingIntent = PendingIntent.getForegroundService(
+            context, 20, Intent(context, BridgeForegroundService::class.java).putExtra(EXTRA_ORIGIN, StartOrigin.WIDGET.id),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+        /** Widgets redrawn at most this often while OmniPad runs (start and stop are drawn at once). */
+        private const val WIDGET_MIN_INTERVAL_MS = 3000L
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -454,6 +472,7 @@ class BridgeForegroundService : Service() {
         main.post(poll)
         main.removeCallbacks(appProfilePoll)
         main.postDelayed(appProfilePoll, APP_PROFILE_POLL_MS)
+        updateWidgets(force = true)
         return START_NOT_STICKY
     }
 
@@ -482,6 +501,7 @@ class BridgeForegroundService : Service() {
             when (StartOrigin.parse(intent?.getStringExtra(EXTRA_ORIGIN))) {
                 StartOrigin.APP -> getString(R.string.notif_started_app)
                 StartOrigin.TILE -> getString(R.string.notif_started_tile)
+                StartOrigin.WIDGET -> getString(R.string.notif_started_widget)
                 StartOrigin.AUTO -> getString(R.string.notif_started_auto, detail ?: getString(R.string.notif_started_auto_unknown))
             },
         )
@@ -570,6 +590,7 @@ class BridgeForegroundService : Service() {
         main.removeCallbacks(poll)
         main.removeCallbacks(appProfilePoll)
         appProfileActive = false
+        updateWidgets(force = true)
     }
 
     override fun onDestroy() {
@@ -598,6 +619,28 @@ class BridgeForegroundService : Service() {
             if (ble != null) append("\n").append(ble)
             if (appLog.isNotEmpty()) append("\n-\n").append(appLog.joinToString("\n"))
         }
+        updateWidgets()
+    }
+
+    /** What the widgets showed last (running, players, batteries) and when they were last redrawn (-1 = never). */
+    private var widgetKey = ""
+    private var widgetLastMs = -1L
+    private val widgetPush = Runnable {
+        widgetLastMs = android.os.SystemClock.elapsedRealtime()
+        Widgets.refreshStatus(applicationContext)
+    }
+
+    /**
+     * Redraws the widgets when what they show changed: at once when [force]d (start, stop), else at most every
+     * [WIDGET_MIN_INTERVAL_MS] (a change in between is sent when that time is up).
+     */
+    private fun updateWidgets(force: Boolean = false) {
+        val key = "${_running.value}|${_players.value}|${_batteries.value}"
+        if (!force && key == widgetKey) return
+        widgetKey = key
+        main.removeCallbacks(widgetPush)
+        if (force) { widgetPush.run(); return }
+        main.postDelayed(widgetPush, widgetUpdateDelay(widgetLastMs, android.os.SystemClock.elapsedRealtime(), WIDGET_MIN_INTERVAL_MS))
     }
 
     private val batteryAlerts = com.omnipad.shell.BatteryAlerts()
@@ -650,10 +693,7 @@ class BridgeForegroundService : Service() {
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
-        val stop = PendingIntent.getService(
-            this, 1, Intent(this, BridgeForegroundService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
+        val stop = stopPendingIntent(this)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_gamepad)
             .setContentTitle(getString(R.string.notif_active_title))
