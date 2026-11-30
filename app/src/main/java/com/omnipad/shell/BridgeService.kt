@@ -116,7 +116,10 @@ class BridgeService : IBridge.Stub() {
         profileLabel = profile.label
         log(ShellText.t("pad_created", profile.deviceName))
         if (c.switch1 || c.gamepads) {
-            reader = EvdevReader(h, c.switch1, c.gamepads, ::log).also { it.start() }
+            reader = EvdevReader(h, c.switch1, c.gamepads, ::log).also { r ->
+                h.calibrationType = r::calibrationType
+                r.start()
+            }
         }
         if (c.dsu) dsu = DsuServer(h, ::log).also { it.start() }
         return "OK"
@@ -248,6 +251,7 @@ class BridgeService : IBridge.Stub() {
         val arr = org.json.JSONArray()
         val families = reader?.families().orEmpty()
         val motion = hub?.motionSources().orEmpty()
+        val names = reader?.names().orEmpty()
         for (info in hub?.snapshot().orEmpty()) {
             val fam = org.json.JSONObject()
             for (k in info.sources) families[k]?.let { fam.put(k, it) }
@@ -260,7 +264,9 @@ class BridgeService : IBridge.Stub() {
                     .put("sideways", org.json.JSONArray(info.sideways))
                     .put("families", fam)
                     .put("addresses", addr)
-                    .put("motion", org.json.JSONArray(info.sources.filter { it in motion })),
+                    .put("motion", org.json.JSONArray(info.sources.filter { it in motion }))
+                    .put("types", org.json.JSONObject().apply { for (k in info.sources) put(k, reader?.calibrationType(k) ?: MotionAxes.typeOf(k)) })
+                    .put("names", org.json.JSONObject().apply { for (k in info.sources) names[k]?.let { put(k, it) } }),
             )
         }
         return arr.toString()

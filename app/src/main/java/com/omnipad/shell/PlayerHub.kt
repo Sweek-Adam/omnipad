@@ -33,6 +33,8 @@ class PlayerHub(
     @Volatile private var remap = Remap.IDENTITY
     @Volatile private var stickCals = StickCals(emptyMap())
     @Volatile private var motionAxes = MotionAxes(emptyMap())
+    /** Calibration type of a source (see calibrationType); the bridge plugs in the reader's device details. */
+    @Volatile var calibrationType: (String) -> String = MotionAxes::typeOf
     @Volatile private var calibrating = false
     @Volatile private var calibrationTarget: String? = null
     private var speed = 1500
@@ -353,7 +355,7 @@ class PlayerHub(
 
     /** Applies the saved stick calibration of this controller type ("<type>.L" / "<type>.R"). */
     private fun calibrateSticks(key: String, input: PadInput): PadInput {
-        val type = MotionAxes.typeOf(key)
+        val type = calibrationType(key)
         var out = input
         stickCals.forKey("$type.L")?.apply(input.lx, input.ly)?.let { (x, y) -> out = out.copy(lx = x, ly = y) }
         stickCals.forKey("$type.R")?.apply(input.rx, input.ry)?.let { (x, y) -> out = out.copy(rx = x, ry = y) }
@@ -418,7 +420,7 @@ class PlayerHub(
         if (!running) return null
         val pad = VirtualPad(
             profile, nintendoLayout, cursorMode, phys = "omnipad/p$slot", sink = sink, clockNs = clockNs,
-            ticker = ticker, motion = motion, withPointer = slot == 1,
+            ticker = ticker, motion = motion, withPointer = slot == 1, calibrationType = { calibrationType(it) },
         )
         pad.setPointer(speed, sensitivity)
         pad.setStickShape(stickDeadzone, stickExponent)

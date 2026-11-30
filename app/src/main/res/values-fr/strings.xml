@@ -374,13 +374,13 @@
     <string name="card_calib_reset_sticks">Réinitialiser la calibration des sticks</string>
     <string name="card_calib_summary">Gyroscope : %1$s · Sticks : %2$s</string>
     <string name="card_calib_none">par défaut</string>
-    <string name="calib_type_pad">Manettes</string>
     <string name="calib_title">Calibration</string>
     <string name="calib_gyro_heading">Calibration du gyroscope</string>
     <string name="calib_sticks_heading">Calibration des sticks</string>
     <string name="calib_need_running">OmniPad n\'est pas démarré ou pas encore relié à Shizuku. Revenez en arrière, démarrez-le et regardez le message d\'état, puis rouvrez la calibration.</string>
     <string name="calib_click_stick">Cliquez le stick de la manette à calibrer</string>
-    <string name="calib_target_type">Le résultat s\'applique à toutes les manettes de ce type : %1$s</string>
+    <string name="calib_target_model">Le résultat s\'applique à toutes les manettes de ce modèle.</string>
+    <string name="calib_target_device">Le résultat s\'applique à cette manette uniquement.</string>
     <string name="calib_step_count">Étape %1$d sur %2$d</string>
     <string name="calib_gyro_step_flat">Posez la manette à plat, boutons vers le plafond, haut de la manette loin de vous</string>
     <string name="calib_gyro_step_standing">Tenez la manette debout devant vous, boutons vers vous, haut de la manette en haut</string>

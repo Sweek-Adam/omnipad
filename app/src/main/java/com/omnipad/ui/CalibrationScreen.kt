@@ -38,6 +38,7 @@ import com.omnipad.BridgeForegroundService
 import com.omnipad.ConfigStore
 import com.omnipad.R
 import com.omnipad.shell.AxisMap
+import com.omnipad.shell.CalibrationLabels
 import com.omnipad.shell.CalibrationResult
 import com.omnipad.shell.Motion
 import com.omnipad.shell.MotionAxes
@@ -57,20 +58,33 @@ enum class CalibrationMode { GYRO, STICKS }
 object CalibrationPrefs {
     const val MOTION_AXES = "motionAxes"
     const val STICK_CALS = "stickCals"
+    const val CALIB_LABELS = "calibLabels"
+    /** Former type shared by every non-Joy-Con controller: no longer applied, so no longer listed. */
+    private const val LEGACY_PAD = "pad"
 
     private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    fun motionAxes(context: Context) = MotionAxes.parse(prefs(context).getString(MOTION_AXES, "") ?: "")
-    fun stickCals(context: Context) = StickCals.parse(prefs(context).getString(STICK_CALS, "") ?: "")
+    fun motionAxes(context: Context) =
+        MotionAxes(MotionAxes.parse(prefs(context).getString(MOTION_AXES, "") ?: "").maps - LEGACY_PAD)
+    fun stickCals(context: Context) = StickCals(
+        StickCals.parse(prefs(context).getString(STICK_CALS, "") ?: "").cals.filterKeys { it.substringBefore('.') != LEGACY_PAD },
+    )
+    fun labels(context: Context) = CalibrationLabels.parse(prefs(context).getString(CALIB_LABELS, "") ?: "")
 
-    fun saveMotion(context: Context, type: String, map: AxisMap) {
+    fun saveMotion(context: Context, type: String, map: AxisMap, label: String? = null) {
         prefs(context).edit().putString(MOTION_AXES, MotionAxes(motionAxes(context).maps + (type to map)).serialize()).apply()
+        label?.let { saveLabel(context, type, it) }
         applyLive(context)
     }
 
-    fun saveSticks(context: Context, cals: Map<String, StickCal>) {
+    fun saveSticks(context: Context, cals: Map<String, StickCal>, type: String? = null, label: String? = null) {
         prefs(context).edit().putString(STICK_CALS, StickCals(stickCals(context).cals + cals).serialize()).apply()
+        if (type != null && label != null) saveLabel(context, type, label)
         applyLive(context)
+    }
+
+    private fun saveLabel(context: Context, type: String, label: String) {
+        prefs(context).edit().putString(CALIB_LABELS, CalibrationLabels(labels(context).labels + (type to label)).serialize()).apply()
     }
 
     fun reset(context: Context, key: String) {
@@ -81,16 +95,18 @@ object CalibrationPrefs {
     private fun applyLive(context: Context) = BridgeForegroundService.update(context, ConfigStore.load(context))
 }
 
-/** Readable name of a controller type ("jc2R", "jc2L", "jc1R", "jc1L", "pad"). */
-fun calibrationTypeLabel(context: Context, type: String): String = context.getString(
-    when (type) {
-        "jc2R" -> R.string.players_source_jc2_right
-        "jc2L" -> R.string.players_source_jc2_left
-        "jc1R" -> R.string.players_source_jc1_right
-        "jc1L" -> R.string.players_source_jc1_left
-        else -> R.string.calib_type_pad
-    },
-)
+/**
+ * Readable name of a calibration type: a Joy-Con ("jc2R"…), or the controller's own saved name for a model
+ * ("playstation-054c-0ce6") or a single "other" device, else its family.
+ */
+fun calibrationTypeLabel(context: Context, type: String): String = when (type) {
+    "jc2R" -> context.getString(R.string.players_source_jc2_right)
+    "jc2L" -> context.getString(R.string.players_source_jc2_left)
+    "jc1R" -> context.getString(R.string.players_source_jc1_right)
+    "jc1L" -> context.getString(R.string.players_source_jc1_left)
+    else -> CalibrationPrefs.labels(context).labels[type]?.takeIf { it.isNotBlank() }
+        ?: sourceLabel(context, "F:pad", type.substringBefore('-'))
+}
 
 /** Mean of motion samples. */
 internal fun meanMotion(s: List<Motion>): Motion = Motion(
@@ -140,6 +156,9 @@ private class CalibUi {
     var stepCaption by mutableStateOf<Int?>(null)
     /** Detected side of a Joy-Con (true = left), null for other controllers: picks the drawing and the step-3 hint. */
     var left by mutableStateOf<Boolean?>(null)
+    /** Calibration type of the picked controller and its own name (saved with the result). */
+    var type = ""
+    var name: String? = null
     var countdown by mutableIntStateOf(0)
     var warning by mutableStateOf<Int?>(null)
     var outcome by mutableStateOf<Outcome?>(null)
@@ -243,8 +262,9 @@ private fun TargetInfo(key: String) {
         Text(sourceLabel(context, key, families[key], key in clones), style = MaterialTheme.typography.titleSmall)
         // A Joy-Con's name already gives its type; other controllers share the "Controllers" settings.
         if (!joyCon) {
+            val type = player?.types?.get(key).orEmpty()
             Text(
-                stringResource(R.string.calib_target_type, calibrationTypeLabel(context, MotionAxes.typeOf(key))),
+                stringResource(if (type.startsWith("other-")) R.string.calib_target_device else R.string.calib_target_model),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -299,6 +319,9 @@ private fun OutcomeView(outcome: Outcome, onRetry: () -> Unit, onBack: () -> Uni
 /** Picks the controller (stick click), runs the steps, then shows the outcome. */
 private suspend fun runAssistant(context: Context, mode: CalibrationMode, lifecycle: Lifecycle, ui: CalibUi) {
     val target = ui.target ?: waitForTarget(lifecycle).also { ui.target = it }
+    val player = parsePlayers(BridgeForegroundService.players.value).firstOrNull { target in it.sources }
+    ui.type = player?.types?.get(target) ?: MotionAxes.typeOf(target)
+    ui.name = player?.names?.get(target)
     ui.left = when {
         target.startsWith("L:") -> true
         target.startsWith("R:") -> false
@@ -382,8 +405,8 @@ private suspend fun runGyro(context: Context, target: String, ui: CalibUi): Outc
     }
     return when (val r = calibrateAxes(poses[0], poses[1], poses[2], poses[3])) {
         is CalibrationResult.Ok -> {
-            val type = MotionAxes.typeOf(target)
-            CalibrationPrefs.saveMotion(context, type, r.map)
+            val type = ui.type
+            CalibrationPrefs.saveMotion(context, type, r.map, ui.name)
             Outcome(
                 true,
                 context.getString(R.string.calib_gyro_ok, calibrationTypeLabel(context, type)),
@@ -407,7 +430,7 @@ private suspend fun runSticks(context: Context, target: String, ui: CalibUi): Ou
     vibrate(context, long = false)
     val circle = sampleFor(STEP_SECONDS, ui) { BridgeForegroundService.rawSticks(target) }.map { it.second }
     if (rest.isEmpty() || circle.isEmpty()) return failure(context, R.string.calib_err_no_sticks)
-    val type = MotionAxes.typeOf(target)
+    val type = ui.type
     val left = StickCal.fromSamples(rest.map { it[0] to it[1] }, circle.map { it[0] to it[1] })
     val right = StickCal.fromSamples(rest.map { it[2] to it[3] }, circle.map { it[2] to it[3] })
     val cals = buildMap {
@@ -415,7 +438,7 @@ private suspend fun runSticks(context: Context, target: String, ui: CalibUi): Ou
         right?.let { put("$type.R", it) }
     }
     if (cals.isEmpty()) return failure(context, R.string.calib_err_sticks_not_moved)
-    CalibrationPrefs.saveSticks(context, cals)
+    CalibrationPrefs.saveSticks(context, cals, type, ui.name)
     val names = listOfNotNull(
         context.getString(R.string.calib_stick_left).takeIf { left != null },
         context.getString(R.string.calib_stick_right).takeIf { right != null },

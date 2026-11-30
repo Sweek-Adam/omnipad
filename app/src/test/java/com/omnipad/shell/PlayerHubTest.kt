@@ -394,4 +394,17 @@ class PlayerHubTest {
         h.updateMotion("F:pad:/dev/input/event11", null)
         assertEquals(emptySet<String>(), h.motionSources())
     }
+
+    @Test
+    fun stickCalibration_followsTheControllerModel() {
+        val h = hub()
+        h.calibrationType = { k -> if (k == "F:pad:/dev/input/event9") "xbox-045e-0b13" else MotionAxes.typeOf(k) }
+        h.setStickCals(StickCals(mapOf(
+            "xbox-045e-0b13.L" to StickCal(2000, 0, -30000, 12000, -32767, 32767),
+            "pad.L" to StickCal(12000, 0, -32767, 32767, -32767, 32767), // old shared type: would centre the stick
+        )))
+        h.update("F:pad:/dev/input/event9", PadInput(true, 0, lx = 12000))
+        val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
+        assertEquals(true, sink.emitted(pad1, Native.EV_ABS, Codes.ABS_X).last() > 32000)
+    }
 }

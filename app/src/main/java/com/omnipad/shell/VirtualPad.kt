@@ -44,6 +44,8 @@ class VirtualPad(
     private val motion: Boolean = false,
     /** Mouse / touchpad and their modifiers (player 1 only). */
     private val withPointer: Boolean = true,
+    /** Calibration type of a source, which picks its gyroscope orientation. */
+    private val calibrationType: (String) -> String = MotionAxes::typeOf,
 ) {
     private var motionFd = -1
     private val motionSelector = MotionSelector { clockNs() / 1_000_000 }
@@ -231,7 +233,7 @@ class VirtualPad(
         motionSelector.update(key, m)
         if (motionSelector.currentKey() != key) return
         lastMotionKey = key
-        val oriented = motionAxes.forType(MotionAxes.typeOf(key)).apply(m)
+        val oriented = motionAxes.forType(calibrationType(key)).apply(m)
         val corrected = gyroBiases.getOrPut(key) { GyroBias() }.feed(oriented)
         lastMotionValue = corrected // also used by the DSU server, even without a motion node (Xbox profile)
         lastMotionAtMs = clockNs() / 1_000_000

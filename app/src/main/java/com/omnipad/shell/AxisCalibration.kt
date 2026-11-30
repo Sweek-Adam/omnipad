@@ -120,3 +120,34 @@ class MotionAxes(val maps: Map<String, AxisMap>) {
         }
     }
 }
+
+private val KNOWN_FAMILIES = setOf("playstation", "xbox", "stadia", "nintendo")
+
+/**
+ * Calibration type of a source: Joy-Con by side and generation ("jc2L"…), known families by model
+ * ("playstation-054c-0ce6": a DualSense and a DualShock 4 differ), other controllers by device (their Bluetooth
+ * address, else their model). Never holds ';', '=' or '.', the separators of the saved calibrations.
+ */
+fun calibrationType(key: String, family: String, vendor: Int, product: Int, uniq: String): String {
+    if (key.startsWith("L:") || key.startsWith("R:")) return MotionAxes.typeOf(key)
+    val model = "%04x-%04x".format(vendor, product)
+    if (family in KNOWN_FAMILIES) return "$family-$model"
+    val id = uniq.lowercase().filter { it.isLetterOrDigit() }
+    return if (id.isNotEmpty()) "other-$id" else "other-$model"
+}
+
+/** Readable name of each calibration type (the controller's own name), saved beside the calibrations. */
+class CalibrationLabels(val labels: Map<String, String>) {
+    fun serialize(): String = labels.entries.sortedBy { it.key }.joinToString(";") { "${it.key}=${clean(it.value)}" }
+
+    companion object {
+        private fun clean(s: String) = s.replace(';', ' ').replace('=', ' ')
+
+        fun parse(text: String): CalibrationLabels = CalibrationLabels(
+            text.split(';').mapNotNull { e ->
+                val k = e.substringBefore('=', "").trim()
+                if (k.isEmpty()) null else k to e.substringAfter('=')
+            }.toMap(),
+        )
+    }
+}

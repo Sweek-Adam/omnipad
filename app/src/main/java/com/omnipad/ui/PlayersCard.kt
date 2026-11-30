@@ -57,6 +57,10 @@ data class PlayerRow(
     val addresses: Map<String, String> = emptyMap(),
     /** Sources whose motion sensors send data (empty for controllers without a gyroscope, such as Xbox ones). */
     val motion: Set<String> = emptySet(),
+    /** Calibration type of each source (per model, or per device for "other" controllers). */
+    val types: Map<String, String> = emptyMap(),
+    /** Name each full controller gives itself ("DualSense Wireless Controller"). */
+    val names: Map<String, String> = emptyMap(),
 ) {
     /** Sources that look like third-party Joy-Con (see isLikelyJoyConClone). */
     fun clones(context: Context): Set<String> =
@@ -77,7 +81,8 @@ fun parsePlayers(json: String): List<PlayerRow> = runCatching {
         val adr = o.optJSONObject("addresses")
         val addresses = adr?.keys()?.asSequence()?.associateWith { adr.getString(it) }.orEmpty()
         val motion = o.optJSONArray("motion")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty()
-        PlayerRow(o.getInt("slot"), list("sources"), list("sideways").toSet(), families, addresses, motion)
+        fun map(name: String) = o.optJSONObject(name)?.let { m -> m.keys().asSequence().associateWith { m.getString(it) } }.orEmpty()
+        PlayerRow(o.getInt("slot"), list("sources"), list("sideways").toSet(), families, addresses, motion, map("types"), map("names"))
     }
 }.getOrDefault(emptyList())
 

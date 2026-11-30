@@ -374,13 +374,13 @@
     <string name="card_calib_reset_sticks">Reset stick calibration</string>
     <string name="card_calib_summary">Gyroscope: %1$s · Sticks: %2$s</string>
     <string name="card_calib_none">default</string>
-    <string name="calib_type_pad">Controllers</string>
     <string name="calib_title">Calibration</string>
     <string name="calib_gyro_heading">Gyroscope calibration</string>
     <string name="calib_sticks_heading">Stick calibration</string>
     <string name="calib_need_running">OmniPad is not running or not linked to Shizuku yet. Go back, start it and check the status message, then open the calibration again.</string>
     <string name="calib_click_stick">Click the stick of the controller to calibrate</string>
-    <string name="calib_target_type">The result applies to every controller of this type: %1$s</string>
+    <string name="calib_target_model">The result applies to every controller of this model.</string>
+    <string name="calib_target_device">The result applies to this controller only.</string>
     <string name="calib_step_count">Step %1$d of %2$d</string>
     <string name="calib_gyro_step_flat">Lay the controller flat, buttons up, top of the controller away from you</string>
     <string name="calib_gyro_step_standing">Stand the controller in front of you, buttons toward you, top up</string>

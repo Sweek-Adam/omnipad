@@ -320,6 +320,20 @@ class EvdevReader(
         devices.filter { it.kind == Kind.GAMEPAD }.associate { it.key to it.family }
     }
 
+    private val typeCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** Calibration type of a source (per model, or per device for "other" controllers); cached, called per event. */
+    fun calibrationType(sourceKey: String): String = typeCache[sourceKey] ?: synchronized(devices) {
+        val d = devices.firstOrNull { it.key == sourceKey && it.kind == Kind.GAMEPAD }
+            ?: return MotionAxes.typeOf(sourceKey) // Joy-Con, or not known yet (not cached)
+        calibrationType(sourceKey, d.family, d.vendor, d.product, d.uniq).also { typeCache[sourceKey] = it }
+    }
+
+    /** Name of each full controller, saved with its calibration so the app can show it. */
+    fun names(): Map<String, String> = synchronized(devices) {
+        devices.filter { it.kind == Kind.GAMEPAD }.associate { it.key to it.name }
+    }
+
     /** Bluetooth address of a Joy-Con 1 source (its node's unique id), or null when unknown. */
     fun btAddress(sourceKey: String): String? = synchronized(devices) {
         devices.firstOrNull { it.key == sourceKey && it.isButtons }?.uniq
@@ -379,6 +393,7 @@ class EvdevReader(
     }
 
     private fun release(d: Dev) {
+        if (d.isButtons) typeCache.remove(d.key)
         // A touchpad node shares its controller's key: forgetting it must not disconnect the controller.
         if (d.isMotion) pad.updateMotion(d.key, null) else if (d.isButtons) pad.update(d.key, null)
         Native.evdevRumble(d.fd, 0, 0, 0)

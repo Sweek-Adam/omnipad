@@ -41,6 +41,7 @@ val SETTINGS_SPEC: Map<String, PrefSpec> = mapOf(
     "remapActive" to PrefSpec.StringPref,
     CalibrationPrefs.MOTION_AXES to PrefSpec.StringPref,
     CalibrationPrefs.STICK_CALS to PrefSpec.StringPref,
+    CalibrationPrefs.CALIB_LABELS to PrefSpec.StringPref,
     JoyCon1Leds.HOME_RING to PrefSpec.BoolPref,
     ConfigStore.AUTO_STOP_MINUTES to PrefSpec.IntPref { it in AUTO_STOP_CHOICES },
     ConfigStore.STICK_DEADZONE to PrefSpec.IntPref { it in 0..30 },
