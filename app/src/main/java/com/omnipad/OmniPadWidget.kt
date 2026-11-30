@@ -67,7 +67,7 @@ class OmniPadWidget : AppWidgetProvider() {
             return RemoteViews(
                 mapOf(
                     SizeF(110f, 40f) to build(R.layout.widget_main_small),
-                    SizeF(250f, 40f) to build(R.layout.widget_main_wide),
+                    SizeF(230f, 40f) to build(R.layout.widget_main_wide),
                 ),
             )
         }

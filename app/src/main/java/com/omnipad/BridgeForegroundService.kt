@@ -219,13 +219,11 @@ class BridgeForegroundService : Service() {
         )
 
         /**
-         * Start button of the widget. Carries no configuration: the service reads the saved one when tapped, so a
-         * setting changed while OmniPad was stopped is never replaced by the one current when the widget was drawn.
+         * Start button of the widget: goes through [GameLaunchActivity] (no game), which checks Shizuku and the
+         * Bluetooth permissions like the tile and reads the saved configuration when tapped, so a setting changed
+         * while OmniPad was stopped is never replaced by the one current when the widget was drawn.
          */
-        fun widgetStartPendingIntent(context: Context): PendingIntent = PendingIntent.getForegroundService(
-            context, 20, Intent(context, BridgeForegroundService::class.java).putExtra(EXTRA_ORIGIN, StartOrigin.WIDGET.id),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        fun widgetStartPendingIntent(context: Context): PendingIntent = GameLaunchActivity.pendingIntent(context, null, 8)
 
         /**
          * Saves [type] as the default emulated type (type widget). While OmniPad runs, the bridge is recreated with it

@@ -107,10 +107,28 @@ class GameLaunchActivity : android.app.Activity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         val pkg = intent.getStringExtra(EXTRA_PACKAGE)
-        if (pkg != null) {
-            if (!BridgeForegroundService.running.value) {
-                runCatching { BridgeForegroundService.start(this, ConfigStore.load(this), StartOrigin.WIDGET) }
+        if (!BridgeForegroundService.running.value) {
+            val shizukuReady = runCatching {
+                rikka.shizuku.Shizuku.pingBinder() &&
+                    rikka.shizuku.Shizuku.checkSelfPermission() == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }.getOrDefault(false)
+            val bt = listOf(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT)
+                .all { checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
+            when (tileAction(false, shizukuReady, bt)) {
+                TileAction.START -> runCatching { BridgeForegroundService.start(this, ConfigStore.load(this), StartOrigin.WIDGET) }
+                // Same as the tile: without Shizuku or the Bluetooth permissions, OmniPad opens instead (no game).
+                TileAction.OPEN_GUIDE, TileAction.OPEN_APP -> {
+                    startActivity(
+                        Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            .putExtra(MainActivity.EXTRA_OPEN_GUIDE, !shizukuReady),
+                    )
+                    finish()
+                    return
+                }
+                TileAction.STOP -> {}
             }
+        }
+        if (pkg != null) {
             packageManager.getLaunchIntentForPackage(pkg)?.let { launch ->
                 runCatching { startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
@@ -121,9 +139,10 @@ class GameLaunchActivity : android.app.Activity() {
     companion object {
         private const val EXTRA_PACKAGE = "package"
 
-        fun pendingIntent(context: Context, pkg: String, slot: Int): PendingIntent = PendingIntent.getActivity(
+        /** Opens game [pkg] (null: only starts OmniPad, widget Start button); [slot] keeps the intents apart. */
+        fun pendingIntent(context: Context, pkg: String?, slot: Int): PendingIntent = PendingIntent.getActivity(
             context, 50 + slot,
-            Intent(context, GameLaunchActivity::class.java).setData(Uri.fromParts("package", pkg, null))
+            Intent(context, GameLaunchActivity::class.java).setData(Uri.fromParts("package", pkg ?: "-", null))
                 .putExtra(EXTRA_PACKAGE, pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
