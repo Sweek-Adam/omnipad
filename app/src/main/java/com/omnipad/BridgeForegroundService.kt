@@ -71,9 +71,14 @@ class BridgeForegroundService : Service() {
             context.startService(Intent(context, BridgeForegroundService::class.java).setAction(ACTION_RECENTER))
         }
 
-        /** Player card actions: "split", "pair", "move", "sideways". */
+        /**
+         * Player card actions: "split", "pair", "move", "sideways", "upright". Sent straight to the shell on a worker
+         * thread, then the players list is read again at once, so the card updates without waiting for the next poll.
+         */
         fun playerAction(context: Context, action: String, a: Int, b: Int) {
             if (!running.value) return
+            val s = instance
+            if (s != null) { s.runPlayerAction(action, a, b); return }
             context.startService(
                 Intent(context, BridgeForegroundService::class.java).setAction(ACTION_PLAYER)
                     .putExtra("action", action).putExtra("a", a).putExtra("b", b),
@@ -148,6 +153,15 @@ class BridgeForegroundService : Service() {
     }
 
     private val main = Handler(Looper.getMainLooper())
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    private fun runPlayerAction(action: String, a: Int, b: Int) {
+        val br = bridge ?: return
+        worker.execute {
+            runCatching { br.playerAction(action, a, b) }
+            runCatching { br.players() }.getOrNull()?.let { _players.value = it }
+        }
+    }
     @Volatile private var bridge: IBridge? = null
     private var config: BridgeConfig? = null
     private var switch2: Switch2JoyCons? = null
@@ -244,7 +258,7 @@ class BridgeForegroundService : Service() {
         }
         if (intent?.action == ACTION_PLAYER) {
             val action = intent.getStringExtra("action") ?: return START_NOT_STICKY
-            bridge?.let { b -> runCatching { b.playerAction(action, intent.getIntExtra("a", 0), intent.getIntExtra("b", 0)) } }
+            runPlayerAction(action, intent.getIntExtra("a", 0), intent.getIntExtra("b", 0))
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_RECENTER) {
@@ -376,6 +390,7 @@ class BridgeForegroundService : Service() {
         instance = null
         shutdown()
         refreshStatus()
+        worker.shutdown()
         super.onDestroy()
     }
 

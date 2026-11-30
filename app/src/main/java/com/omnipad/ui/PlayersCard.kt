@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -100,6 +101,12 @@ fun PlayersContent(
     var dragged by remember { mutableStateOf<Int?>(null) }
     var dragY by remember { mutableFloatStateOf(0f) }
     val bounds = remember { HashMap<Int, ClosedFloatingPointRange<Float>>() }
+    // A dropped card shows its new place at once; the real list replaces it as soon as OmniPad answers.
+    var pendingSwap by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    LaunchedEffect(players) { pendingSwap = null }
+    val shown = pendingSwap?.let { (x, y) ->
+        players.map { p -> when (p.slot) { x -> p.copy(slot = y); y -> p.copy(slot = x); else -> p } }.sortedBy { it.slot }
+    } ?: players
     fun dropTarget(): Int? {
         val from = dragged ?: return null
         val r = bounds[from] ?: return null
@@ -110,7 +117,7 @@ fun PlayersContent(
     if (active.size > 1) {
         Text(stringResource(R.string.players_drag_hint), style = MaterialTheme.typography.bodySmall)
     }
-    for (p in players) {
+    for (p in shown) {
         if (p.sources.isEmpty()) continue
         val isJoycon = p.sources.all { it.startsWith("L:") || it.startsWith("R:") }
         val color = if (isJoycon) FamilyColors.forJoyCons(p.sources) else FamilyColors.Other
@@ -137,7 +144,10 @@ fun PlayersContent(
                         },
                         onDrag = { change, amount -> change.consume(); dragY += amount.y },
                         onDragEnd = {
-                            dropTarget()?.let { to -> onAction("move", p.slot, to - p.slot) }
+                            dropTarget()?.let { to ->
+                                pendingSwap = p.slot to to
+                                onAction("move", p.slot, to - p.slot)
+                            }
                             dragged = null
                             dragY = 0f
                         },
