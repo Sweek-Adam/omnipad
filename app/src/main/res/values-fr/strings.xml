@@ -611,7 +611,7 @@
     <string name="pair_compatible_sub">NYXI et autres copies de Joy-Con</string>
     <string name="pair_press_sync">Maintenez le bouton SYNC sur le rail</string>
     <string name="pair_press_dualsense">Maintenez Créer + PS ensemble</string>
-    <string name="pair_press_dualshock4">Maintenez Share + PS ensemble</string>
+    <string name="pair_press_dualshock4">Maintenez SHARE + PS ensemble</string>
     <string name="pair_press_xbox">Bouton Xbox, puis le bouton d\'appairage sur le dessus</string>
     <string name="pair_press_other">Bouton d\'appairage (voir la notice)</string>
     <string name="pair_steps_title">Étapes</string>

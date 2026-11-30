@@ -257,7 +257,7 @@ class MainActivity : ComponentActivity() {
             Route.Manual -> ManualScreen(onBack = { pop() }, onSetup = { push(Route.Setup) })
             Route.Pairing -> PairingListScreen(onBack = { pop() }, onOpen = { push(Route.PairingSteps(it)) })
             is Route.PairingSteps -> PairingDetailScreen(
-                route.kind, app, onBack = { pop() }, onSources = { push(Route.Settings(SettingsPage.SOURCES)) },
+                route.kind, app, state.ready, onBack = { pop() }, onSources = { push(Route.Settings(SettingsPage.SOURCES)) },
             )
             is Route.Settings -> SettingsDetailScreen(
                 route.page, app, onBack = { pop() },

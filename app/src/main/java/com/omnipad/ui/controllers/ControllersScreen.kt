@@ -65,13 +65,17 @@ fun ControllersScreen(
             stringResource(R.string.tab_controllers),
             if (active.size > 1) stringResource(R.string.players_drag_hint) else null,
         )
-        FilledTonalButton(onClick = onPairing, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.pair_title))
+        val empty = !running || active.isEmpty()
+        // The empty card has its own button: only one "Connect a controller" on screen.
+        if (!empty) {
+            FilledTonalButton(onClick = onPairing, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.pair_title))
+            }
         }
         SurfaceCard(padding = 12.dp) {
             ToggleRow(stringResource(R.string.card_players_merge_all), app.mergeAll, true) { app.saveMergeAll(it) }
         }
-        if (!running || active.isEmpty()) {
+        if (empty) {
             SurfaceCard(padding = 24.dp) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                     ControllerIcon(ControllerKind(IconShape.PAIR), size = 52.dp, color = MaterialTheme.colorScheme.outline)

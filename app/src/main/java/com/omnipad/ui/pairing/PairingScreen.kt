@@ -106,7 +106,7 @@ private fun KindRow(kind: PairingKind, onClick: () -> Unit) {
  * Bluetooth settings button and the OmniPad source it needs (toggle while stopped, like Settings > Source controllers).
  */
 @Composable
-fun PairingDetailScreen(kind: PairingKind, app: AppState, onBack: () -> Unit, onSources: () -> Unit) {
+fun PairingDetailScreen(kind: PairingKind, app: AppState, shizukuReady: Boolean, onBack: () -> Unit, onSources: () -> Unit) {
     val context = LocalContext.current
     val running by BridgeForegroundService.running.collectAsState()
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -131,7 +131,12 @@ fun PairingDetailScreen(kind: PairingKind, app: AppState, onBack: () -> Unit, on
                     }
                 } else {
                     if (!running) {
-                        Button(onClick = { app.start() }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                        // Same condition as Home's Start: Shizuku ready and this kind's source on.
+                        Button(
+                            onClick = { app.start() },
+                            enabled = shizukuReady && kind.source.isOn(app.s1, app.s2, app.pads),
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                        ) {
                             Text(stringResource(R.string.main_start))
                         }
                     }
