@@ -168,8 +168,11 @@ class PlayerManager(private val maxSlots: Int = Int.MAX_VALUE) {
 
     private fun halfSlot(key: String): Int? {
         val opposite = if (kindOf(key) == SourceKind.JOYCON_LEFT) SourceKind.JOYCON_RIGHT else SourceKind.JOYCON_LEFT
-        slots.indexOfFirst { s -> s.size == 1 && kindOf(s[0]) == opposite && s[0] !in sideways }
+        fun waiting(s: List<String>) = s.size == 1 && kindOf(s[0]) == opposite && s[0] !in sideways
+        // A lone opposite half of the same generation (Joy-Con 1 with Joy-Con 1, 2 with 2) first, then any.
+        slots.indexOfFirst { s -> waiting(s) && generationOf(s[0]) == generationOf(key) }
             .takeIf { it >= 0 }?.let { return it }
+        slots.indexOfFirst { s -> waiting(s) }.takeIf { it >= 0 }?.let { return it }
         lastSlot[key]?.let { prev ->
             val s = slots.getOrNull(prev - 1)
             if (s != null && s.none { kindOf(it) == kindOf(key) || kindOf(it) == SourceKind.FULL || it in sideways }) {
@@ -178,6 +181,9 @@ class PlayerManager(private val maxSlots: Int = Int.MAX_VALUE) {
         }
         return firstEmptyOrNew()
     }
+
+    /** "jc1" / "jc2" from a source key ("L:jc2", "R:jc1:/dev/input/event5"). */
+    private fun generationOf(key: String) = key.split(':').getOrNull(1)
 
     private fun firstEmptyOrNew(): Int? {
         slots.indexOfFirst { it.isEmpty() }.takeIf { it >= 0 }?.let { return it }

@@ -73,7 +73,7 @@ class Switch2JoyCons(
         main.post { links.getOrNull(side)?.blink(player) }
     }
 
-    /** Shows the player number (1..4) on one side's LEDs. */
+    /** Shows the player number on one side's LEDs (see ledMask). */
     fun setPlayerLed(side: Int, player: Int) {
         main.post { links.getOrNull(side)?.setPlayer(player) }
     }
@@ -192,7 +192,7 @@ class Switch2JoyCons(
         private var initDone = false
 
         fun setPlayer(p: Int) {
-            player = p.coerceIn(1, 4)
+            player = p.coerceAtLeast(1) // no player limit: ledMask shows 5+ with patterns
             if (initDone) send(ledCommand(player))
         }
 
@@ -200,7 +200,7 @@ class Switch2JoyCons(
 
         /** Blinks the player LED for 1.5 s (gesture confirmation), then back to solid. */
         fun blink(p: Int) {
-            player = p.coerceIn(1, 4)
+            player = p.coerceAtLeast(1) // no player limit: ledMask shows 5+ with patterns
             if (!initDone) return
             // Spaced from the solid LED write sent just before (GATT refuses overlapping writes).
             main.removeCallbacks(blinkEnd)

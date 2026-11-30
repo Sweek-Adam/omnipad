@@ -83,7 +83,7 @@ fun PlayersContent(
     for (p in players) {
         if (p.sources.isEmpty()) continue
         val isJoycon = p.sources.all { it.startsWith("L:") || it.startsWith("R:") }
-        val color = if (isJoycon) FamilyColors.JoyCon else FamilyColors.Other
+        val color = if (isJoycon) FamilyColors.forJoyCons(p.sources) else FamilyColors.Other
         TintedBlock(color = color) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(32.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {

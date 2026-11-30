@@ -37,7 +37,14 @@ import com.omnipad.R
 
 /** One colour per controller family, used everywhere in the UI. */
 object FamilyColors {
+    /** Joy-Con 1 (Switch 1). */
     val JoyCon = Color(0xFFC62828)
+    /** Joy-Con 2 (Switch 2): a deeper crimson, to tell the generations apart. */
+    val JoyCon2 = Color(0xFF880E2E)
+
+    /** Joy-Con colour for a set of source keys: Joy-Con 2 when they are all Joy-Con 2, else Joy-Con 1. */
+    fun forJoyCons(keys: List<String>): Color =
+        if (keys.isNotEmpty() && keys.all { it.contains(":jc2") }) JoyCon2 else JoyCon
     val Xbox = Color(0xFF2E7D32)
     val PlayStation = Color(0xFF1565C0)
     val Stadia = Color(0xFFE65100)

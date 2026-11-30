@@ -387,7 +387,7 @@ class MainActivity : ComponentActivity() {
                             Text(stringResource(R.string.card_sources_open_bluetooth))
                         }
                     }
-                    TintedBlock(color = FamilyColors.JoyCon) {
+                    TintedBlock(color = FamilyColors.JoyCon2) {
                         ToggleRow(stringResource(R.string.card_sources_switch2), s2, !running) { s2 = it }
                         Text(
                             stringResource(R.string.card_sources_switch2_hint),

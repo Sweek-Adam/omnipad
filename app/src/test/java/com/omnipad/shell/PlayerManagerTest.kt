@@ -152,4 +152,19 @@ class PlayerManagerTest {
         pm.gesturesEnabled = true
         assertEquals(null, pm.tick(5_000)) // the hold started while disabled does not count
     }
+
+    @Test
+    fun halves_preferTheSameGeneration() {
+        // A lone left Joy-Con 2 (player 1) and a lone left Joy-Con 1 (player 2) are waiting.
+        pm.connect("L:jc2")
+        pm.connect("L:jc1:/dev/input/event5")
+        assertEquals(2, pm.connect("R:jc1:/dev/input/event6")) // joins the Joy-Con 1, not the first lone left
+        assertEquals(1, pm.connect("R:jc2"))
+    }
+
+    @Test
+    fun halves_mixGenerationsWhenNoTwinIsWaiting() {
+        pm.connect("L:jc2")
+        assertEquals(1, pm.connect("R:jc1:/dev/input/event6"))
+    }
 }

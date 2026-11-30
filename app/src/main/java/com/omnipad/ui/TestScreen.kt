@@ -108,7 +108,7 @@ private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit) {
         }
     }
     val isJoycon = p.sources.isNotEmpty() && p.sources.all { it.startsWith("L:") || it.startsWith("R:") }
-    val color = if (isJoycon) FamilyColors.JoyCon else FamilyColors.Other
+    val color = if (isJoycon) FamilyColors.forJoyCons(p.sources) else FamilyColors.Other
     val context = LocalContext.current
     TintedBlock(color = color) {
         Text(

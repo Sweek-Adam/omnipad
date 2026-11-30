@@ -231,7 +231,7 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
                 Text(stringResource(R.string.guide_use_switch1), style = MaterialTheme.typography.titleSmall)
                 BulletList(stringArrayResource(R.array.guide_use_switch1_lines).toList())
             }
-            TintedBlock(color = FamilyColors.JoyCon) {
+            TintedBlock(color = FamilyColors.JoyCon2) {
                 Text(stringResource(R.string.guide_use_switch2), style = MaterialTheme.typography.titleSmall)
                 BulletList(
                     stringArrayResource(R.array.guide_use_switch2_lines).toList(),
