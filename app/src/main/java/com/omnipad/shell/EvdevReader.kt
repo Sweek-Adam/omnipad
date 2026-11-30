@@ -25,6 +25,8 @@ class EvdevReader(
         var uniq = ""
         /** Family of a full controller (see padFamily), shown in the app. */
         var family = "other"
+        var vendor = 0
+        var product = 0
         var buttons = 0
         var lx = 0; var ly = 0; var rx = 0; var ry = 0
         var lt = -1; var rt = -1
@@ -262,6 +264,8 @@ class EvdevReader(
         val dev = Dev(path, fd, Kind.GAMEPAD, name, KeyLayout.load(klFile))
         dev.uniq = runCatching { Native.evdevUniq(fd) }.getOrDefault("") // links a DualSense's motion node
         dev.family = padFamily(vendor, product)
+        dev.vendor = vendor
+        dev.product = product
         for (code in 0..0x11) {
             if (Native.evdevHasCode(fd, Native.EV_ABS, code)) {
                 val info = Native.evdevAbsInfo(fd, code)
@@ -283,6 +287,12 @@ class EvdevReader(
             val n = led.name.substringAfterLast("player-", "").toIntOrNull() ?: continue
             runCatching { File(led, "brightness").writeText(if (n == player) "1" else "0") }
         }
+    }
+
+    /** Name, ids and unique id of a full controller, to find it among Android's input devices; null otherwise. */
+    fun padIdentity(sourceKey: String): AndroidPad? = synchronized(devices) {
+        devices.firstOrNull { it.key == sourceKey && it.kind == Kind.GAMEPAD }
+            ?.let { AndroidPad(-1, it.name, it.vendor, it.product, it.uniq) }
     }
 
     /** Family per full-controller source key ("playstation", "xbox"…), for the app's labels and colours. */

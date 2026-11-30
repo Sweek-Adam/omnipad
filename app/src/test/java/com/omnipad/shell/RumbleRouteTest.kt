@@ -3,14 +3,14 @@ package com.omnipad.shell
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class Jc1RumbleRouteTest {
+class RumbleRouteTest {
     private val kernelCalls = ArrayList<String>()
     private val btCalls = ArrayList<String>()
 
     /** Kernel without force feedback: a rumble fails, but a stop with nothing playing answers "OK". */
-    private fun route(kernelHasFf: Boolean) = Jc1RumbleRoute(
+    private fun route(kernelHasFf: Boolean) = RumbleRoute(
         kernel = { k, s, w -> kernelCalls += "$k:$s"; kernelHasFf || (s <= 0 && w <= 0) },
-        bluetooth = { k, s, w -> btCalls += "$k:$s"; true },
+        fallback = { k, s, w -> btCalls += "$k:$s"; true },
     )
 
     @Test

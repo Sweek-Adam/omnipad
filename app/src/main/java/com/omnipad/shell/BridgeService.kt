@@ -23,14 +23,29 @@ class BridgeService : IBridge.Stub() {
             sourceKey.endsWith(":jc2") -> callAppRumble(if (sourceKey.startsWith("L:")) 0 else 1, strong, weak)
             // Joy-Con 1: the kernel driver when it has force feedback, otherwise straight over Bluetooth.
             sourceKey.contains(":jc1:") -> jc1Route.rumble(sourceKey, strong, weak)
-            else -> reader?.rumble(sourceKey, strong, weak) ?: false
+            else -> padRoute.rumble(sourceKey, strong, weak)
         }
     }
 
-    private val jc1Rumble by lazy { Jc1BluetoothRumble(::log) }
-    private val jc1Route = Jc1RumbleRoute(
+    /** Android input device per real-controller key (for the app's vibrator fallback), resolved once. */
+    private val padIds = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /** Real controllers: the kernel when the shell may write to the node, otherwise the app (Android vibrator). */
+    private val padRoute = RumbleRoute(
         kernel = { key, s, w -> reader?.rumble(key, s, w) == true },
-        bluetooth = { key, s, w -> jc1Rumble.rumble(reader?.btAddress(key), key.startsWith("L:"), s, w) },
+        fallback = fallback@{ key, s, w ->
+            val id = padIds[key] ?: reader?.padIdentity(key)
+                ?.let { AndroidInputIds.forPad(it.name, it.vendor, it.product, it.btAddress.orEmpty()) }
+                ?.also { padIds[key] = it }
+                ?: return@fallback false
+            runCatching { callback?.onPadRumble(id, s, w) }.isSuccess
+        },
+    )
+
+    private val jc1Rumble by lazy { Jc1BluetoothRumble(::log) }
+    private val jc1Route = RumbleRoute(
+        kernel = { key, s, w -> reader?.rumble(key, s, w) == true },
+        fallback = { key, s, w -> jc1Rumble.rumble(reader?.btAddress(key), key.startsWith("L:"), s, w) },
     )
 
     private fun callAppRumble(side: Int, strong: Int, weak: Int): Boolean {
@@ -55,6 +70,7 @@ class BridgeService : IBridge.Stub() {
         ShellText.lang = c.lang
         loadError?.let { return ShellText.t("native_missing", it) }
         stopInternal()
+        padIds.clear() // Android input device ids change when controllers reconnect
         val profile = Profile.forId(c.profileId)
         val h = PlayerHub(profile, c.nintendoLayout, c.cursorMode, c.motionEnabled, rumbleTarget = rumbleTarget, log = ::log)
         h.setPointer(c.speed, c.sensitivity)

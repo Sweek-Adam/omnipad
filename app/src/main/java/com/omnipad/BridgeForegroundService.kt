@@ -210,9 +210,32 @@ class BridgeForegroundService : Service() {
             switch2?.blinkPlayerLed(side, player)
         }
 
+        override fun onPadRumble(deviceId: Int, strong: Int, weak: Int) {
+            main.post { padRumble(deviceId, strong, weak) }
+        }
+
         override fun onJoyCon1Led(side: Int, player: Int, deviceId: Int) {
             main.post { jc1Leds?.set(side, player, deviceId) }
         }
+    }
+
+    /**
+     * Vibrates a real controller through Android (the shell may not write to its node on Samsung): the first motor
+     * gets the strong level, the second the weak one, as long as the game asks (stopped by a 0/0 request).
+     */
+    private fun padRumble(deviceId: Int, strong: Int, weak: Int) {
+        val vm = android.view.InputDevice.getDevice(deviceId)?.vibratorManager ?: return
+        val ids = vm.vibratorIds
+        if (ids.isEmpty()) return
+        if (strong <= 0 && weak <= 0) { vm.cancel(); return }
+        fun amp(level: Int) = (level shr 8).coerceIn(0, 255)
+        val combo = android.os.CombinedVibration.startParallel()
+        var any = false
+        ids.forEachIndexed { i, id ->
+            val a = if (ids.size == 1) amp(maxOf(strong, weak)) else amp(if (i == 0) strong else weak)
+            if (a > 0) { combo.addVibrator(id, android.os.VibrationEffect.createOneShot(10_000, a)); any = true }
+        }
+        if (any) vm.vibrate(combo.combine()) else vm.cancel()
     }
 
     /** Vibrates the phone when no controller can (option "Vibrate the phone"). */
