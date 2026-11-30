@@ -72,6 +72,8 @@ object Codes {
     const val ABS_HAT0Y = 0x11
 
     const val BUS_USB = 0x03
+    /** Neither USB nor Bluetooth: Android treats the device as internal (bound to the built-in display). */
+    const val BUS_VIRTUAL = 0x06
 
     // Mouse
     const val BTN_LEFT = 0x110
@@ -95,6 +97,8 @@ object Codes {
     const val MSC_TIMESTAMP = 0x05
     const val INPUT_PROP_POINTER = 0x00
     const val INPUT_PROP_BUTTONPAD = 0x02
+    /** Touchscreen: touches land where they are on the display. */
+    const val INPUT_PROP_DIRECT = 0x01
 }
 
 /**
