@@ -106,6 +106,8 @@ class MainActivity : ComponentActivity() {
     private val calibration = mutableStateOf<CalibrationMode?>(null)
     private val editing = mutableStateOf<RemapProfile?>(null)
     private val remapVersion = androidx.compose.runtime.mutableIntStateOf(0)
+    /** Bumped after a backup import: the main screen is rebuilt from the imported preferences. */
+    private val importVersion = androidx.compose.runtime.mutableIntStateOf(0)
 
     private val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, _ -> refreshShizuku() }
     private val binderListener = Shizuku.OnBinderReceivedListener { refreshShizuku() }
@@ -166,7 +168,7 @@ class MainActivity : ComponentActivity() {
                         GuideScreen(this, state) { showGuide.value = false }
                         return@Surface
                     }
-                    Screen(
+                    androidx.compose.runtime.key(importVersion.intValue) { Screen(
                         initialProfile = prefs.getInt("profile", Profile.XBOX),
                         initialLayout = prefs.getBoolean("layout", false),
                         initialS1 = prefs.getBoolean("s1", true),
@@ -194,7 +196,7 @@ class MainActivity : ComponentActivity() {
                                 .putBoolean("s1", c.switch1).putBoolean("s2", c.switch2)
                                 .putBoolean("pads", c.gamepads).apply()
                         },
-                    )
+                    ) }
                 }
             }
         }
@@ -604,6 +606,11 @@ class MainActivity : ComponentActivity() {
                 CalibrationsCard(connected) { calibration.value = it }
 
                 com.omnipad.ui.LedsCard()
+
+                com.omnipad.ui.BackupCard {
+                    remapVersion.intValue++
+                    importVersion.intValue++
+                }
             }
             Spacer(Modifier.padding(8.dp))
         }

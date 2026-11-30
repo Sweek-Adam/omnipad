@@ -449,4 +449,15 @@
         <item>Sticks: let go of the sticks for 3 seconds, then make big circles with each stick for 7 seconds. Centre and range are corrected.</item>
         <item>The calibration applies immediately, even mid-game. \"Reset gyroscope calibration\" and \"Reset stick calibration\" go back to the default settings.</item>
     </string-array>
+    <string name="card_backup_title">Backup</string>
+    <string name="card_backup_summary">Export or import every setting</string>
+    <string name="card_backup_export">Export</string>
+    <string name="card_backup_import">Import</string>
+    <string name="card_backup_hint">Saves every setting, calibration and remap profile to a file. Importing a file replaces the current settings and applies them right away.</string>
+    <string name="backup_file_name">omnipad-settings.json</string>
+    <string name="backup_exported">Settings exported</string>
+    <string name="backup_export_failed">Export failed: %1$s</string>
+    <string name="backup_imported">Settings imported and applied</string>
+    <string name="backup_read_failed">Could not read the file, nothing was changed: %1$s</string>
+    <string name="backup_import_invalid">This file is not an OmniPad backup (or comes from another version): nothing was changed.</string>
 </resources>
