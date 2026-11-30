@@ -258,6 +258,7 @@ class EvdevReader(
         if (!isGamepad) return null
         val klFile = androidKl()[path] ?: KeyLayout.resolve(vendor, product, version)
         val dev = Dev(path, fd, Kind.GAMEPAD, name, KeyLayout.load(klFile))
+        dev.uniq = runCatching { Native.evdevUniq(fd) }.getOrDefault("") // links a DualSense's motion node
         for (code in 0..0x11) {
             if (Native.evdevHasCode(fd, Native.EV_ABS, code)) {
                 val info = Native.evdevAbsInfo(fd, code)
@@ -318,15 +319,15 @@ class EvdevReader(
     /** Links each motion node to the button node of the same controller, so its gyro follows that player. */
     private fun linkMotionSiblings() {
         val list = synchronized(devices) { devices.toList() }
-        for (m in list.filter { it.isMotion && it.siblingKey == null }) {
-            val parent = hidParent(m.path) ?: continue
-            val buttons = list.firstOrNull { !it.isMotion && hidParent(it.path) == parent } ?: continue
-            m.siblingKey = buttons.ownKey
-        }
+        val unlinked = list.filter { it.isMotion && it.siblingKey == null }
+        if (unlinked.isEmpty()) return
+        val buttons = list.filter { !it.isMotion }.map { ButtonNode(it.ownKey, it.uniq, hidParent(it.path)) }
+        for (m in unlinked) m.siblingKey = pickSibling(m.uniq, hidParent(m.path), buttons) ?: continue
     }
 
     private fun motionDev(path: String, fd: Int, kind: Kind, name: String): Dev {
         val d = Dev(path, fd, kind, name, null)
+        d.uniq = runCatching { Native.evdevUniq(fd) }.getOrDefault("")
         for (code in 0..5) d.motionRes[code] = Native.evdevAbsInfo(fd, code)[3]
         return d
     }
@@ -338,4 +339,17 @@ class EvdevReader(
         Native.evdevGrab(d.fd, false)
         Native.closeFd(d.fd)
     }
+}
+
+/** A button node a motion node may belong to: its source key, unique id (Bluetooth address) and HID sysfs parent. */
+data class ButtonNode(val key: String, val uniq: String, val parent: String?)
+
+/**
+ * The button node of the same physical controller as a motion node: same Bluetooth address (unique id) first —
+ * the sysfs parent cannot be read on some phones (Samsung) — then the same HID sysfs parent.
+ */
+fun pickSibling(motionUniq: String, motionParent: String?, buttons: List<ButtonNode>): String? {
+    if (motionUniq.isNotEmpty()) buttons.firstOrNull { it.uniq.equals(motionUniq, ignoreCase = true) }?.let { return it.key }
+    if (motionParent != null) buttons.firstOrNull { it.parent == motionParent }?.let { return it.key }
+    return null
 }
