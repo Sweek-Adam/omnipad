@@ -78,6 +78,7 @@ class EvdevReader(
                 Kind.JOYCON_LEFT -> ShellText.t("reader_switch1_left", it.name)
                 Kind.JOYCON_RIGHT -> ShellText.t("reader_switch1_right", it.name)
                 Kind.GAMEPAD -> ShellText.t("reader_gamepad", it.name, it.layout?.file?.substringAfterLast('/') ?: "")
+                Kind.TOUCHPAD -> ShellText.t("reader_touchpad", it.name)
                 else -> ShellText.t("reader_sensors", it.name)
             }
         }
