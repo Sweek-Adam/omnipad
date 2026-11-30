@@ -87,4 +87,19 @@ class BackupTest {
             backupFromJson(text).getOrThrow(),
         )
     }
+
+    @Test
+    fun importCheck_needsTheSettingsSection() {
+        assertTrue(backupImportError(emptyMap(), emptyMap()) != null)
+        assertTrue(backupImportError(mapOf("other" to mapOf("a" to 1)), emptyMap()) != null)
+        assertEquals(null, backupImportError(mapOf("settings" to mapOf("a" to 1)), emptyMap()))
+    }
+
+    @Test
+    fun importCheck_rejectsAKnownKeyWithAnotherType() {
+        // "profile" read with getInt would crash if the file stored it as a String.
+        val current = mapOf("settings" to mapOf<String, Any?>("profile" to 1))
+        assertTrue(backupImportError(mapOf("settings" to mapOf("profile" to "1")), current) != null)
+        assertEquals(null, backupImportError(mapOf("settings" to mapOf("profile" to 2, "new" to true)), current))
+    }
 }

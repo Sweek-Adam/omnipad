@@ -514,6 +514,7 @@ class VirtualPad(
      * started being held and forgets it on release, so a released button is sent released at once.
      */
     private fun turboOffPhase(b: Int): Int {
+        if (turboButtons == 0 && turboSince.isEmpty()) return 0
         val now = clockNs() / 1_000_000
         var off = 0
         for (i in 0 until 32) {

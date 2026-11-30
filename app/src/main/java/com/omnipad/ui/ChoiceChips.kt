@@ -1,7 +1,7 @@
 package com.omnipad.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -11,10 +11,10 @@ import androidx.compose.ui.unit.dp
 import com.omnipad.AUTO_STOP_CHOICES
 import com.omnipad.R
 
-/** One row of chips where exactly one of [options] is selected; [label] gives each chip's text. */
+/** Chips (wrapping on narrow screens) where exactly one of [options] is selected; [label] gives each chip's text. */
 @Composable
 fun <T> ChoiceChips(options: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (option in options) {
             FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(label(option)) })
         }

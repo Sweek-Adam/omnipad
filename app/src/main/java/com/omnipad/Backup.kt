@@ -71,6 +71,19 @@ fun backupFromJson(text: String): Result<Map<String, Map<String, Any>>> = runCat
     }
 }
 
+/**
+ * Why a decoded backup must not be applied over the [current] preferences, or null if it can be: it needs the
+ * "settings" section, and a key that already exists must keep its type (reading it would crash otherwise).
+ */
+fun backupImportError(incoming: Map<String, Map<String, Any>>, current: Map<String, Map<String, Any?>>): String? {
+    if ("settings" !in incoming) return "no settings section"
+    for ((file, values) in incoming) for ((k, v) in values) {
+        val old = current[file]?.get(k) ?: continue
+        if (old.javaClass != v.javaClass) return "$file.$k has another type"
+    }
+    return null
+}
+
 private fun decodeValue(v: Any?): Any {
     val o = v as? Map<*, *> ?: fail("value is not an object")
     val raw = o["v"]

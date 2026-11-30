@@ -19,6 +19,7 @@ import com.omnipad.BridgeForegroundService
 import com.omnipad.ConfigStore
 import com.omnipad.R
 import com.omnipad.backupFromJson
+import com.omnipad.backupImportError
 import com.omnipad.backupToJson
 
 /** "Backup" card: every setting to / from a JSON file chosen with Android's file picker. [onImported] refreshes the UI. */
@@ -71,7 +72,9 @@ private fun importSettings(context: Context, uri: Uri): String? {
     val text = runCatching {
         context.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }
     }.getOrElse { return context.getString(R.string.backup_read_failed, it.message ?: it.javaClass.simpleName) }
+    val current = BACKUP_PREFS.associateWith { context.getSharedPreferences(it, Context.MODE_PRIVATE).all }
     val prefs = backupFromJson(text).getOrNull()?.filterKeys { it in BACKUP_PREFS }
+        ?.takeIf { backupImportError(it, current) == null }
         ?: return context.getString(R.string.backup_import_invalid)
     for ((file, values) in prefs) {
         val edit = context.getSharedPreferences(file, Context.MODE_PRIVATE).edit().clear()
