@@ -129,7 +129,7 @@ private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit) {
 
 
 /** Which controller the test screen draws for a player. */
-private enum class TestShape { FULL, LEFT, RIGHT, LEFT_SIDEWAYS, RIGHT_SIDEWAYS }
+private enum class TestShape { FULL, PLAYSTATION, XBOX, LEFT, RIGHT, LEFT_SIDEWAYS, RIGHT_SIDEWAYS }
 
 /** True when the player is a lone Joy-Con 2 (drawn black with a coloured rail, right one with a C button). */
 private fun isJoyCon2(p: PlayerRow) = p.sources.singleOrNull()?.contains("jc2") == true
@@ -139,6 +139,8 @@ private fun shapeOf(p: PlayerRow): TestShape {
     val key = p.sources.singleOrNull() ?: return TestShape.FULL
     val side = key in p.sideways
     return when {
+        p.families[key] == "playstation" -> TestShape.PLAYSTATION
+        p.families[key] == "xbox" -> TestShape.XBOX
         key.startsWith("L:") -> if (side) TestShape.LEFT_SIDEWAYS else TestShape.LEFT
         key.startsWith("R:") -> if (side) TestShape.RIGHT_SIDEWAYS else TestShape.RIGHT
         else -> TestShape.FULL
@@ -189,6 +191,16 @@ private fun ControllerCanvas(state: IntArray, color: Color, shape: TestShape, jo
             drawCircle(if (pressed) color else idle, r * u, c)
             text(t, c, pressed)
         }
+        // Face button with its own symbol colour (PlayStation shapes, Xbox letters).
+        fun faceButton(c: Offset, pressed: Boolean, t: String, tint: Color, r: Float = 0.55f) {
+            drawCircle(if (pressed) tint else idle, r * u, c)
+            val m = measurer.measure(
+                t, androidx.compose.ui.text.TextStyle(fontSize = (u * 0.5f).toSp(), color = if (pressed) Color.White else tint),
+            )
+            drawText(m, topLeft = Offset(c.x - m.size.width / 2f, c.y - m.size.height / 2f))
+        }
+        val phys = state.getOrElse(13) { b }
+        fun pOn(bit: Int) = phys and bit != 0
         fun dpad(c: Offset, s: Float = 0.95f, r: Float = 0.55f) {
             button(Offset(c.x, c.y - s * u), on(Btn.UP), "↑", r)
             button(Offset(c.x, c.y + s * u), on(Btn.DOWN), "↓", r)
@@ -228,6 +240,50 @@ private fun ControllerCanvas(state: IntArray, color: Color, shape: TestShape, jo
                 stick(at(10.4f, 7f), rx, ry, on(Btn.RS))
                 pill(1.6f, 7.2f, on(Btn.SL), "SL")
                 pill(12.6f, 7.2f, on(Btn.SR), "SR")
+            }
+            // DualSense: L1/L2, R1/R2, Create / Options around the touchpad, symmetric sticks at the bottom.
+            TestShape.PLAYSTATION -> {
+                pill(1.2f, 0f, pOn(Btn.ZL), "L2", 3.4f, lt)
+                pill(11.4f, 0f, pOn(Btn.ZR), "R2", 3.4f, rt)
+                pill(1.2f, 1.1f, pOn(Btn.L), "L1", 3.4f)
+                pill(11.4f, 1.1f, pOn(Btn.R), "R1", 3.4f)
+                bodyRect(0.4f, 2.2f, 15.2f, 7f, 2.5f)
+                val padTl = at(5.0f, 2.5f)
+                drawRoundRect(
+                    if (pOn(Btn.CAPTURE)) color else idle, padTl, androidx.compose.ui.geometry.Size(6f * u, 2.3f * u),
+                    androidx.compose.ui.geometry.CornerRadius(0.5f * u),
+                )
+                pill(3.9f, 2.6f, pOn(Btn.MINUS), "", 0.8f)
+                pill(11.3f, 2.6f, pOn(Btn.PLUS), "", 0.8f)
+                dpad(at(3.0f, 4.7f), 0.9f, 0.5f)
+                val f = at(13.0f, 4.7f)
+                faceButton(Offset(f.x, f.y - 0.95f * u), pOn(Btn.X), "△", Color(0xFF26A69A))
+                faceButton(Offset(f.x + 0.95f * u, f.y), pOn(Btn.A), "○", Color(0xFFE53935))
+                faceButton(Offset(f.x, f.y + 0.95f * u), pOn(Btn.B), "✕", Color(0xFF42A5F5))
+                faceButton(Offset(f.x - 0.95f * u, f.y), pOn(Btn.Y), "□", Color(0xFFEC407A))
+                stick(at(5.6f, 7.2f), lx, ly, pOn(Btn.LS), 1.1f)
+                stick(at(10.4f, 7.2f), rx, ry, pOn(Btn.RS), 1.1f)
+                button(at(8f, 6.4f), pOn(Btn.HOME), "PS", 0.42f)
+            }
+            // Xbox: LB/LT, RB/RT, left stick up and D-pad down on the left, A/B/X/Y up and right stick down on the right.
+            TestShape.XBOX -> {
+                pill(1.2f, 0f, pOn(Btn.ZL), "LT", 3.4f, lt)
+                pill(11.4f, 0f, pOn(Btn.ZR), "RT", 3.4f, rt)
+                pill(1.2f, 1.1f, pOn(Btn.L), "LB", 3.4f)
+                pill(11.4f, 1.1f, pOn(Btn.R), "RB", 3.4f)
+                bodyRect(0.4f, 2.2f, 15.2f, 7f, 2.5f)
+                stick(at(3.4f, 4.6f), lx, ly, pOn(Btn.LS), 1.1f)
+                dpad(at(5.9f, 7.3f), 0.85f, 0.45f)
+                stick(at(10.1f, 7.3f), rx, ry, pOn(Btn.RS), 1.1f)
+                val f = at(12.6f, 4.6f)
+                faceButton(Offset(f.x, f.y - 0.95f * u), pOn(Btn.X), "Y", Color(0xFFFBC02D))
+                faceButton(Offset(f.x + 0.95f * u, f.y), pOn(Btn.A), "B", Color(0xFFE53935))
+                faceButton(Offset(f.x, f.y + 0.95f * u), pOn(Btn.B), "A", Color(0xFF43A047))
+                faceButton(Offset(f.x - 0.95f * u, f.y), pOn(Btn.Y), "X", Color(0xFF1E88E5))
+                button(at(6.7f, 4.6f), pOn(Btn.MINUS), "⧉", 0.36f)
+                button(at(9.3f, 4.6f), pOn(Btn.PLUS), "≡", 0.36f)
+                button(at(8f, 5.6f), pOn(Btn.CAPTURE), "⇪", 0.3f)
+                faceButton(at(8f, 3.3f), pOn(Btn.HOME), "X", Color(0xFF43A047), 0.55f)
             }
             TestShape.LEFT, TestShape.RIGHT, TestShape.LEFT_SIDEWAYS, TestShape.RIGHT_SIDEWAYS ->
                 joyCon(shape, joyCon2, state, color, outline, measurer, ::at, ::pill, u)
