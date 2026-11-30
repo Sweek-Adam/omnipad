@@ -124,6 +124,9 @@ class BridgeForegroundService : Service() {
             Thread { runCatching { b.setTestMode(on) } }.start()
         }
 
+        /** Test screen "Vibration": rumbles player [slot]'s controllers. Blocking binder call (IO thread). */
+        fun testRumble(slot: Int): Boolean = instance?.bridge?.let { b -> runCatching { b.testRumble(slot) }.getOrDefault(false) } ?: false
+
         fun setGesturesEnabled(enabled: Boolean) {
             gesturesWanted = enabled
             val b = instance?.bridge ?: return

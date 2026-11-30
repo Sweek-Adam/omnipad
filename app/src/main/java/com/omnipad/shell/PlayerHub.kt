@@ -286,6 +286,18 @@ class PlayerHub(
         motionPlaced.remove(key)?.let { pads[it]?.updateMotion(key, null) }
     }
 
+    /**
+     * Test screen "Vibration" button: rumbles (or stops) player [slot]'s real controllers through the same path as
+     * a game. False when that player has no pad.
+     */
+    @Synchronized
+    fun testRumble(slot: Int, on: Boolean): Boolean {
+        val pad = pads[slot] ?: return false
+        val level = if (on) 0xFFFF else 0
+        pad.onRumble?.invoke(level, level) ?: return false
+        return true
+    }
+
     /** Test screen open: every pad (current and future) sends nothing to Android. */
     private var muted = false
 

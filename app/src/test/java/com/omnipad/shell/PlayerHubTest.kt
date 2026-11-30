@@ -188,6 +188,30 @@ class PlayerHubTest {
     }
 
     @Test
+    fun testRumble_reachesThePlayersControllers() {
+        // The test screen's "Vibration" button for player 3 must vibrate player 3's real controllers.
+        val calls = ArrayList<String>()
+        val h = PlayerHub(
+            Profile.forId(Profile.XBOX), false, VirtualPad.CURSOR_MOUSE, motion = false, sink = countingSink,
+            clockNs = { nowNs }, ticker = false,
+            rumbleTarget = object : RumbleTarget {
+                override fun rumble(sourceKey: String, strong: Int, weak: Int): Boolean { calls += "$sourceKey:$strong"; return true }
+            },
+        ).also { it.start() }
+        h.update("F:pad:/dev/input/event1", PadInput(true))
+        h.update("F:pad:/dev/input/event2", PadInput(true))
+        h.update("F:pad:/dev/input/event3", PadInput(true))
+        assertTrue(h.testRumble(3, true))
+        assertTrue(calls.any { it.startsWith("F:pad:/dev/input/event3:") && !it.endsWith(":0") })
+        assertTrue(calls.none { it.startsWith("F:pad:/dev/input/event1:") })
+    }
+
+    @Test
+    fun testRumble_unknownPlayer_isFalse() {
+        assertEquals(false, hub().testRumble(4, true))
+    }
+
+    @Test
     fun testMode_mutesPadsCreatedAfterwards() {
         val h = hub()
         h.setMuted(true)

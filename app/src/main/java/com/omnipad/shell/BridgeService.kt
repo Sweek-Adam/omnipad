@@ -166,6 +166,16 @@ class BridgeService : IBridge.Stub() {
 
     @Volatile private var testMode = false
 
+    override fun testRumble(slot: Int): Boolean {
+        val h = hub ?: return false
+        if (!h.testRumble(slot, true)) return false
+        Thread {
+            Thread.sleep(500)
+            h.testRumble(slot, false)
+        }.start()
+        return true
+    }
+
     override fun setTestMode(on: Boolean) {
         testMode = on
         hub?.setMuted(on)

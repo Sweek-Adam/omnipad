@@ -655,18 +655,13 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Vibrates player [slot]'s virtual pad: pads named like the profile, ordered by controller number. */
+    /** Test screen "Vibration": OmniPad rumbles that player's real controllers itself (same path as a game). */
     private fun testRumbleForPlayer(slot: Int) {
-        val wanted = Profile.forId(ConfigStore.load(this).profileId)
-        val pads = android.view.InputDevice.getDeviceIds().asSequence()
-            .mapNotNull { android.view.InputDevice.getDevice(it) }
-            .filter { it.vendorId == wanted.vendor && it.productId == wanted.product && it.name == wanted.deviceName }
-            .sortedBy { it.controllerNumber }.toList()
-        val vibrator = pads.getOrNull(slot - 1)?.vibratorManager?.defaultVibrator
-        if (vibrator == null || !vibrator.hasVibrator()) {
-            android.widget.Toast.makeText(this, getString(R.string.main_toast_player_not_found, slot), android.widget.Toast.LENGTH_SHORT).show()
-            return
-        }
-        vibrator.vibrate(android.os.VibrationEffect.createOneShot(500, 255))
+        Thread {
+            if (!BridgeForegroundService.testRumble(slot)) runOnUiThread {
+                android.widget.Toast.makeText(this, getString(R.string.main_toast_player_not_found, slot), android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }.start()
     }
 
     /** OmniPad's virtual pad as Android sees it, or null. */

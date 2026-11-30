@@ -40,6 +40,8 @@ interface IBridge {
     void setGesturesEnabled(boolean enabled) = 18;
     /** Test screen open: the virtual pads send nothing to Android (live state still updates). */
     void setTestMode(boolean on) = 19;
+    /** Rumbles player [slot]'s real controllers for half a second; false when that player has no pad. */
+    boolean testRumble(int slot) = 20;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }
