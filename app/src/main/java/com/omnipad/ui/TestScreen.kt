@@ -109,16 +109,17 @@ private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit) {
     }
     val color = p.color
     val context = LocalContext.current
-    TintedBlock(color = color) {
+    val clones = p.clones(context)
+    TintedBlock(color = color, striped = clones.isNotEmpty()) {
         Text(
             stringResource(R.string.test_player, p.slot) +
-                if (p.sources.isNotEmpty()) " - " + p.sources.joinToString(" + ") { sourceLabel(context, it, p.families[it]) } else "",
+                if (p.sources.isNotEmpty()) " - " + p.sources.joinToString(" + ") { sourceLabel(context, it, p.families[it], it in clones) } else "",
             style = MaterialTheme.typography.titleMedium,
         )
         ControllerCanvas(state, color, shapeOf(p), isJoyCon2(p))
         if (state.size >= 13) GyroBars(state[10], state[11], state[12], color)
         val batteries by com.omnipad.BridgeForegroundService.batteries.collectAsState()
-        val levels = p.sources.mapNotNull { k -> batteries[k]?.let { sourceLabel(context, k, p.families[k]) + " " + it + " %" } }
+        val levels = p.sources.mapNotNull { k -> batteries[k]?.let { sourceLabel(context, k, p.families[k], k in clones) + " " + it + " %" } }
         if (levels.isNotEmpty()) {
             Text(stringResource(R.string.test_battery, levels.joinToString(" · ")), style = MaterialTheme.typography.bodySmall)
         }

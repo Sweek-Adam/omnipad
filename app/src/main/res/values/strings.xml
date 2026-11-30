@@ -147,6 +147,8 @@
     <string name="players_source_xbox">Xbox controller</string>
     <string name="players_source_stadia">Stadia controller</string>
     <string name="players_source_switch_pro">Switch Pro Controller</string>
+    <string name="players_source_jc1c_left">Compatible Joy-Con (left)</string>
+    <string name="players_source_jc1c_right">Compatible Joy-Con (right)</string>
     <string name="players_source_pad">Controller</string>
     <string name="players_start_hint">Start OmniPad to see the players.</string>
     <string name="players_none_connected">No controller connected yet.</string>

@@ -48,7 +48,12 @@ data class PlayerRow(
     val sources: List<String>,
     val sideways: Set<String>,
     val families: Map<String, String> = emptyMap(),
+    /** Bluetooth address of each Joy-Con 1 source (to spot third-party copies). */
+    val addresses: Map<String, String> = emptyMap(),
 ) {
+    /** Sources that look like third-party Joy-Con (see isLikelyJoyConClone). */
+    fun clones(context: Context): Set<String> =
+        addresses.filter { (_, a) -> JoyConClones.isClone(context, a) }.keys
     /** Family colour of the player's card / test block. */
     val color: Color get() =
         if (sources.isNotEmpty() && sources.all { it.startsWith("L:") || it.startsWith("R:") }) FamilyColors.forJoyCons(sources)
@@ -62,7 +67,9 @@ fun parsePlayers(json: String): List<PlayerRow> = runCatching {
         fun list(name: String) = o.getJSONArray(name).let { a -> (0 until a.length()).map { a.getString(it) } }
         val fam = o.optJSONObject("families")
         val families = fam?.keys()?.asSequence()?.associateWith { fam.getString(it) }.orEmpty()
-        PlayerRow(o.getInt("slot"), list("sources"), list("sideways").toSet(), families)
+        val adr = o.optJSONObject("addresses")
+        val addresses = adr?.keys()?.asSequence()?.associateWith { adr.getString(it) }.orEmpty()
+        PlayerRow(o.getInt("slot"), list("sources"), list("sideways").toSet(), families, addresses)
     }
 }.getOrDefault(emptyList())
 
@@ -78,8 +85,10 @@ fun pairCandidates(players: List<PlayerRow>): Pair<Int, Int>? {
     return l.slot to r.slot
 }
 
-fun sourceLabel(context: Context, key: String, family: String? = null): String = context.getString(
+fun sourceLabel(context: Context, key: String, family: String? = null, clone: Boolean = false): String = context.getString(
     when {
+        clone && key.startsWith("L:") -> R.string.players_source_jc1c_left
+        clone && key.startsWith("R:") -> R.string.players_source_jc1c_right
         key.startsWith("L:jc2") -> R.string.players_source_jc2_left
         key.startsWith("R:jc2") -> R.string.players_source_jc2_right
         key.startsWith("L:jc1") -> R.string.players_source_jc1_left
@@ -137,9 +146,11 @@ fun PlayersContent(
     for (p in shown) {
         if (p.sources.isEmpty()) continue
         val color = p.color
+        val clones = p.clones(context)
         val isDragged = dragged == p.slot
         TintedBlock(
             color = color,
+            striped = clones.isNotEmpty(),
             modifier = Modifier
                 .onGloballyPositioned { c ->
                     val top = c.positionInParent().y
@@ -179,7 +190,7 @@ fun PlayersContent(
                     for (s in p.sources) {
                         val battery = batteries[s]?.let { "  ·  $it %" } ?: ""
                         Text(
-                            sourceLabel(context, s, p.families[s]) + (if (s in p.sideways) " " + stringResource(R.string.players_sideways_suffix) else "") + battery,
+                            sourceLabel(context, s, p.families[s], s in clones) + (if (s in p.sideways) " " + stringResource(R.string.players_sideways_suffix) else "") + battery,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }

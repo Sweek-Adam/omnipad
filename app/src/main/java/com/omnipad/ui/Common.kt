@@ -26,6 +26,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -146,14 +148,25 @@ fun TintedBlock(
     color: Color? = null,
     brush: Brush? = null,
     modifier: Modifier = Modifier,
+    /** Diagonal stripes over the tint: third-party controllers (NYXI…), same colour family, told apart at a glance. */
+    striped: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val base = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-    val bg = when {
+    val tinted = when {
         brush != null -> base.background(brush)
         color != null -> base.background(color.copy(alpha = 0.18f))
         else -> base
     }
+    val bg = if (striped && color != null) tinted.drawBehind {
+        val step = 14.dp.toPx()
+        val stroke = 5.dp.toPx()
+        var x = 0f
+        while (x < size.width + size.height) {
+            drawLine(color.copy(alpha = 0.22f), Offset(x, 0f), Offset(x - size.height, size.height), stroke)
+            x += step
+        }
+    } else tinted
     Column(bg.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
 }
 

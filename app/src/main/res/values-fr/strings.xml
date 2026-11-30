@@ -147,6 +147,8 @@
     <string name="players_source_xbox">Manette Xbox</string>
     <string name="players_source_stadia">Manette Stadia</string>
     <string name="players_source_switch_pro">Manette Switch Pro</string>
+    <string name="players_source_jc1c_left">Joy-Con compatible gauche</string>
+    <string name="players_source_jc1c_right">Joy-Con compatible droite</string>
     <string name="players_source_pad">Manette</string>
     <string name="players_start_hint">Démarrez OmniPad pour voir les joueurs.</string>
     <string name="players_none_connected">Aucune manette connectée pour l\'instant.</string>

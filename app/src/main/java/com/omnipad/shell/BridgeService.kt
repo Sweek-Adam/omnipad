@@ -185,11 +185,15 @@ class BridgeService : IBridge.Stub() {
         for (info in hub?.snapshot().orEmpty()) {
             val fam = org.json.JSONObject()
             for (k in info.sources) families[k]?.let { fam.put(k, it) }
+            // Joy-Con 1 addresses, so the app can tell third-party copies (NYXI…) from official ones.
+            val addr = org.json.JSONObject()
+            for (k in info.sources) if (k.contains(":jc1:")) reader?.btAddress(k)?.let { addr.put(k, it) }
             arr.put(
                 org.json.JSONObject().put("slot", info.slot)
                     .put("sources", org.json.JSONArray(info.sources))
                     .put("sideways", org.json.JSONArray(info.sideways))
-                    .put("families", fam),
+                    .put("families", fam)
+                    .put("addresses", addr),
             )
         }
         return arr.toString()
