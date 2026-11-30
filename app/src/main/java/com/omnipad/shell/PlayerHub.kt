@@ -303,6 +303,9 @@ class PlayerHub(
         pads[slot]?.endTestRumble()
     }
 
+    /** Players whose first rumble request was already logged. */
+    private val rumbleLogged = java.util.Collections.synchronizedSet(HashSet<Int>())
+
     /** Test screen open: every pad (current and future) sends nothing to Android. */
     private var muted = false
 
@@ -325,6 +328,8 @@ class PlayerHub(
         val router = RumbleRouter(rumbleTarget, clockMs = { clockNs() / 1_000_000 })
         router.setSettings(rumbleOn, rumbleIntensity)
         pad.onRumble = { strong, weak ->
+            // Once per player: proves the game (or browser) really asks this pad to vibrate.
+            if ((strong > 0 || weak > 0) && rumbleLogged.add(slot)) log(ShellText.t("rumble_requested", slot))
             router.setSources(pad.snapshot().keys.map { it.removePrefix("F:side:") })
             router.update(strong, weak)
             router.tick()

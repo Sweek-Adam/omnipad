@@ -209,6 +209,16 @@ class PlayerHubTest {
     }
 
     @Test
+    fun firstGameRumble_isLoggedOncePerPlayer() {
+        // Tells whether a game (or a browser) really asks the virtual pad to vibrate.
+        val h = hub()
+        h.update("F:pad:/dev/input/event1", PadInput(true))
+        h.testRumble(1)
+        h.testRumble(1)
+        assertEquals(1, logs.count { it == ShellText.t("rumble_requested", 1) })
+    }
+
+    @Test
     fun testRumble_unknownPlayer_isFalse() {
         assertEquals(false, hub().testRumble(4))
     }
