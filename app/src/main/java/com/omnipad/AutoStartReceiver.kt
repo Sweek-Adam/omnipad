@@ -28,7 +28,7 @@ class AutoStartReceiver : BroadcastReceiver() {
         // No Shizuku check here: in a freshly started process its binder arrives a moment later;
         // the service waits for it.
         try {
-            BridgeForegroundService.start(context, config)
+            BridgeForegroundService.start(context, config, StartOrigin.AUTO, name)
         } catch (e: Exception) {
             notifyStart(context, config, name)
         }
@@ -38,7 +38,7 @@ class AutoStartReceiver : BroadcastReceiver() {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notif_channel_autostart), NotificationManager.IMPORTANCE_DEFAULT))
         val start = PendingIntent.getForegroundService(
-            context, 2, BridgeForegroundService.startIntent(context, config),
+            context, 2, BridgeForegroundService.startIntent(context, config, StartOrigin.AUTO, name),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = android.app.Notification.Builder(context, CHANNEL)

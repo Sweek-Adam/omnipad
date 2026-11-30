@@ -337,6 +337,10 @@
     <string name="notif_shizuku_not_allowed">Shizuku n\'autorise pas encore OmniPad : ouvrez l\'app</string>
     <string name="notif_bridge_retry">Shizuku ne répond pas, nouvel essai…</string>
     <string name="notif_bridge_no_answer">Shizuku n\'a pas lancé OmniPad : Samsung met sans doute l\'app Shizuku en veille. Paramètres > Applications > Shizuku > Batterie : « Non restreinte », ouvrez Shizuku, puis Arrêter et Démarrer.</string>
+    <string name="notif_started_app">Démarré depuis l\'application</string>
+    <string name="notif_started_tile">Démarré depuis la tuile des réglages rapides</string>
+    <string name="notif_started_auto">Démarré automatiquement : %1$s connectée</string>
+    <string name="notif_started_auto_unknown">une manette</string>
     <string name="notif_shizuku_not_running">Shizuku n\'est pas lancé : démarrez-le puis réessayez</string>
     <string name="notif_virtual_pad_not_connected">Manette virtuelle : non connectée au service Shizuku</string>
     <string name="notif_channel_low_battery">Batterie faible</string>

@@ -337,6 +337,10 @@
     <string name="notif_shizuku_not_allowed">Shizuku does not allow OmniPad yet: open the app</string>
     <string name="notif_bridge_retry">Shizuku did not answer, retrying…</string>
     <string name="notif_bridge_no_answer">Shizuku did not start OmniPad: the phone is probably putting the Shizuku app to sleep. Settings > Apps > Shizuku > Battery: "Unrestricted", open Shizuku, then Stop and Start.</string>
+    <string name="notif_started_app">Started from the app</string>
+    <string name="notif_started_tile">Started from the Quick Settings tile</string>
+    <string name="notif_started_auto">Started automatically: %1$s connected</string>
+    <string name="notif_started_auto_unknown">a controller</string>
     <string name="notif_shizuku_not_running">Shizuku is not running: start it, then try again</string>
     <string name="notif_virtual_pad_not_connected">Virtual controller: not connected to the Shizuku service</string>
     <string name="notif_channel_low_battery">Low battery</string>

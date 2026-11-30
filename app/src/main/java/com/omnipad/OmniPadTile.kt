@@ -37,7 +37,7 @@ class OmniPadTile : TileService() {
         when (tileAction(BridgeForegroundService.running.value, shizukuReady, bt)) {
             TileAction.STOP -> BridgeForegroundService.stop(this)
             TileAction.START -> try {
-                BridgeForegroundService.start(this, ConfigStore.load(this))
+                BridgeForegroundService.start(this, ConfigStore.load(this), StartOrigin.TILE)
             } catch (e: Exception) {
                 openApp(guide = false) // Android refused the start: let the user start from the app
             }

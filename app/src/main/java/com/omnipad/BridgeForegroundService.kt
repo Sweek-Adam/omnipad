@@ -41,6 +41,8 @@ class BridgeForegroundService : Service() {
         val connected: StateFlow<Boolean> = _connected
 
         private const val EXTRA_CONFIG = "config"
+        private const val EXTRA_ORIGIN = "origin"
+        private const val EXTRA_ORIGIN_DETAIL = "originDetail"
         private const val ACTION_UPDATE = "update"
         private const val ACTION_RECENTER = "recenter"
         private const val ACTION_PLAYER = "player"
@@ -49,11 +51,13 @@ class BridgeForegroundService : Service() {
         private const val ALERT_CHANNEL = "battery"
         private const val ACTION_STOP = "stop"
 
-        fun startIntent(context: Context, c: BridgeConfig): Intent =
+        fun startIntent(context: Context, c: BridgeConfig, origin: StartOrigin = StartOrigin.APP, detail: String? = null): Intent =
             Intent(context, BridgeForegroundService::class.java).putExtra(EXTRA_CONFIG, c.toBundle())
+                .putExtra(EXTRA_ORIGIN, origin.id).putExtra(EXTRA_ORIGIN_DETAIL, detail)
 
-        fun start(context: Context, c: BridgeConfig) {
-            context.startForegroundService(startIntent(context, c))
+        /** Starts OmniPad; [origin] and [detail] (the controller that triggered an automatic start) go to its log. */
+        fun start(context: Context, c: BridgeConfig, origin: StartOrigin = StartOrigin.APP, detail: String? = null) {
+            context.startForegroundService(startIntent(context, c, origin, detail))
         }
 
         /** Applies live settings (pointer speed / sensitivity, rumble) to a running bridge. */
@@ -316,6 +320,7 @@ class BridgeForegroundService : Service() {
         jc1Leds = if (c.switch1) JoyCon1Leds(this) else null
         config = c
         _running.value = true
+        logStart(intent)
 
         val b = bridge
         if (b != null) {
@@ -332,6 +337,18 @@ class BridgeForegroundService : Service() {
         main.removeCallbacks(poll)
         main.post(poll)
         return START_NOT_STICKY
+    }
+
+    /** Writes what started OmniPad (app, tile, or a controller connecting) at the top of its log. */
+    private fun logStart(intent: Intent?) {
+        val detail = intent?.getStringExtra(EXTRA_ORIGIN_DETAIL)
+        log(
+            when (StartOrigin.parse(intent?.getStringExtra(EXTRA_ORIGIN))) {
+                StartOrigin.APP -> getString(R.string.notif_started_app)
+                StartOrigin.TILE -> getString(R.string.notif_started_tile)
+                StartOrigin.AUTO -> getString(R.string.notif_started_auto, detail ?: getString(R.string.notif_started_auto_unknown))
+            },
+        )
     }
 
     /** Stops every vibration the app drives (Joy-Con 2 and phone). */
