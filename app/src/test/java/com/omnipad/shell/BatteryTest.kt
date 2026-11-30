@@ -7,8 +7,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BatteryTest {
-    @Test fun fullVoltage_is100() = assertEquals(100, jc2BatteryPercent(4200))
-    @Test fun midpoint_interpolates() = assertTrue(jc2BatteryPercent(3750) in 42..43)
+    // The 0x1F field reads about 1/1.19 of the 4.4 V cell: a charged Joy-Con 2 settles near 3680-3700.
+    @Test fun fullVoltage_is100() = assertEquals(100, jc2BatteryPercent(3700))
+    @Test fun adamsFullJoycons_readHigh() {
+        // Measured 2026-11-30 on Joy-Con 2 the Switch 2 shows as full: left 3627, right 3602.
+        assertTrue(jc2BatteryPercent(3627) >= 90)
+        assertTrue(jc2BatteryPercent(3602) >= 90)
+    }
+    @Test fun outOfBoxHalfCharged_isAboutHalf() = assertTrue(jc2BatteryPercent(3300) in 45..60)
+    @Test fun emptyCell_is0() = assertEquals(0, jc2BatteryPercent(2860))
+    @Test fun midpoint_interpolates() = assertTrue(jc2BatteryPercent(3240) in 42..43)
     @Test fun outOfRange_isClamped() {
         assertEquals(0, jc2BatteryPercent(0))
         assertEquals(100, jc2BatteryPercent(65535))
@@ -42,9 +50,9 @@ class BatterySmootherTest {
         val sm = BatterySmoother()
         val alerts = BatteryAlerts()
         var count = 0
-        // ~3620 mV (just under 15 %) with ±60 mV of rumble sag/recovery, one sample per second for 5 minutes
+        // ~3060 (just under 15 %) with ±60 of rumble sag/recovery, one sample per second for 5 minutes
         for (i in 0 until 300) {
-            val mv = 3620 + if (i % 2 == 0) 60 else -60
+            val mv = 3060 + if (i % 2 == 0) 60 else -60
             if (alerts.check("L:jc2", sm.add(mv))) count++
         }
         assertEquals(1, count)
@@ -52,7 +60,7 @@ class BatterySmootherTest {
 
     @Test fun percent_isQuantisedTo5() {
         val sm = BatterySmoother()
-        val p = sm.add(3750)
+        val p = sm.add(3240)
         assertEquals(0, p % 5)
     }
 }

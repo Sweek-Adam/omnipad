@@ -1,8 +1,16 @@
 package com.omnipad.shell
 
-private val curve = listOf(3300 to 0, 3600 to 10, 3700 to 30, 3800 to 55, 3900 to 75, 4000 to 88, 4100 to 96, 4200 to 100)
+/**
+ * Raw report value → percent. The Joy-Con 2 field (report 0x05, offset 0x1F) reads about 1/1.19 of its 4.4 V
+ * high-voltage cell: a charged Joy-Con settles near 3680-3700 (measured: 3627 / 3602 on Joy-Con the Switch 2 shows
+ * as full). Points are a 4.40 V → 3.40 V Li-ion HV discharge curve divided by 1.19.
+ */
+private val curve = listOf(
+    2860 to 0, 2940 to 4, 3025 to 10, 3110 to 20, 3195 to 35, 3280 to 50,
+    3360 to 63, 3445 to 75, 3530 to 85, 3615 to 93, 3697 to 100,
+)
 
-/** Joy-Con 2 battery voltage (mV) → percent, Li-ion discharge curve, clamped to 0..100. */
+/** Joy-Con 2 battery field (see [curve]) → percent, clamped to 0..100. */
 fun jc2BatteryPercent(mv: Int): Int {
     if (mv <= curve.first().first) return 0
     if (mv >= curve.last().first) return 100
