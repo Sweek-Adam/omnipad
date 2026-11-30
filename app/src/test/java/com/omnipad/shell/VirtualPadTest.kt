@@ -367,6 +367,18 @@ class VirtualPadTest {
     }
 
     @Test
+    fun gyroAim_slowAim_isNotSwallowedByTheStickDeadZone() {
+        // 5 deg/s at sensitivity 5 is ~5 % of the range: below the default 8 % stick dead zone, it must still aim.
+        val p = pad()
+        p.setStickShape(8, 1.0)
+        p.setGyroAim(VirtualPad.GYRO_AIM_ALWAYS, 5)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, 0))
+        p.updateMotion("R:jc2", jc2Gyro(0f, 5f))
+        assertTrue(sent(h, Native.EV_ABS, Codes.ABS_RX).last() < 0)
+    }
+
+    @Test
     fun gyroAim_addsToTheRealStick_andClamps() {
         val p = pad()
         p.setStickShape(0, 1.0)

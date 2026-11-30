@@ -512,13 +512,15 @@ class VirtualPad(
 
         val axes = HashMap<Int, Int>()
         val (dlx, dly) = shapeStick(lx, ly, stickDeadzonePct, stickExponent)
+        // The real stick is shaped first; gyro aim is added afterwards (it has its own drift threshold), so slow aim
+        // is not swallowed by the stick dead zone.
+        var (drx, dry) = shapeStick(rx, ry, stickDeadzonePct, stickExponent)
         val m = lastMotionValue
         if (aiming && m != null) {
             val (gx, gy) = gyroToStick(m.gx, m.gy, gyroAimSensitivity)
-            rx = (rx + gx).coerceIn(-32767, 32767)
-            ry = (ry + gy).coerceIn(-32767, 32767)
+            drx = (drx + gx).coerceIn(-32767, 32767)
+            dry = (dry + gy).coerceIn(-32767, 32767)
         }
-        val (drx, dry) = shapeStick(rx, ry, stickDeadzonePct, stickExponent)
         axes[Codes.ABS_X] = dlx; axes[Codes.ABS_Y] = dly
         axes[profile.rightX] = drx; axes[profile.rightY] = dry
         if (profile.leftTrigger >= 0) axes[profile.leftTrigger] = lt.coerceIn(0, 255)
