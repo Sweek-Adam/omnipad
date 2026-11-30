@@ -290,7 +290,7 @@
     </string-array>
     <string name="guide_players_title">Multiplayer</string>
     <string-array name="guide_players_lines">
-        <item>Up to 4 players, each with their own virtual controller.</item>
+        <item>As many players as controllers, each with their own virtual controller (lights: Switch patterns beyond 4; the DSU server only sends players 1 to 4).</item>
         <item>A full controller = one player; a left Joy-Con + a right one = one player.</item>
         <item>Two players with a single pair: hold SL+SR for 1.5 s on a Joy-Con, each one becomes a small sideways controller.</item>
         <item>To join them again: hold L+R together for 1 s on both sideways Joy-Con.</item>

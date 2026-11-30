@@ -25,7 +25,7 @@ fun kindOf(key: String): SourceKind = when {
  * - slots are stable: emptying a slot never renumbers the others;
  * - [mergeAll] puts every source in slot 1 (v0.9 behaviour).
  */
-class PlayerManager(private val maxSlots: Int = 4) {
+class PlayerManager(private val maxSlots: Int = Int.MAX_VALUE) {
     var mergeAll = false
     private val slots = ArrayList<MutableList<String>>()
     private val sideways = HashSet<String>()

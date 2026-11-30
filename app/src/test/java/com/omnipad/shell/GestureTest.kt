@@ -54,8 +54,9 @@ class GestureTest {
 
     @Test
     fun splitWhenFull_reportsNothing() {
-        for (i in 1..3) pm.connect("F:pad:/dev/input/event$i")
-        pm.onButtons("R:jc2", Btn.SL or Btn.SR, 0)
-        assertNull(pm.tick(1500))
+        val capped = PlayerManager(maxSlots = 4).apply { connect("L:jc2"); connect("R:jc2") }
+        for (i in 1..3) capped.connect("F:pad:/dev/input/event$i")
+        capped.onButtons("R:jc2", Btn.SL or Btn.SR, 0)
+        assertNull(capped.tick(1500))
     }
 }

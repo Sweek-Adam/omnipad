@@ -49,10 +49,23 @@ class PlayerManagerTest {
     }
 
     @Test
-    fun fifthController_isIgnored() {
+    fun fifthController_getsPlayer5() {
+        // Five Joy-Con held sideways = five players (a Switch takes up to 8).
         for (i in 1..4) pm.connect("F:pad:/dev/input/event$i")
-        assertNull(pm.connect("F:pad:/dev/input/event5"))
-        assertEquals(4, pm.slots().size)
+        assertEquals(5, pm.connect("F:pad:/dev/input/event5"))
+    }
+
+    @Test
+    fun noPlayerLimit() {
+        for (i in 1..11) pm.connect("F:pad:/dev/input/event$i")
+        assertEquals(12, pm.connect("F:pad:/dev/input/event12"))
+    }
+
+    @Test
+    fun cappedManager_ignoresTheExtraController() {
+        val capped = PlayerManager(maxSlots = 4)
+        for (i in 1..4) capped.connect("F:pad:/dev/input/event$i")
+        assertNull(capped.connect("F:pad:/dev/input/event5"))
     }
 
     @Test
@@ -91,11 +104,12 @@ class PlayerManagerTest {
 
     @Test
     fun splitWhenFull_changesNothing() {
-        pm.connect("L:jc2"); pm.connect("R:jc2")
-        for (i in 1..3) pm.connect("F:pad:/dev/input/event$i")
-        pm.split(1)
-        assertEquals(listOf("L:jc2", "R:jc2"), pm.slots()[0])
-        assertEquals(false, pm.isSideways("L:jc2"))
+        val capped = PlayerManager(maxSlots = 4)
+        capped.connect("L:jc2"); capped.connect("R:jc2")
+        for (i in 1..3) capped.connect("F:pad:/dev/input/event$i")
+        capped.split(1)
+        assertEquals(listOf("L:jc2", "R:jc2"), capped.slots()[0])
+        assertEquals(false, capped.isSideways("L:jc2"))
     }
 
     @Test

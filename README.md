@@ -53,7 +53,7 @@ Profils nommés (carte « Remappage ») : chaque bouton peut envoyer un autre bo
 
 ### Jouer à plusieurs
 
-Jusqu'à 4 joueurs, chacun avec sa propre manette virtuelle :
+Autant de joueurs que de manettes, chacun avec sa propre manette virtuelle :
 
 - une manette complète (Xbox, PS, Stadia…) = un joueur ; une Joy-Con gauche + une droite = un joueur ;
 - **deux joueurs avec une seule paire** : maintenir **SL+SR** 1,5 s sur une Joy-Con → chacune devient une petite
@@ -152,7 +152,7 @@ One controller for all your games. OmniPad takes your controllers and exposes th
 
 - 2 **Switch 1** and/or **Switch 2** Joy-Cons (can be mixed) merged into one full controller;
 - a real **Xbox / PS / other** controller re-exposed under another identity (e.g. Xbox → PS5);
-- vibration, gyroscope, mouse / touchpad, up to 4 players, button remapping.
+- vibration, gyroscope, mouse / touchpad, any number of players, button remapping.
 
 ## Requirements
 

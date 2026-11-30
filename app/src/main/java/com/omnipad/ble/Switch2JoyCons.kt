@@ -394,6 +394,6 @@ class Switch2JoyCons(
 
 /** Joy-Con 2 player LED mask: bit (player - 1) in the low nibble = solid, in the high nibble = blinking. */
 fun ledMask(player: Int, blink: Boolean): Int {
-    val bit = 1 shl (player.coerceIn(1, 4) - 1)
-    return if (blink) bit shl 4 else bit
+    val bits = com.omnipad.shell.playerLedBits(player, cumulative = false)
+    return if (blink) bits shl 4 else bits
 }

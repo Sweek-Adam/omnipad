@@ -12,13 +12,14 @@ private val PLAYER_LED = Regex(":player-(\\d+)$")
 
 /**
  * Which of a Joy-Con 1's lights to turn on for [player]: index in [lightNames] → on/off. The four
- * "…:player-1..4" LEDs follow the Switch 1 style (player N lights LEDs 1 to N); the blue "player-5" Home ring of a
+ * "…:player-1..4" LEDs follow the Switch 1 style ([com.omnipad.shell.playerLedBits]); the blue "player-5" Home ring of a
  * right Joy-Con follows [homeRing] (off by default: the driver may light it at connection; on a Switch it stays off).
  */
 fun jc1LedStates(player: Int, lightNames: List<String>, homeRing: Boolean = false): Map<Int, Boolean> = buildMap {
     lightNames.forEachIndexed { i, name ->
         val n = PLAYER_LED.find(name)?.groupValues?.get(1)?.toIntOrNull() ?: return@forEachIndexed
-        if (n in 1..4) put(i, n <= player) else if (n == 5) put(i, homeRing)
+        if (n in 1..4) put(i, com.omnipad.shell.playerLedBits(player, cumulative = true) and (1 shl (n - 1)) != 0)
+        else if (n == 5) put(i, homeRing)
     }
 }
 
@@ -43,7 +44,7 @@ class JoyCon1Leds(context: Context) : InputManager.InputDeviceListener {
     }
 
     /**
-     * Shows [player] (1..4) on the Joy-Con 1 whose Android input device is [deviceId] (found by the shell from its
+     * Shows [player] on the Joy-Con 1 whose Android input device is [deviceId] (found by the shell from its
      * Bluetooth address), or, when that is unknown (-1), on every left (side 0) / right (side 1) Joy-Con 1. Main thread.
      */
     fun set(side: Int, player: Int, deviceId: Int = -1) {

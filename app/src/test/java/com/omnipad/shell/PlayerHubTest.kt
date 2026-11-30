@@ -102,11 +102,12 @@ class PlayerHubTest {
     }
 
     @Test
-    fun fifthController_loggedOnce() {
+    fun fifthController_isPlayer5() {
+        // No player limit: five controllers, five players, no "no free player" message.
         val h = hub()
-        for (i in 1..4) h.update("F:pad:/dev/input/event$i", PadInput(true))
-        repeat(10) { h.update("F:pad:/dev/input/event5", PadInput(true, it)) }
-        assertEquals(1, logs.count { it == ShellText.t("max_players") })
+        for (i in 1..5) h.update("F:pad:/dev/input/event$i", PadInput(true))
+        assertEquals(5, h.players.slotOf("F:pad:/dev/input/event5"))
+        assertEquals(0, logs.count { it == ShellText.t("max_players") })
     }
 
     @Test
