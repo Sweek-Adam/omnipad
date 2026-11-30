@@ -17,6 +17,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -26,10 +29,19 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Rounded chevron in a soft circle: points right when closed and turns down (animated) when open. */
+/**
+ * Horizontal scale of a drawing that shows the reading direction (back arrow, "open" chevron): -1 mirrors it in
+ * right-to-left. Controller drawings never use it: they show physical objects.
+ */
+fun directionScale(dir: LayoutDirection): Float = if (dir == LayoutDirection.Rtl) -1f else 1f
+
+/** Rotation of the closed [ExpandChevron] (drawn pointing down): toward the end side, right in LTR, left in RTL. */
+fun closedChevronAngle(dir: LayoutDirection): Float = if (dir == LayoutDirection.Rtl) 90f else -90f
+
+/** Rounded chevron in a soft circle: points to the end side when closed and turns down (animated) when open. */
 @Composable
 fun ExpandChevron(expanded: Boolean, tint: Color, modifier: Modifier = Modifier) {
-    val angle by animateFloatAsState(if (expanded) 0f else -90f, tween(220), label = "chevron")
+    val angle by animateFloatAsState(if (expanded) 0f else closedChevronAngle(LocalLayoutDirection.current), tween(220), label = "chevron")
     Box(
         modifier.size(30.dp).clip(CircleShape).background(tint.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center,
@@ -47,10 +59,10 @@ fun ExpandChevron(expanded: Boolean, tint: Color, modifier: Modifier = Modifier)
     }
 }
 
-/** Back arrow drawn with round caps (Material style). */
+/** Back arrow drawn with round caps (Material style), pointing right in right-to-left. */
 @Composable
 fun BackArrowIcon(tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(20.dp)) {
+    Canvas(modifier.size(20.dp).scale(scaleX = directionScale(LocalLayoutDirection.current), scaleY = 1f)) {
         val w = size.width
         val h = size.height
         val stroke = 2.4.dp.toPx()
@@ -78,7 +90,9 @@ enum class LineIcon { HOME, GAMEPAD, SLIDERS, CHEVRON, CHECK, PLAY, STOP, DRAG, 
 
 @Composable
 fun LineIconView(icon: LineIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 22.dp) {
-    Canvas(modifier.size(size)) {
+    // Only the chevron shows a direction ("open"); play, check and the others look the same in right-to-left.
+    val flip = if (icon == LineIcon.CHEVRON) directionScale(LocalLayoutDirection.current) else 1f
+    Canvas(modifier.size(size).scale(scaleX = flip, scaleY = 1f)) {
         val u = this.size.minDimension / 24f
         val s = Stroke(2f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
         fun p(x: Float, y: Float) = Offset(x * u, y * u)

@@ -27,8 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.omnipad.R
@@ -84,7 +86,7 @@ fun RemapScreen(profile: RemapProfile, onSave: (RemapProfile) -> Unit, onBack: (
                 ) {
                     Text(label(bit), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        if (target == bit) stringResource(R.string.remap_unchanged) else "→ ${label(target)}",
+                        if (target == bit) stringResource(R.string.remap_unchanged) else remapTarget(label(target), LocalLayoutDirection.current),
                         color = if (target == bit) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -141,3 +143,10 @@ fun RemapScreen(profile: RemapProfile, onSave: (RemapProfile) -> Unit, onBack: (
         )
     }
 }
+
+/**
+ * "→ A": what a button sends, the arrow pointing from the button name (start side) toward the target. In right-to-left
+ * the arrow turns and a right-to-left mark keeps it on the name's side ("A ←" on screen).
+ */
+fun remapTarget(label: String, dir: LayoutDirection): String =
+    if (dir == LayoutDirection.Rtl) "\u200F← $label" else "→ $label"

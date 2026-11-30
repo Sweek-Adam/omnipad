@@ -52,6 +52,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -332,42 +335,45 @@ private fun LayoutCanvas(
     onSelect: (TouchControl) -> Unit, onMove: (TouchControl, Float, Float) -> Unit,
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(aspect).background(Color.DarkGray)) {
-        val density = LocalDensity.current
-        val w = with(density) { maxWidth.toPx() }
-        val h = with(density) { maxHeight.toPx() }
-        val side = minOf(w, h)
-        if (image != null) Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-        Canvas(Modifier.fillMaxSize()) {
-            for (p in points) if (p.control.isStick) {
-                val color = if (p.control == selected) accent else Color.White
-                drawCircle(color.copy(alpha = 0.25f), radius = p.radius * side, center = Offset(p.x * w, p.y * h))
-                drawCircle(color, radius = p.radius * side, center = Offset(p.x * w, p.y * h), style = Stroke(width = 3f))
+    // The screenshot is the game's screen: markers sit at absolute x, never mirrored in right-to-left.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(aspect).background(Color.DarkGray)) {
+            val density = LocalDensity.current
+            val w = with(density) { maxWidth.toPx() }
+            val h = with(density) { maxHeight.toPx() }
+            val side = minOf(w, h)
+            if (image != null) Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            Canvas(Modifier.fillMaxSize()) {
+                for (p in points) if (p.control.isStick) {
+                    val color = if (p.control == selected) accent else Color.White
+                    drawCircle(color.copy(alpha = 0.25f), radius = p.radius * side, center = Offset(p.x * w, p.y * h))
+                    drawCircle(color, radius = p.radius * side, center = Offset(p.x * w, p.y * h), style = Stroke(width = 3f))
+                }
             }
-        }
-        val marker = 36.dp
-        val markerPx = with(density) { marker.toPx() }
-        for (p in points) {
-            val c = p.control
-            val isSelected = c == selected
-            Box(
-                Modifier
-                    .offset { IntOffset((p.x * w - markerPx / 2).roundToInt(), (p.y * h - markerPx / 2).roundToInt()) }
-                    .size(marker)
-                    .background(if (isSelected) accent else Color.Black.copy(alpha = 0.6f), CircleShape)
-                    .border(2.dp, Color.White, CircleShape)
-                    // Keyed by control only: the callbacks read the current position from the list each time.
-                    .pointerInput(c, w, h) {
-                        detectDragGestures(onDragStart = { onSelect(c) }) { change, drag ->
-                            change.consume()
-                            val cur = points.firstOrNull { it.control == c } ?: return@detectDragGestures
-                            onMove(c, cur.x + drag.x / w, cur.y + drag.y / h)
+            val marker = 36.dp
+            val markerPx = with(density) { marker.toPx() }
+            for (p in points) {
+                val c = p.control
+                val isSelected = c == selected
+                Box(
+                    Modifier
+                        .offset { IntOffset((p.x * w - markerPx / 2).roundToInt(), (p.y * h - markerPx / 2).roundToInt()) }
+                        .size(marker)
+                        .background(if (isSelected) accent else Color.Black.copy(alpha = 0.6f), CircleShape)
+                        .border(2.dp, Color.White, CircleShape)
+                        // Keyed by control only: the callbacks read the current position from the list each time.
+                        .pointerInput(c, w, h) {
+                            detectDragGestures(onDragStart = { onSelect(c) }) { change, drag ->
+                                change.consume()
+                                val cur = points.firstOrNull { it.control == c } ?: return@detectDragGestures
+                                onMove(c, cur.x + drag.x / w, cur.y + drag.y / h)
+                            }
                         }
-                    }
-                    .pointerInput(c) { detectTapGestures { onSelect(c) } },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(markerLabel(c), color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        .pointerInput(c) { detectTapGestures { onSelect(c) } },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(markerLabel(c), color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
