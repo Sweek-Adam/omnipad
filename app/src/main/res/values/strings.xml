@@ -479,4 +479,10 @@
     <string name="card_turbo_rate">Speed</string>
     <string name="card_turbo_rate_value">%1$d/s</string>
     <string name="card_turbo_hint">While you hold one of these buttons, the game receives it pressed and released over and over. The buttons are the ones the game sees, after remapping. The change applies right away.</string>
+    <string name="gyro_aim_title">Gyro aim (gyroscope as right stick)</string>
+    <string name="gyro_aim_off">Off</string>
+    <string name="gyro_aim_always">Always</string>
+    <string name="gyro_aim_zl">While ZL is held</string>
+    <string name="gyro_aim_sensitivity">Aim sensitivity: %1$d</string>
+    <string name="gyro_aim_hint">Turning the controller moves the right stick: turn left to aim left, tilt the top up to aim up. It adds to the real stick. With \"While ZL is held\", ZL still reaches the game, as on Switch. Works with every emulated controller, as long as the controller has a gyroscope. The change applies right away.</string>
 </resources>

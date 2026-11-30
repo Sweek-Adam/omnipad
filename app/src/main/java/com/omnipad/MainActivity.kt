@@ -281,6 +281,8 @@ class MainActivity : ComponentActivity() {
             stickCurve = settings.getInt(ConfigStore.STICK_CURVE, 0),
             turboButtons = settings.getInt(ConfigStore.TURBO_BUTTONS, 0),
             turboRate = settings.getInt(ConfigStore.TURBO_RATE, 10),
+            gyroAimMode = settings.getInt(ConfigStore.GYRO_AIM_MODE, 0),
+            gyroAimSensitivity = settings.getInt(ConfigStore.GYRO_AIM_SENSITIVITY, 5),
         )
         fun pushRumble() {
             onSaveRumble(rumbleOn, rumbleIntensity.toInt(), phoneRumble)
@@ -548,6 +550,8 @@ class MainActivity : ComponentActivity() {
                         ) { Text(stringResource(R.string.card_motion_recenter)) }
                         if (running && motionOn) MotionReadout(profile)
                     }
+                    // Gyro aim works with every profile (the rotation goes into the right stick).
+                    com.omnipad.ui.GyroAimRow()
                     // DSU works with every profile (it is the only gyro path for the Xbox profile).
                     ToggleRow(stringResource(R.string.card_motion_dsu), dsuOn, !running) {
                         dsuOn = it

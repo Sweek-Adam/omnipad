@@ -479,4 +479,10 @@
     <string name="card_turbo_rate">Vitesse</string>
     <string name="card_turbo_rate_value">%1$d/s</string>
     <string name="card_turbo_hint">Tant que vous maintenez l\'un de ces boutons, le jeu le reçoit appuyé puis relâché en boucle. Ce sont les boutons vus par le jeu, après remappage. Le changement s\'applique tout de suite.</string>
+    <string name="gyro_aim_title">Visée gyroscopique (gyroscope comme stick droit)</string>
+    <string name="gyro_aim_off">Désactivée</string>
+    <string name="gyro_aim_always">Toujours</string>
+    <string name="gyro_aim_zl">En maintenant ZL</string>
+    <string name="gyro_aim_sensitivity">Sensibilité de la visée : %1$d</string>
+    <string name="gyro_aim_hint">Tourner la manette déplace le stick droit : tournez à gauche pour viser à gauche, levez le haut de la manette pour viser vers le haut. Cela s\'ajoute au stick réel. Avec « En maintenant ZL », ZL arrive quand même au jeu, comme sur Switch. Fonctionne avec toutes les manettes émulées, si votre manette a un gyroscope. Le changement s\'applique tout de suite.</string>
 </resources>

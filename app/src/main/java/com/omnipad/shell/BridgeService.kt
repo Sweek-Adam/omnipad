@@ -76,6 +76,7 @@ class BridgeService : IBridge.Stub() {
         h.setPointer(c.speed, c.sensitivity)
         h.setStickShape(c.stickDeadzone, c.stickCurve)
         h.setTurbo(c.turboButtons, c.turboRate)
+        h.setGyroAim(c.gyroAimMode, c.gyroAimSensitivity)
         h.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         h.players.mergeAll = c.mergeAll
         h.players.gesturesEnabled = gesturesEnabled
@@ -160,6 +161,7 @@ class BridgeService : IBridge.Stub() {
         hub?.setPointer(c.speed, c.sensitivity)
         hub?.setStickShape(c.stickDeadzone, c.stickCurve)
         hub?.setTurbo(c.turboButtons, c.turboRate)
+        hub?.setGyroAim(c.gyroAimMode, c.gyroAimSensitivity)
         hub?.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         hub?.setMergeAll(c.mergeAll)
         hub?.setRemap(Remap.parse(c.remap))

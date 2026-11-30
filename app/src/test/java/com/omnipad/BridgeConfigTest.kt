@@ -12,6 +12,7 @@ class BridgeConfigTest {
             rumbleEnabled = false, rumbleIntensity = 40, phoneRumbleFallback = true, motionEnabled = false, mergeAll = true, autoStart = true, remap = "A=B;swap=1", dsu = true, lang = "fr",
             homeRing = true, autoStopMinutes = 5,
             stickDeadzone = 12, stickCurve = 2, turboButtons = 0x82, turboRate = 15,
+            gyroAimMode = 2, gyroAimSensitivity = 8,
         )
         assertEquals(c, BridgeConfig.fromMap(c.toMap()))
     }
@@ -35,5 +36,7 @@ class BridgeConfigTest {
         assertEquals(0, c.stickCurve) // linear
         assertEquals(0, c.turboButtons) // no turbo
         assertEquals(10, c.turboRate)
+        assertEquals(0, c.gyroAimMode) // no gyro aim
+        assertEquals(5, c.gyroAimSensitivity)
     }
 }

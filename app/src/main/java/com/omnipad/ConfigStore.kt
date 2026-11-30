@@ -13,6 +13,9 @@ object ConfigStore {
     /** Preference keys of [BridgeConfig.turboButtons] and [BridgeConfig.turboRate]. */
     const val TURBO_BUTTONS = "turboButtons"
     const val TURBO_RATE = "turboRate"
+    /** Preference keys of [BridgeConfig.gyroAimMode] and [BridgeConfig.gyroAimSensitivity]. */
+    const val GYRO_AIM_MODE = "gyroAimMode"
+    const val GYRO_AIM_SENSITIVITY = "gyroAimSensitivity"
 
     fun load(context: Context): BridgeConfig {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -43,6 +46,8 @@ object ConfigStore {
             stickCurve = p.getInt(STICK_CURVE, 0),
             turboButtons = p.getInt(TURBO_BUTTONS, 0),
             turboRate = p.getInt(TURBO_RATE, 10),
+            gyroAimMode = p.getInt(GYRO_AIM_MODE, 0),
+            gyroAimSensitivity = p.getInt(GYRO_AIM_SENSITIVITY, 5),
         )
     }
 }

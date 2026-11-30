@@ -38,6 +38,8 @@ class PlayerHub(
     private var stickExponent = 1.0
     private var turboButtons = 0
     private var turboRate = 10
+    private var gyroAimMode = 0
+    private var gyroAimSensitivity = 5
     private var rumbleOn = true
     private var rumbleIntensity = 100
     @Volatile private var running = false
@@ -90,6 +92,13 @@ class PlayerHub(
     fun setTurbo(buttons: Int, rate: Int) {
         turboButtons = buttons; turboRate = rate
         pads.values.forEach { it.setTurbo(buttons, rate) }
+    }
+
+    /** Gyro aim mode (VirtualPad.GYRO_AIM_*) and sensitivity 1..10, on every pad. */
+    @Synchronized
+    fun setGyroAim(mode: Int, sensitivity: Int) {
+        gyroAimMode = mode; gyroAimSensitivity = sensitivity
+        pads.values.forEach { it.setGyroAim(mode, sensitivity) }
     }
 
     @Synchronized
@@ -344,6 +353,7 @@ class PlayerHub(
         pad.setPointer(speed, sensitivity)
         pad.setStickShape(stickDeadzone, stickExponent)
         pad.setTurbo(turboButtons, turboRate)
+        pad.setGyroAim(gyroAimMode, gyroAimSensitivity)
         pad.motionAxes = motionAxes
         pad.setMuted(muted)
         val router = RumbleRouter(rumbleTarget, clockMs = { clockNs() / 1_000_000 })

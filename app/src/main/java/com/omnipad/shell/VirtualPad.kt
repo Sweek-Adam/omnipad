@@ -84,6 +84,10 @@ class VirtualPad(
     private var turboRate = 10
     private val turboSince = HashMap<Int, Long>()
 
+    // Gyro aim (live adjustable): the motion of the player's controllers added to the right stick.
+    private var gyroAimMode = GYRO_AIM_OFF
+    private var gyroAimSensitivity = 5
+
     // Select used as a "mouse shift" on full controllers
     private class Shift(val downAt: Long, var used: Boolean = false)
     private val shifts = HashMap<String, Shift>()
@@ -139,6 +143,15 @@ class VirtualPad(
         if (buttons == turboButtons && rate == turboRate) return
         turboButtons = buttons
         turboRate = rate
+        flush(0, 0)
+    }
+
+    /** Gyro aim: [mode] GYRO_AIM_OFF / ALWAYS / ZL (while ZL is held), [sensitivity] 1..10; re-sends at once. */
+    @Synchronized
+    fun setGyroAim(mode: Int, sensitivity: Int) {
+        if (mode == gyroAimMode && sensitivity == gyroAimSensitivity) return
+        gyroAimMode = mode
+        gyroAimSensitivity = sensitivity
         flush(0, 0)
     }
 
@@ -217,6 +230,7 @@ class VirtualPad(
         val oriented = motionAxes.forType(MotionAxes.typeOf(key)).apply(m)
         val corrected = gyroBiases.getOrPut(key) { GyroBias() }.feed(oriented)
         lastMotionValue = corrected // also used by the DSU server, even without a motion node (Xbox profile)
+        if (gyroAimMode != GYRO_AIM_OFF) flush(0, 0) // the right stick follows the new rotation speed
         if (motionFd < 0) return
         val v = MotionEncoder.toEvents(corrected)
         lastAccel = intArrayOf(v[0], v[1], v[2])
@@ -236,6 +250,7 @@ class VirtualPad(
         if (lastMotionKey == null || motionSelector.currentKey() != null) return
         lastMotionKey = null
         lastMotionValue = lastMotionValue?.copy(gx = 0f, gy = 0f, gz = 0f)
+        if (gyroAimMode != GYRO_AIM_OFF) flush(0, 0) // recentre what gyro aim added
         if (motionFd < 0) return
         emitMotion(intArrayOf(lastAccel[0], lastAccel[1], lastAccel[2], 0, 0, 0))
     }
@@ -466,6 +481,12 @@ class VirtualPad(
         if (on(Btn.ZR) == 1) rt = 255
         if (lt > 128) b = b or Btn.ZL
         if (rt > 128) b = b or Btn.ZR
+        // Checked before turbo, so a turbo ZL does not make the aim flicker; ZL itself still reaches the game.
+        val aiming = !pointerActive && when (gyroAimMode) {
+            GYRO_AIM_ALWAYS -> true
+            GYRO_AIM_ZL -> b and Btn.ZL != 0
+            else -> false
+        }
         val turboOff = turboOffPhase(b)
         b = b and turboOff.inv()
         if (turboOff and Btn.ZL != 0) lt = 0
@@ -491,6 +512,12 @@ class VirtualPad(
 
         val axes = HashMap<Int, Int>()
         val (dlx, dly) = shapeStick(lx, ly, stickDeadzonePct, stickExponent)
+        val m = lastMotionValue
+        if (aiming && m != null) {
+            val (gx, gy) = gyroToStick(m.gx, m.gy, gyroAimSensitivity)
+            rx = (rx + gx).coerceIn(-32767, 32767)
+            ry = (ry + gy).coerceIn(-32767, 32767)
+        }
         val (drx, dry) = shapeStick(rx, ry, stickDeadzonePct, stickExponent)
         axes[Codes.ABS_X] = dlx; axes[Codes.ABS_Y] = dly
         axes[profile.rightX] = drx; axes[profile.rightY] = dry
@@ -687,6 +714,10 @@ class VirtualPad(
         const val FF_EFFECTS = 8
         const val CURSOR_MOUSE = 0
         const val CURSOR_TOUCHPAD = 1
+        /** Gyro aim modes (BridgeConfig.gyroAimMode). */
+        const val GYRO_AIM_OFF = 0
+        const val GYRO_AIM_ALWAYS = 1
+        const val GYRO_AIM_ZL = 2
 
         /** Buttons that act as a left click while a mouse modifier is held. */
         private const val CLICK_BUTTONS = Btn.L or Btn.R or Btn.LS or Btn.RS or Btn.CAPTURE

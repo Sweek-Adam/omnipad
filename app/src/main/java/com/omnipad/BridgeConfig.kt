@@ -40,6 +40,10 @@ data class BridgeConfig(
     val turboButtons: Int = 0,
     /** Turbo speed in presses per second. */
     val turboRate: Int = 10,
+    /** Gyro aim: the controller's rotation added to the right stick. 0 off, 1 always, 2 while ZL is held. */
+    val gyroAimMode: Int = 0,
+    /** Gyro aim sensitivity 1..10 (5: 100 deg/s = full deflection). */
+    val gyroAimSensitivity: Int = 5,
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -52,6 +56,7 @@ data class BridgeConfig(
         "autoStopMinutes" to autoStopMinutes,
         "stickDeadzone" to stickDeadzone, "stickCurve" to stickCurve,
         "turboButtons" to turboButtons, "turboRate" to turboRate,
+        "gyroAimMode" to gyroAimMode, "gyroAimSensitivity" to gyroAimSensitivity,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -89,6 +94,8 @@ data class BridgeConfig(
                 int("stickCurve", defaults.stickCurve),
                 int("turboButtons", defaults.turboButtons),
                 int("turboRate", defaults.turboRate),
+                int("gyroAimMode", defaults.gyroAimMode),
+                int("gyroAimSensitivity", defaults.gyroAimSensitivity),
             )
         }
 

@@ -339,4 +339,104 @@ class VirtualPadTest {
         nowNs += 50_000_000L; p.tick()
         assertEquals(listOf(255, 0, 255), sent(h, Native.EV_ABS, Codes.ABS_RZ).dropWhile { it == 0 })
     }
+
+    // Gyro aim. Joy-Con 2 right: raw gx = DualSense pitch, raw gz = DualSense yaw (AxisMap.JOYCON2).
+    private fun jc2Gyro(pitch: Float, yaw: Float) = Motion(0f, 0f, 1f, pitch, 0f, yaw)
+
+    @Test
+    fun gyroAim_offByDefault_rightStickUntouched() {
+        val p = pad()
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, 0))
+        p.updateMotion("R:jc2", jc2Gyro(0f, 60f))
+        assertTrue(sent(h, Native.EV_ABS, Codes.ABS_RX).all { it == 0 })
+    }
+
+    @Test
+    fun gyroAim_always_leftTurnMovesRightStickLeft_evenWithoutMotionNode() {
+        val p = pad() // Xbox profile: no motion node, gyro aim still works
+        p.setStickShape(0, 1.0)
+        p.setGyroAim(VirtualPad.GYRO_AIM_ALWAYS, 5)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, 0))
+        p.updateMotion("R:jc2", jc2Gyro(0f, 50f))
+        assertTrue(sent(h, Native.EV_ABS, Codes.ABS_RX).last() < -10000)
+        p.updateMotion("R:jc2", jc2Gyro(50f, 0f)) // top up → aim up
+        assertTrue(sent(h, Native.EV_ABS, Codes.ABS_RY).last() < -10000)
+        assertEquals(0, sent(h, Native.EV_ABS, Codes.ABS_RX).last())
+    }
+
+    @Test
+    fun gyroAim_addsToTheRealStick_andClamps() {
+        val p = pad()
+        p.setStickShape(0, 1.0)
+        p.setGyroAim(VirtualPad.GYRO_AIM_ALWAYS, 10)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, 0, rx = -30000))
+        p.updateMotion("R:jc2", jc2Gyro(0f, 200f))
+        assertEquals(-32767, sent(h, Native.EV_ABS, Codes.ABS_RX).last())
+    }
+
+    @Test
+    fun gyroAim_whileZl_onlyWhenZlHeld_andZlStillReachesTheGame() {
+        val p = pad()
+        p.setStickShape(0, 1.0)
+        p.setGyroAim(VirtualPad.GYRO_AIM_ZL, 5)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, 0))
+        p.updateMotion("R:jc2", jc2Gyro(0f, 50f))
+        assertTrue(sent(h, Native.EV_ABS, Codes.ABS_RX).all { it == 0 })
+        p.update("L:jc2", PadInput(true, Btn.ZL))
+        assertTrue(sent(h, Native.EV_ABS, Codes.ABS_RX).last() < -10000)
+        assertEquals(255, sent(h, Native.EV_ABS, Codes.ABS_Z).last()) // Xbox left trigger
+        p.update("L:jc2", PadInput(true, 0))
+        assertEquals(0, sent(h, Native.EV_ABS, Codes.ABS_RX).last())
+    }
+
+    @Test
+    fun gyroAim_withoutMotion_rightStickUnchanged() {
+        // A controller without gyroscope: no motion sample ever, the right stick is the real one.
+        val p = pad()
+        p.setStickShape(0, 1.0)
+        p.setGyroAim(VirtualPad.GYRO_AIM_ALWAYS, 10)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("F:pad:/dev/input/event9", PadInput(true, 0, rx = 12345, ry = -2345))
+        assertEquals(12345, sent(h, Native.EV_ABS, Codes.ABS_RX).last())
+        assertEquals(-2345, sent(h, Native.EV_ABS, Codes.ABS_RY).last())
+    }
+
+    @Test
+    fun gyroAim_motionLost_recentresTheStick() {
+        val p = pad()
+        p.setStickShape(0, 1.0)
+        p.setGyroAim(VirtualPad.GYRO_AIM_ALWAYS, 5)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, 0))
+        p.updateMotion("R:jc2", jc2Gyro(0f, 50f))
+        p.updateMotion("R:jc2", null)
+        assertEquals(0, sent(h, Native.EV_ABS, Codes.ABS_RX).last())
+    }
+
+    @Test
+    fun gyroAim_turnedOff_recentresTheStick() {
+        val p = pad()
+        p.setStickShape(0, 1.0)
+        p.setGyroAim(VirtualPad.GYRO_AIM_ALWAYS, 5)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, 0))
+        p.updateMotion("R:jc2", jc2Gyro(0f, 50f))
+        p.setGyroAim(VirtualPad.GYRO_AIM_OFF, 5)
+        assertEquals(0, sent(h, Native.EV_ABS, Codes.ABS_RX).last())
+    }
+
+    @Test
+    fun gyroAim_ignoredWhilePointerModifierHeld() {
+        val p = pad()
+        p.setStickShape(0, 1.0)
+        p.setGyroAim(VirtualPad.GYRO_AIM_ALWAYS, 5)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("L:jc2", PadInput(true, Btn.SL))
+        p.updateMotion("R:jc2", jc2Gyro(0f, 50f))
+        assertTrue(sent(h, Native.EV_ABS, Codes.ABS_RX).all { it == 0 })
+    }
 }
