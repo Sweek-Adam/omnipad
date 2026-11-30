@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +69,7 @@ import com.omnipad.shell.MAX_TOUCH_POINTS
 import com.omnipad.shell.TouchControl
 import com.omnipad.shell.TouchLayout
 import com.omnipad.shell.TouchPoint
+import com.omnipad.shell.editorRotation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -202,6 +205,21 @@ fun TouchLayoutScreen(initialPkg: String?, onBack: () -> Unit) {
     }
     val app = pkg!!
     val label = remember(app) { appLabel(context, app) }
+    // Rotation unknown (screenshot from an earlier session): the screenshot's aspect gives the orientation.
+    val img = image
+    val saveRotation = editorRotation(rotation, img?.width ?: 0, img?.height ?: 0)
+    val dirty = points.toList() != saved?.points.orEmpty() || (saved != null && saved.rotation != saveRotation)
+    var confirmLeave by remember { mutableStateOf(false) }
+    val leave = { if (dirty) confirmLeave = true else onBack() }
+    BackHandler(onBack = leave)
+    if (confirmLeave) {
+        AlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text(stringResource(R.string.remap_leave_confirm)) },
+            confirmButton = { TextButton(onClick = { confirmLeave = false; onBack() }) { Text(stringResource(R.string.common_leave)) } },
+            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
 
     fun update(c: TouchControl, f: (TouchPoint) -> TouchPoint) {
         val i = points.indexOfFirst { it.control == c }
@@ -209,12 +227,12 @@ fun TouchLayoutScreen(initialPkg: String?, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        BackTopBar(stringResource(R.string.touch_editor_title), onBack) {
+        BackTopBar(stringResource(R.string.touch_editor_title), leave) {
             TextButton(
-                enabled = rotation >= 0,
+                enabled = saveRotation >= 0,
                 onClick = {
                     enableTouchRule(context, app)
-                    TouchLayoutStore.save(context, app, TouchLayout(rotation, points.toList())) // also sends it to the shell
+                    TouchLayoutStore.save(context, app, TouchLayout(saveRotation, points.toList())) // also sends it to the shell
                     onBack()
                 },
             ) { Text(stringResource(R.string.remap_save)) }
@@ -239,7 +257,6 @@ fun TouchLayoutScreen(initialPkg: String?, onBack: () -> Unit) {
             } ?: if (!connected) stringResource(R.string.touch_editor_need_running) else null
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
 
-            val img = image
             if (img == null && rotation < 0) {
                 Text(stringResource(R.string.touch_editor_no_shot), style = MaterialTheme.typography.bodyMedium)
             } else {

@@ -219,4 +219,15 @@ class TouchMappingTest {
         val ten = touchEvdev((0 until 10).map { TouchEvent(it, TouchEvent.Kind.DOWN, it + 1, 0, 0) }, false, true)
         assertTrue(ten.size / 3 <= 63)
     }
+
+    @Test fun editorRotation_knownRotationWins() {
+        assertEquals(3, editorRotation(3, 1080, 2400))
+        assertEquals(0, editorRotation(0, 2400, 1080))
+    }
+
+    @Test fun editorRotation_unknown_isInferredFromTheScreenshotAspect() {
+        assertEquals(1, editorRotation(-1, 2400, 1080)) // landscape
+        assertEquals(0, editorRotation(-1, 1080, 2400)) // portrait
+        assertEquals(-1, editorRotation(-1, 0, 0)) // no screenshot
+    }
 }

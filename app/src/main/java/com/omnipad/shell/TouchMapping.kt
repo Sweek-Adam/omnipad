@@ -118,6 +118,18 @@ data class TouchGeometry(val naturalW: Int, val naturalH: Int, val rotation: Int
 fun orientationMatches(layout: TouchLayout, rotation: Int): Boolean = (layout.rotation and 1) == (rotation and 1)
 
 /**
+ * Rotation to save a layout with in the editor: the [known] one (saved layout or capture, 0..3), else, when only a
+ * screenshot of [imageWidth] x [imageHeight] is there, one of the same parity as its aspect (1 landscape,
+ * 0 portrait: [orientationMatches] only compares parity); -1 when neither is known.
+ */
+fun editorRotation(known: Int, imageWidth: Int, imageHeight: Int): Int = when {
+    known >= 0 -> known
+    imageWidth <= 0 || imageHeight <= 0 -> -1
+    imageWidth > imageHeight -> 1
+    else -> 0
+}
+
+/**
  * Display pixel ([px], [py] in the current orientation) → touchscreen pixel (natural orientation). Same convention
  * as Android's TouchInputMapper: at ROTATION_90 the logical top-left is the natural top-right.
  */
