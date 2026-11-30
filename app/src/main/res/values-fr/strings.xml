@@ -293,8 +293,8 @@
     <string-array name="guide_players_lines">
         <item>Autant de joueurs que de manettes, chacun avec sa propre manette virtuelle (voyants : motifs de la Switch au-delà de 4 ; le serveur DSU ne transmet que les joueurs 1 à 4).</item>
         <item>Une manette complète = un joueur ; une Joy-Con gauche + une droite = un joueur.</item>
-        <item>À deux avec une seule paire : maintenez SL+SR 1,5 s sur une Joy-Con, chacune devient une petite manette horizontale.</item>
-        <item>Pour les réunir : maintenez L+R ensemble 1 s sur les deux Joy-Con horizontales.</item>
+        <item>À deux avec une seule paire : maintenez SL+SR 0,8 s sur une Joy-Con, chacune devient une petite manette horizontale.</item>
+        <item>Pour les réunir : maintenez L+R ensemble 0,5 s sur les deux Joy-Con horizontales.</item>
         <item>Les gestes SL+SR et L+R ne marchent que quand OmniPad est affiché à l\'écran : en jeu, appuyer sur L et R ensemble ne réassocie rien.</item>
         <item>La carte « Joueurs » permet aussi de séparer, associer, passer à l\'horizontale et changer l\'ordre.</item>
         <item>« Tout sur le joueur 1 » fusionne toutes les manettes en une seule, comme avant.</item>

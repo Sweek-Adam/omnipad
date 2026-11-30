@@ -11,8 +11,8 @@ class GestureTest {
     @Test
     fun holdSlSr_splitsPair() {
         assertNull(pm.onButtons("R:jc2", Btn.SL or Btn.SR, 0))
-        assertNull(pm.tick(1400))
-        assertEquals(GestureEvent.Split(1), pm.tick(1500))
+        assertNull(pm.tick(700))
+        assertEquals(GestureEvent.Split(1), pm.tick(800))
         assertEquals(2, pm.slots().size)
         assertTrue(pm.isSideways("L:jc2") && pm.isSideways("R:jc2"))
     }
@@ -30,8 +30,8 @@ class GestureTest {
         pm.split(1)
         pm.onButtons("L:jc2", Btn.L, 0)
         assertNull(pm.onButtons("R:jc2", Btn.R, 100))
-        assertNull(pm.tick(1000))
-        val e = pm.tick(1100)
+        assertNull(pm.tick(599))
+        val e = pm.tick(600)
         assertTrue(e is GestureEvent.Paired)
         assertEquals(1, pm.slots().count { it.isNotEmpty() })
         assertTrue(!pm.isSideways("L:jc2") && !pm.isSideways("R:jc2"))

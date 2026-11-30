@@ -56,8 +56,8 @@ Profils nommés (carte « Remappage ») : chaque bouton peut envoyer un autre bo
 Autant de joueurs que de manettes, chacun avec sa propre manette virtuelle :
 
 - une manette complète (Xbox, PS, Stadia…) = un joueur ; une Joy-Con gauche + une droite = un joueur ;
-- **deux joueurs avec une seule paire** : maintenir **SL+SR** 1,5 s sur une Joy-Con → chacune devient une petite
-  manette horizontale ; maintenir **L+R** 1 s sur les deux → elles redeviennent une paire ;
+- **deux joueurs avec une seule paire** : maintenir **SL+SR** 0,8 s sur une Joy-Con → chacune devient une petite
+  manette horizontale ; maintenir **L+R** 0,5 s sur les deux → elles redeviennent une paire ;
 - la carte **Joueurs** de l'app permet aussi de séparer, associer, passer à l'horizontale et changer l'ordre ;
 - option **Tout sur le joueur 1** pour tout fusionner comme avant.
 
@@ -180,7 +180,7 @@ One controller for all your games. OmniPad takes your controllers and exposes th
   scroll with the other one; L / R / Capture / stick click = left click, ZL / ZR = right click. Optional DualSense
   touchpad mode.
 - **Several players** (up to 4): one full controller or one Joy-Con pair per player. With a single pair, hold
-  **SL+SR** 1.5 s on a Joy-Con to split it into two sideways controllers, hold **L+R** 1 s on both to pair them again.
+  **SL+SR** 0.8 s on a Joy-Con to split it into two sideways controllers, hold **L+R** 0.5 s on both to pair them again.
   "Players" card for split / pair / sideways / order, and an "Everything on player 1" option.
 - **Remapping** profiles: any button can send another button or nothing; sticks can be swapped or inverted; applied live.
 - **Shortcuts**: Quick Settings tile, optional auto-start when a Bluetooth controller connects, battery levels with a

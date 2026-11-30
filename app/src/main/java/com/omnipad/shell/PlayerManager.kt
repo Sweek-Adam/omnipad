@@ -193,8 +193,9 @@ class PlayerManager(private val maxSlots: Int = Int.MAX_VALUE) {
     }
 
     companion object {
-        const val SPLIT_HOLD_MS = 1500L
-        const val PAIR_HOLD_MS = 1000L
+        // Short holds: gestures only work while OmniPad is on screen, so no accidental trigger in a game.
+        const val SPLIT_HOLD_MS = 800L
+        const val PAIR_HOLD_MS = 500L
     }
 
     private fun ensureSlot(i: Int) {
