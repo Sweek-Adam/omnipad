@@ -138,14 +138,15 @@ fun TintedBlock(color: Color? = null, brush: Brush? = null, content: @Composable
 
 /** Full-screen top bar: "← Back" button then [title]. */
 @Composable
-fun BackTopBar(title: String, onBack: () -> Unit) {
+fun BackTopBar(title: String, onBack: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
     Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 6.dp) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             FilledTonalButton(onClick = onBack) {
                 Text("←", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text("  " + stringResource(R.string.test_back), style = MaterialTheme.typography.titleSmall)
             }
-            Text(title, Modifier.padding(start = 16.dp), style = MaterialTheme.typography.titleLarge)
+            Text(title, Modifier.padding(start = 16.dp).weight(1f), style = MaterialTheme.typography.titleLarge)
+            trailing?.invoke()
         }
     }
 }

@@ -292,7 +292,7 @@ class MainActivity : ComponentActivity() {
         val mainScroll = rememberScrollState()
         val configScroll = rememberScrollState()
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        if (config) BackTopBar(stringResource(R.string.config_title)) { showConfig.value = false }
+        if (config) BackTopBar(stringResource(R.string.config_title), onBack = { showConfig.value = false })
         Column(
             Modifier.weight(1f).verticalScroll(if (config) configScroll else mainScroll).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

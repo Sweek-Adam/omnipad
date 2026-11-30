@@ -189,15 +189,25 @@ fun CalibrationScreen(mode: CalibrationMode, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        BackTopBar(stringResource(R.string.calib_title), onBack)
+        // The countdown sits in the top bar so it stays visible whatever the screen height.
+        val counting = ui.target != null && ui.outcome == null && ui.stepText != null && ui.countdown > 0
+        BackTopBar(stringResource(R.string.calib_title), onBack) {
+            if (counting) {
+                Text(
+                    ui.countdown.toString(), Modifier.padding(end = 12.dp),
+                    style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 stringResource(if (mode == CalibrationMode.GYRO) R.string.calib_gyro_heading else R.string.calib_sticks_heading),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
             )
             val target = ui.target
             val outcome = ui.outcome
@@ -222,12 +232,16 @@ private fun BigText(text: String) {
 @Composable
 private fun TargetInfo(key: String) {
     val context = LocalContext.current
-    TintedBlock(color = if (key.startsWith("L:") || key.startsWith("R:")) FamilyColors.JoyCon else FamilyColors.Other) {
-        Text(stringResource(R.string.calib_target, sourceLabel(context, key)), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(R.string.calib_target_type, calibrationTypeLabel(context, MotionAxes.typeOf(key))),
-            style = MaterialTheme.typography.bodySmall,
-        )
+    val joyCon = key.startsWith("L:") || key.startsWith("R:")
+    TintedBlock(color = if (joyCon) FamilyColors.JoyCon else FamilyColors.Other) {
+        Text(stringResource(R.string.calib_target, sourceLabel(context, key)), style = MaterialTheme.typography.titleSmall)
+        // A Joy-Con's name already gives its type; other controllers share the "Controllers" settings.
+        if (!joyCon) {
+            Text(
+                stringResource(R.string.calib_target_type, calibrationTypeLabel(context, MotionAxes.typeOf(key))),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 
@@ -236,18 +250,20 @@ private fun StepView(ui: CalibUi) {
     val text = ui.stepText ?: return
     Text(
         stringResource(R.string.calib_step_count, ui.stepIndex + 1, ui.stepCount),
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    BigText(stringResource(text))
+    Text(
+        stringResource(text), Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+    )
     ui.stepPose?.let { PoseImage(it, ui.shape) }
     ui.stepCaption?.let {
-        Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
+        Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
     }
     ui.stepHint?.let {
-        Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
     }
-    Text(ui.countdown.toString(), style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Bold)
     ui.warning?.let {
         Text(
             stringResource(it), style = MaterialTheme.typography.titleLarge,

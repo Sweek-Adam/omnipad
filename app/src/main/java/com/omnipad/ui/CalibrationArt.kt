@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
@@ -43,12 +44,12 @@ private val Parts = Color(0xFF263238)
  * the others from the front; the edge to point at the ceiling is yellow; the turn and the stick circles are animated.
  */
 @Composable
-fun PoseImage(pose: Pose, shape: PadShape, modifier: Modifier = Modifier) {
+fun PoseImage(pose: Pose, shape: PadShape, modifier: Modifier = Modifier, height: Dp = 170.dp) {
     val outline = MaterialTheme.colorScheme.onSurface
     val spin by rememberInfiniteTransition(label = "pose").animateFloat(
         0f, 360f, infiniteRepeatable(tween(4000, easing = LinearEasing)), label = "spin",
     )
-    Canvas(modifier.fillMaxWidth().height(220.dp)) {
+    Canvas(modifier.fillMaxWidth().height(height)) {
         val h = size.height
         val cx = size.width / 2
         val tableTop = h * 0.88f
