@@ -121,7 +121,7 @@ fun AppProfilesCard(onEditTouch: (String) -> Unit) {
                             label = { Text(name) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = profileColors[id],
-                                selectedLabelColor = Color.White,
+                                selectedLabelColor = Color(0xFF111318),
                             ),
                         )
                     }

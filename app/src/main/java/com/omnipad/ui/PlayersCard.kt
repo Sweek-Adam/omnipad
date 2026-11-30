@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import com.omnipad.ui.theme.StatusColors
 import androidx.compose.material3.Text
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -101,25 +106,52 @@ fun sourceLabel(context: Context, key: String, family: String? = null, clone: Bo
     },
 )
 
+/** Battery text of a player's sources: "94 %", or "Left 94 % · Right 91 %" for a pair. */
+fun batteryText(context: Context, p: PlayerRow, batteries: Map<String, Int>): String? {
+    val halves = p.sources.count { it.startsWith("L:") || it.startsWith("R:") }
+    val parts = p.sources.mapNotNull { k ->
+        val level = batteries[k] ?: return@mapNotNull null
+        when {
+            halves == 2 && k.startsWith("L:") -> context.getString(R.string.players_battery_left, level)
+            halves == 2 && k.startsWith("R:") -> context.getString(R.string.players_battery_right, level)
+            else -> context.getString(R.string.players_battery, level)
+        }
+    }
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+}
+
+/** Name of a player's controller(s): "Joy-Con 2 · pair", or the source names joined. */
+fun playerTitle(context: Context, p: PlayerRow, clones: Set<String>): String {
+    val kind = controllerKind(p.sources, p.families, clones)
+    if (kind.shape == IconShape.PAIR && p.sources.size == 2) {
+        return context.getString(
+            when {
+                kind.compatible -> R.string.players_pair_compatible
+                kind.gen2 -> R.string.players_pair_jc2
+                else -> R.string.players_pair_jc1
+            },
+        )
+    }
+    return p.sources.joinToString(" + ") {
+        sourceLabel(context, it, p.families[it], it in clones) +
+            if (it in p.sideways) " " + context.getString(R.string.players_sideways_suffix) else ""
+    }
+}
+
 /**
- * Players list with the actions the user needs, plus a reminder of the controller gestures.
- * [onAction] receives ("split" | "pair" | "move" | "sideways" | "upright", a, b); "move" swaps player a with a + b
- * (drag and drop of a card onto another).
+ * Player cards with the actions the user needs. [onAction] receives ("split" | "pair" | "move" | "sideways" |
+ * "upright", a, b); "move" swaps player a with a + b (long-press a card and drop it onto another). [onTest] opens
+ * the test screen.
  */
 @Composable
 fun PlayersContent(
     players: List<PlayerRow>,
-    running: Boolean,
     batteries: Map<String, Int> = emptyMap(),
+    onTest: () -> Unit,
     onAction: (String, Int, Int) -> Unit,
 ) {
     val context = LocalContext.current
     val active = players.filter { it.sources.isNotEmpty() }
-    if (!running) {
-        Text(stringResource(R.string.players_start_hint), style = MaterialTheme.typography.bodySmall)
-    } else if (active.isEmpty()) {
-        Text(stringResource(R.string.players_none_connected), style = MaterialTheme.typography.bodySmall)
-    }
     // Two sideways halves of opposite sides can be paired again.
     val pair = pairCandidates(active)
     // Drag and drop: long-press a card, drag it onto another one, the two players swap numbers.
@@ -140,95 +172,125 @@ fun PlayersContent(
         return bounds.entries.firstOrNull { it.key != from && centre in it.value }?.key
     }
     val target = dropTarget()
-    if (active.size > 1) {
-        Text(stringResource(R.string.players_drag_hint), style = MaterialTheme.typography.bodySmall)
-    }
-    for (p in shown) {
-        if (p.sources.isEmpty()) continue
-        val color = p.color
-        val clones = p.clones(context)
-        val isDragged = dragged == p.slot
-        TintedBlock(
-            color = color,
-            striped = clones.isNotEmpty(),
-            modifier = Modifier
-                .onGloballyPositioned { c ->
-                    val top = c.positionInParent().y
-                    if (!isDragged) bounds[p.slot] = top..(top + c.size.height)
-                }
-                .zIndex(if (isDragged) 1f else 0f)
-                .graphicsLayer {
-                    translationY = if (isDragged) dragY else 0f
-                    if (isDragged) { scaleX = 1.03f; scaleY = 1.03f; shadowElevation = 12f }
-                }
-                .then(if (target == p.slot) Modifier.border(2.dp, color, RoundedCornerShape(12.dp)) else Modifier)
-                .pointerInput(p.slot, players.size) {
-                    detectDragGesturesAfterLongPress(
-                        onDragStart = {
-                            dragged = p.slot
-                            dragY = 0f
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        },
-                        onDrag = { change, amount -> change.consume(); dragY += amount.y },
-                        onDragEnd = {
-                            dropTarget()?.let { to ->
-                                pendingSwap = p.slot to to
-                                onAction("move", p.slot, to - p.slot)
-                            }
-                            dragged = null
-                            dragY = 0f
-                        },
-                        onDragCancel = { dragged = null; dragY = 0f },
-                    )
-                },
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(32.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.players_slot_badge, p.slot), color = Color.White, fontWeight = FontWeight.Bold)
-                }
-                Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                    for (s in p.sources) {
-                        val battery = batteries[s]?.let { "  ·  $it %" } ?: ""
-                        Text(
-                            sourceLabel(context, s, p.families[s], s in clones) + (if (s in p.sideways) " " + stringResource(R.string.players_sideways_suffix) else "") + battery,
-                            style = MaterialTheme.typography.bodyMedium,
+    val accent = MaterialTheme.colorScheme.primary
+    // All cards are siblings in this column: their positions in it are the drop targets.
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (p in shown) {
+            if (p.sources.isEmpty()) continue
+            val clones = p.clones(context)
+            val kind = controllerKind(p.sources, p.families, clones)
+            val type = controllerType(p.sources, p.families, clones)
+            val isDragged = dragged == p.slot
+            val cardShape = MaterialTheme.shapes.medium
+            Column(
+                Modifier
+                    .onGloballyPositioned { c ->
+                        val top = c.positionInParent().y
+                        if (!isDragged) bounds[p.slot] = top..(top + c.size.height)
+                    }
+                    .zIndex(if (isDragged) 1f else 0f)
+                    .graphicsLayer {
+                        translationY = if (isDragged) dragY else 0f
+                        if (isDragged) { scaleX = 1.03f; scaleY = 1.03f; shadowElevation = 16f; shape = cardShape; clip = true }
+                    }
+                    .fillMaxWidth()
+                    .clip(cardShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .then(if (target == p.slot) Modifier.border(2.dp, accent, cardShape) else Modifier)
+                    .pointerInput(p.slot, players.size) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                dragged = p.slot
+                                dragY = 0f
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            },
+                            onDrag = { change, amount -> change.consume(); dragY += amount.y },
+                            onDragEnd = {
+                                dropTarget()?.let { to ->
+                                    pendingSwap = p.slot to to
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onAction("move", p.slot, to - p.slot)
+                                }
+                                dragged = null
+                                dragY = 0f
+                            },
+                            onDragCancel = { dragged = null; dragY = 0f },
                         )
                     }
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(accent), contentAlignment = Alignment.Center) {
+                        Text(p.slot.toString(), color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.ExtraBold)
+                    }
+                    ControllerIcon(kind, size = 36.dp)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(playerTitle(context, p, clones), style = MaterialTheme.typography.titleSmall)
+                        TypeLine(type, gen2 = kind.gen2)
+                    }
+                    if (active.size > 1) LineIconView(LineIcon.DRAG, MaterialTheme.colorScheme.outline)
                 }
-                if (active.size > 1) {
-                    Text(
-                        "⋮⋮", Modifier.padding(horizontal = 8.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-            val halves = p.sources.filter { it.startsWith("L:") || it.startsWith("R:") }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (halves.size == 2) OutlinedButton(onClick = { onAction("split", p.slot, 0) }) { Text(stringResource(R.string.players_split)) }
-                if (halves.size == 1 && halves[0] !in p.sideways) {
-                    OutlinedButton(onClick = { onAction("sideways", p.slot, 0) }) { Text(stringResource(R.string.players_sideways)) }
-                }
-            }
-            if (halves.size == 1 && halves[0] !in p.sideways && p.sources.size == 1) {
-                Text(
-                    stringResource(R.string.players_single_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (halves.size == 1 && halves[0] in p.sideways) {
-                    OutlinedButton(onClick = { onAction("upright", p.slot, 0) }) {
-                        Text(androidx.compose.ui.res.stringResource(com.omnipad.R.string.players_upright))
+                val levels = p.sources.mapNotNull { k -> batteries[k]?.let { k to it } }
+                if (levels.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        for ((k, level) in levels) {
+                            BatteryTile(
+                                when {
+                                    levels.size == 1 -> stringResource(R.string.players_battery_title)
+                                    k.startsWith("L:") -> stringResource(R.string.players_side_left)
+                                    k.startsWith("R:") -> stringResource(R.string.players_side_right)
+                                    else -> sourceLabel(context, k, p.families[k], k in clones)
+                                },
+                                level, Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
-                if (pair != null && p.slot == pair.first) {
-                    OutlinedButton(onClick = { onAction("pair", pair.first, pair.second) }) { Text(stringResource(R.string.players_pair)) }
+                val halves = p.sources.filter { it.startsWith("L:") || it.startsWith("R:") }
+                if (halves.size == 1 && halves[0] !in p.sideways && p.sources.size == 1) {
+                    Hint(stringResource(R.string.players_single_hint))
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (halves.size == 2) PillAction(stringResource(R.string.players_split)) { onAction("split", p.slot, 0) }
+                    if (halves.size == 1 && halves[0] !in p.sideways) {
+                        PillAction(stringResource(R.string.players_sideways)) { onAction("sideways", p.slot, 0) }
+                    }
+                    if (halves.size == 1 && halves[0] in p.sideways) {
+                        PillAction(stringResource(R.string.players_upright)) { onAction("upright", p.slot, 0) }
+                    }
+                    if (pair != null && p.slot == pair.first) {
+                        PillAction(stringResource(R.string.players_pair)) { onAction("pair", pair.first, pair.second) }
+                    }
+                    PillAction(stringResource(R.string.main_test), tonal = true, onClick = onTest)
                 }
             }
         }
     }
-    Text(
-        stringResource(R.string.players_gestures_hint),
-        style = MaterialTheme.typography.bodySmall,
-    )
+}
+
+@Composable
+private fun PillAction(label: String, tonal: Boolean = false, onClick: () -> Unit) {
+    if (tonal) FilledTonalButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(label) }
+    else OutlinedButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(label) }
+}
+
+/** Battery of one source: label, bar, percentage. */
+@Composable
+private fun BatteryTile(label: String, level: Int, modifier: Modifier = Modifier) {
+    val c = when {
+        level <= 15 -> StatusColors.Error
+        level <= 35 -> StatusColors.Warning
+        else -> StatusColors.Ready
+    }
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+            Box(Modifier.fillMaxWidth(level.coerceIn(0, 100) / 100f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(c))
+        }
+        Text(stringResource(R.string.players_battery, level), style = MaterialTheme.typography.titleSmall)
+    }
 }

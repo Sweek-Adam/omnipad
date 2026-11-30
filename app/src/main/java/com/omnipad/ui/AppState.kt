@@ -1,0 +1,121 @@
+package com.omnipad.ui
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.omnipad.BridgeConfig
+import com.omnipad.BridgeForegroundService
+import com.omnipad.ConfigStore
+import com.omnipad.JoyCon1Leds
+import com.omnipad.RemapStore
+import com.omnipad.shell.Profile
+
+/**
+ * The configuration being edited in the app, shared by every tab and settings page. Built from the saved preferences
+ * (again after a backup import). The emulated type and the sources are saved when the bridge is started, as before;
+ * the other settings are saved and pushed to a running bridge as soon as they change.
+ */
+class AppState(private val context: Context, private val onStartRequest: (BridgeConfig) -> Unit) {
+    private val settings = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    var profile by mutableIntStateOf(settings.getInt("profile", Profile.XBOX))
+    var layout by mutableStateOf(settings.getBoolean("layout", false))
+    var s1 by mutableStateOf(settings.getBoolean("s1", true))
+    var s2 by mutableStateOf(settings.getBoolean("s2", true))
+    var pads by mutableStateOf(settings.getBoolean("pads", false))
+    var cursor by mutableIntStateOf(settings.getInt("cursor", 0))
+    var speed by mutableFloatStateOf(settings.getInt("speed", 1500).toFloat())
+    var sens by mutableFloatStateOf(settings.getInt("sens", 5).toFloat())
+    var rumbleOn by mutableStateOf(settings.getBoolean("rumble", true))
+    var rumbleIntensity by mutableFloatStateOf(settings.getInt("rumbleIntensity", 100).toFloat())
+    var phoneRumble by mutableStateOf(settings.getBoolean("phoneRumble", false))
+    var motionOn by mutableStateOf(settings.getBoolean("motion", true))
+    var mergeAll by mutableStateOf(settings.getBoolean("mergeAll", false))
+    var dsuOn by mutableStateOf(settings.getBoolean("dsu", false))
+    var autoStart by mutableStateOf(settings.getBoolean("autoStart", false))
+    var autoStop by mutableIntStateOf(settings.getInt(ConfigStore.AUTO_STOP_MINUTES, 0))
+    /** Bumped when remap profiles change, so the screens showing them read them again. */
+    var remapVersion by mutableIntStateOf(0)
+
+    /** Cursor mode actually used: the touchpad exists only with the PS5 profile. */
+    val effectiveCursor get() = if (profile == Profile.DUALSENSE) cursor else 0
+
+    fun currentConfig() = BridgeConfig(
+        profileId = profile, nintendoLayout = layout, switch1 = s1, switch2 = s2, gamepads = pads,
+        cursorMode = effectiveCursor,
+        speed = speed.toInt(), sensitivity = sens.toInt(),
+        rumbleEnabled = rumbleOn, rumbleIntensity = rumbleIntensity.toInt(), phoneRumbleFallback = phoneRumble,
+        motionEnabled = motionOn, mergeAll = mergeAll, remap = RemapStore.activeText(context),
+        dsu = dsuOn, lang = context.resources.configuration.locales[0].language,
+        // Saved calibrations, so that starting or a live update never drops them.
+        motionAxes = settings.getString(CalibrationPrefs.MOTION_AXES, "") ?: "",
+        stickCals = settings.getString(CalibrationPrefs.STICK_CALS, "") ?: "",
+        homeRing = settings.getBoolean(JoyCon1Leds.HOME_RING, false),
+        autoStopMinutes = autoStop,
+        stickDeadzone = settings.getInt(ConfigStore.STICK_DEADZONE, 8),
+        stickCurve = settings.getInt(ConfigStore.STICK_CURVE, 0),
+        turboButtons = settings.getInt(ConfigStore.TURBO_BUTTONS, 0),
+        turboRate = settings.getInt(ConfigStore.TURBO_RATE, 10),
+        gyroAimMode = settings.getInt(ConfigStore.GYRO_AIM_MODE, 0),
+        gyroAimSensitivity = settings.getInt(ConfigStore.GYRO_AIM_SENSITIVITY, 5),
+    )
+
+    /** Sends the current configuration to a running bridge (no-op when stopped). */
+    fun push() = BridgeForegroundService.update(context, currentConfig())
+
+    /** Saves the emulated type and the sources (done when starting, like before). */
+    private fun saveSelection(c: BridgeConfig) {
+        settings.edit().putInt("profile", c.profileId).putBoolean("layout", c.nintendoLayout)
+            .putBoolean("s1", c.switch1).putBoolean("s2", c.switch2)
+            .putBoolean("pads", c.gamepads).apply()
+    }
+
+    fun start() {
+        val c = currentConfig()
+        saveSelection(c)
+        onStartRequest(c)
+    }
+
+    fun stop() = BridgeForegroundService.stop(context)
+
+    fun pushRumble() {
+        settings.edit().putBoolean("rumble", rumbleOn).putInt("rumbleIntensity", rumbleIntensity.toInt())
+            .putBoolean("phoneRumble", phoneRumble).apply()
+        push()
+    }
+
+    fun pushPointer() {
+        settings.edit().putInt("cursor", cursor).putInt("speed", speed.toInt()).putInt("sens", sens.toInt()).apply()
+        push()
+    }
+
+    fun saveMotion(on: Boolean) {
+        motionOn = on
+        settings.edit().putBoolean("motion", on).apply()
+    }
+
+    fun saveMergeAll(on: Boolean) {
+        mergeAll = on
+        settings.edit().putBoolean("mergeAll", on).apply()
+        push()
+    }
+
+    fun saveDsu(on: Boolean) {
+        dsuOn = on
+        settings.edit().putBoolean("dsu", on).apply()
+    }
+
+    fun saveAutoStart(on: Boolean) {
+        autoStart = on
+        settings.edit().putBoolean("autoStart", on).apply()
+    }
+
+    fun saveAutoStop(minutes: Int) {
+        autoStop = minutes
+        settings.edit().putInt(ConfigStore.AUTO_STOP_MINUTES, minutes).apply()
+        push()
+    }
+}

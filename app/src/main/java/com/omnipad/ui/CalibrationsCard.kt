@@ -1,8 +1,18 @@
 package com.omnipad.ui
 
 import android.content.Context
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,29 +36,43 @@ fun calibrationSummary(context: Context): String {
     return context.getString(R.string.card_calib_summary, labels(gyro), labels(sticks))
 }
 
-/** "Calibrations" card: opens the assistants (bridge running only) and resets the saved calibrations. */
+/**
+ * Calibrations section of the Controllers tab: one tile per assistant (the bridge must be running with a controller
+ * connected), what is saved, and the resets.
+ */
 @Composable
-fun CalibrationsCard(running: Boolean, onCalibrate: (CalibrationMode) -> Unit) {
+fun CalibrationsSection(running: Boolean, onCalibrate: (CalibrationMode) -> Unit) {
     val context = LocalContext.current
     var version by remember { mutableIntStateOf(0) }
     val summary = remember(version) { calibrationSummary(context) }
-    CollapsibleCard("card_calibration", stringResource(R.string.card_calib_title), summary = summary) {
-        Text(summary, style = MaterialTheme.typography.bodyMedium)
-        Button(onClick = { onCalibrate(CalibrationMode.GYRO) }, enabled = running, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.card_calib_gyro))
+    SectionTitle(stringResource(R.string.card_calib_title))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        CalibrationTile(LineIcon.GYRO, stringResource(R.string.calib_tile_gyro), running, Modifier.weight(1f)) {
+            onCalibrate(CalibrationMode.GYRO)
         }
-        Button(onClick = { onCalibrate(CalibrationMode.STICKS) }, enabled = running, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.card_calib_sticks))
+        CalibrationTile(LineIcon.STICK, stringResource(R.string.calib_tile_sticks), running, Modifier.weight(1f)) {
+            onCalibrate(CalibrationMode.STICKS)
         }
-        Text(
-            stringResource(if (running) R.string.card_calib_hint else R.string.card_calib_need_running),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        TextButton(onClick = { CalibrationPrefs.reset(context, CalibrationPrefs.MOTION_AXES); version++ }) {
-            Text(stringResource(R.string.card_calib_reset_gyro))
-        }
-        TextButton(onClick = { CalibrationPrefs.reset(context, CalibrationPrefs.STICK_CALS); version++ }) {
-            Text(stringResource(R.string.card_calib_reset_sticks))
-        }
+    }
+    Text(summary, style = MaterialTheme.typography.bodyMedium)
+    Hint(stringResource(if (running) R.string.card_calib_hint else R.string.card_calib_need_running))
+    TextButton(onClick = { CalibrationPrefs.reset(context, CalibrationPrefs.MOTION_AXES); version++ }, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.card_calib_reset_gyro))
+    }
+    TextButton(onClick = { CalibrationPrefs.reset(context, CalibrationPrefs.STICK_CALS); version++ }, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.card_calib_reset_sticks))
+    }
+}
+
+@Composable
+private fun CalibrationTile(icon: LineIcon, label: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val alpha = if (enabled) 1f else 0.45f
+    Column(
+        modifier.height(88.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        LineIconView(icon, MaterialTheme.colorScheme.primary.copy(alpha = alpha))
+        Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
     }
 }

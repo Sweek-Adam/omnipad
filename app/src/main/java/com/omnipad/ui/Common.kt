@@ -13,12 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardColors
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -26,23 +22,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.Dp
+import com.omnipad.ui.theme.OverlineStyle
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.omnipad.R
 
 /** One colour per controller family, used everywhere in the UI. */
 object FamilyColors {
     /** Joy-Con 1 (Switch 1). */
-    val JoyCon = Color(0xFFC62828)
-    /** Joy-Con 2 (Switch 2): a deeper crimson, to tell the generations apart. */
-    val JoyCon2 = Color(0xFF880E2E)
+    val JoyCon = Color(0xFFEF5560)
+    /** Joy-Con 2 (Switch 2): a lighter pink, to tell the generations apart. */
+    val JoyCon2 = Color(0xFFFF7A9A)
 
     /** Colour of a full controller family ("playstation", "xbox", "stadia", "nintendo"), brown for others. */
     fun forFamily(family: String?): Color = when (family) {
@@ -56,15 +51,10 @@ object FamilyColors {
     /** Joy-Con colour for a set of source keys: Joy-Con 2 when they are all Joy-Con 2, else Joy-Con 1. */
     fun forJoyCons(keys: List<String>): Color =
         if (keys.isNotEmpty() && keys.all { it.contains(":jc2") }) JoyCon2 else JoyCon
-    val Xbox = Color(0xFF2E7D32)
-    val PlayStation = Color(0xFF1565C0)
-    val Stadia = Color(0xFFE65100)
-    val Other = Color(0xFF5D4037)
-
-    /** Real controllers re-exposed: Xbox, PlayStation, Stadia, others. */
-    val gamepadsBrush get() = Brush.horizontalGradient(
-        listOf(Xbox, PlayStation, Stadia, Other).map { it.copy(alpha = 0.22f) },
-    )
+    val Xbox = Color(0xFF5FD17F)
+    val PlayStation = Color(0xFF4C8DFF)
+    val Stadia = Color(0xFFFF9F4A)
+    val Other = Color(0xFFB39B8E)
 }
 
 /** Remembers which cards / sections are folded, across app restarts. */
@@ -75,6 +65,9 @@ object UiPrefs {
     }
     fun expanded(id: String, default: Boolean) = prefs?.getBoolean("expanded_$id", default) ?: default
     fun setExpanded(id: String, value: Boolean) { prefs?.edit()?.putBoolean("expanded_$id", value)?.apply() }
+    /** "Later" touched in the Shizuku setup: it no longer opens by itself at launch (UI preference, not backed up). */
+    fun setupDismissed() = prefs?.getBoolean("setup_dismissed", false) ?: false
+    fun setSetupDismissed(value: Boolean) { prefs?.edit()?.putBoolean("setup_dismissed", value)?.apply() }
 }
 
 @Composable
@@ -91,8 +84,47 @@ fun rememberExpanded(id: String, default: Boolean = true): MutableState<Boolean>
     }
 
 /**
+ * Inside a settings page the cards are shown open, without their fold header (the page already says what it is);
+ * [showTitles] keeps each card's title as a section heading when a page hosts several cards.
+ */
+data class SectionMode(val flat: Boolean = false, val showTitles: Boolean = false)
+val LocalSectionMode = staticCompositionLocalOf { SectionMode() }
+
+/** Rounded card on the near-black background (24 dp corners, surfaceContainerLow). */
+@Composable
+fun SurfaceCard(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    padding: Dp = 16.dp,
+    spacing: Dp = 12.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(color).padding(padding),
+        verticalArrangement = Arrangement.spacedBy(spacing),
+        content = content,
+    )
+}
+
+/** Section title (17 sp bold) above a group of cards. */
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
+}
+
+/** Small uppercase heading of a settings group ("GAME", "APP"). */
+@Composable
+fun GroupLabel(text: String) {
+    Text(
+        text.uppercase(), Modifier.padding(start = 4.dp, top = 12.dp),
+        style = OverlineStyle, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/**
  * Card whose body can be folded by touching the title. The folded state is saved.
  * [summary] is shown next to the title when folded (e.g. the current choice).
+ * In a settings page ([LocalSectionMode] flat) it is always open and has no fold header.
  */
 @Composable
 fun CollapsibleCard(
@@ -100,29 +132,51 @@ fun CollapsibleCard(
     title: String,
     summary: String? = null,
     defaultExpanded: Boolean = true,
-    colors: CardColors = CardDefaults.cardColors(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val mode = LocalSectionMode.current
+    if (mode.flat) {
+        if (mode.showTitles) SectionTitle(title)
+        SurfaceCard(content = content)
+        return
+    }
     val expanded = rememberExpanded(id, defaultExpanded)
-    Card(Modifier.fillMaxWidth(), colors = colors) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                Modifier.fillMaxWidth().clickable { expanded.value = !expanded.value },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium)
-                    if (!expanded.value && summary != null) {
-                        Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+    SurfaceCard {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { expanded.value = !expanded.value },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                if (!expanded.value && summary != null) {
+                    Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                ExpandChevron(expanded.value, MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            AnimatedVisibility(expanded.value) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
-            }
+            ExpandChevron(expanded.value, MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        AnimatedVisibility(expanded.value) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
         }
     }
+}
+
+/** Label + switch on one line (the whole line is a 48 dp touch target). */
+@Composable
+fun ToggleRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = enabled) { onChange(!checked) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge)
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+    }
+}
+
+/** Hint under a setting: small, muted. */
+@Composable
+fun Hint(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** Bulleted (or numbered) list with comfortable line spacing. */
@@ -142,42 +196,33 @@ fun BulletList(items: List<String>, numbered: Boolean = false, color: Color = Co
     }
 }
 
-/** Small tinted block, e.g. one controller source in the color of its family. */
-@Composable
-fun TintedBlock(
-    color: Color? = null,
-    brush: Brush? = null,
-    modifier: Modifier = Modifier,
-    /** Diagonal stripes over the tint: third-party controllers (NYXI…), same colour family, told apart at a glance. */
-    striped: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val base = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-    val tinted = when {
-        brush != null -> base.background(brush)
-        color != null -> base.background(color.copy(alpha = 0.18f))
-        else -> base
-    }
-    val bg = if (striped && color != null) tinted.drawBehind {
-        val step = 14.dp.toPx()
-        val stroke = 5.dp.toPx()
-        var x = 0f
-        while (x < size.width + size.height) {
-            drawLine(color.copy(alpha = 0.22f), Offset(x, 0f), Offset(x - size.height, size.height), stroke)
-            x += step
-        }
-    } else tinted
-    Column(bg.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
-}
-
-/** Full-screen top bar: "← Back" button then [title]. */
+/** Full-screen top bar: round back button then [title] (22 sp bold), optional trailing content. */
 @Composable
 fun BackTopBar(title: String, onBack: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
-    Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 6.dp) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BackButton(stringResource(R.string.test_back), onBack)
-            Text(title, Modifier.padding(start = 16.dp).weight(1f), style = MaterialTheme.typography.titleLarge)
-            trailing?.invoke()
+    Row(
+        Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RoundBackButton(onBack)
+        Text(
+            title, Modifier.padding(start = 8.dp).weight(1f),
+            style = MaterialTheme.typography.headlineSmall, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        trailing?.invoke()
+    }
+}
+
+/** Big tab title (28 sp bold) with an optional muted line under it. */
+@Composable
+fun TabHeader(title: String, subtitle: String? = null, trailing: (@Composable () -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.headlineMedium)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
+        trailing?.invoke()
     }
 }

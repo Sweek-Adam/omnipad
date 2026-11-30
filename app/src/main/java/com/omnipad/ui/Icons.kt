@@ -5,15 +5,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -26,6 +21,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Rounded chevron in a soft circle: points right when closed and turns down (animated) when open. */
@@ -66,12 +62,60 @@ fun BackArrowIcon(tint: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** Top-bar back button: tonal pill with the drawn arrow and its label. */
+/** Round 48 dp back button with the drawn arrow (top bars). */
 @Composable
-fun BackButton(label: String, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, contentPadding = PaddingValues(start = 12.dp, end = 18.dp)) {
-        BackArrowIcon(LocalContentColor.current)
-        Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.titleSmall)
+fun RoundBackButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        BackArrowIcon(MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** Simple line icons drawn on a 24 x 24 grid (the app has no icon library). */
+enum class LineIcon { HOME, GAMEPAD, SLIDERS, CHEVRON, CHECK, PLAY, STOP, DRAG, GYRO, STICK, TEST, CALIBRATE, PROFILES }
+
+@Composable
+fun LineIconView(icon: LineIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 22.dp) {
+    Canvas(modifier.size(size)) {
+        val u = this.size.minDimension / 24f
+        val s = Stroke(2f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        fun p(x: Float, y: Float) = Offset(x * u, y * u)
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(tint, p(x1, y1), p(x2, y2), s.width, StrokeCap.Round)
+        fun ring(x: Float, y: Float, r: Float) = drawCircle(tint, r * u, p(x, y), style = s)
+        fun dot(x: Float, y: Float, r: Float) = drawCircle(tint, r * u, p(x, y))
+        fun poly(vararg pts: Float, closed: Boolean = false, fill: Boolean = false) {
+            val path = Path().apply {
+                moveTo(pts[0] * u, pts[1] * u)
+                var i = 2
+                while (i < pts.size) { lineTo(pts[i] * u, pts[i + 1] * u); i += 2 }
+                if (closed) close()
+            }
+            if (fill) drawPath(path, tint) else drawPath(path, tint, style = s)
+        }
+        when (icon) {
+            LineIcon.HOME -> poly(3f, 11f, 12f, 4f, 21f, 11f, 21f, 21f, 15f, 21f, 15f, 15f, 9f, 15f, 9f, 21f, 3f, 21f, closed = true)
+            LineIcon.GAMEPAD -> {
+                drawRoundRect(tint, p(2f, 7f), androidx.compose.ui.geometry.Size(20f * u, 11f * u), androidx.compose.ui.geometry.CornerRadius(5.5f * u), style = s)
+                line(7f, 11f, 7f, 14f); line(5.5f, 12.5f, 8.5f, 12.5f)
+                dot(16f, 11.5f, 1.1f); dot(18f, 13.5f, 1.1f)
+            }
+            LineIcon.SLIDERS -> {
+                line(4f, 6f, 14f, 6f); line(18f, 6f, 20f, 6f); line(4f, 12f, 8f, 12f); line(12f, 12f, 20f, 12f); line(4f, 18f, 16f, 18f)
+                ring(16f, 6f, 2f); ring(10f, 12f, 2f); ring(18f, 18f, 2f)
+            }
+            LineIcon.CHEVRON -> poly(9f, 6f, 15f, 12f, 9f, 18f)
+            LineIcon.CHECK -> poly(5f, 12f, 10f, 17f, 19f, 7f)
+            LineIcon.PLAY -> poly(7f, 5f, 19f, 12f, 7f, 19f, closed = true, fill = true)
+            LineIcon.STOP -> drawRoundRect(tint, p(6f, 6f), androidx.compose.ui.geometry.Size(12f * u, 12f * u), androidx.compose.ui.geometry.CornerRadius(2f * u))
+            LineIcon.DRAG -> for (y in listOf(6f, 12f, 18f)) { dot(9f, y, 1.3f); dot(15f, y, 1.3f) }
+            LineIcon.GYRO -> {
+                ring(12f, 12f, 8f)
+                drawArc(tint, -90f, 90f, false, p(4f, 4f), androidx.compose.ui.geometry.Size(16f * u, 16f * u), style = Stroke(3f * u, cap = StrokeCap.Round))
+                ring(12f, 12f, 2f)
+            }
+            LineIcon.STICK -> { ring(12f, 12f, 8f); ring(12f, 12f, 3.5f) }
+            LineIcon.TEST -> { ring(12f, 12f, 8f); poly(8f, 12f, 11f, 15f, 16f, 9f) }
+            LineIcon.CALIBRATE -> { ring(12f, 12f, 7f); line(12f, 2f, 12f, 6f); line(12f, 18f, 12f, 22f); line(2f, 12f, 6f, 12f); line(18f, 12f, 22f, 12f) }
+            LineIcon.PROFILES -> { line(5f, 7f, 19f, 7f); line(5f, 12f, 19f, 12f); line(5f, 17f, 13f, 17f) }
+        }
     }
 }

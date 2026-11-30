@@ -233,7 +233,8 @@ private fun BigText(text: String) {
 private fun TargetInfo(key: String) {
     val context = LocalContext.current
     val joyCon = key.startsWith("L:") || key.startsWith("R:")
-    TintedBlock(color = if (joyCon) FamilyColors.forJoyCons(listOf(key)) else FamilyColors.Other) {
+    SurfaceCard(color = MaterialTheme.colorScheme.surfaceContainer) {
+        ControllerIcon(controllerKind(listOf(key), emptyMap(), emptySet()), size = 40.dp)
         Text(stringResource(R.string.calib_target, sourceLabel(context, key)), style = MaterialTheme.typography.titleSmall)
         // A Joy-Con's name already gives its type; other controllers share the "Controllers" settings.
         if (!joyCon) {

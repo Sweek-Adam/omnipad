@@ -16,7 +16,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,17 +65,13 @@ fun RemapScreen(profile: RemapProfile, onSave: (RemapProfile) -> Unit, onBack: (
     androidx.activity.compose.BackHandler(onBack = back)
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 6.dp) {
-            Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BackButton(stringResource(R.string.remap_back), back)
-                Text(stringResource(R.string.remap_title), Modifier.padding(start = 16.dp).weight(1f), style = MaterialTheme.typography.titleLarge)
-                Button(onClick = {
-                    onSave(RemapProfile(name.ifBlank { profile.name }, Remap(map.toMap(), swap, invL, invR).serialize()))
-                }) { Text(stringResource(R.string.remap_save)) }
-            }
+        BackTopBar(stringResource(R.string.remap_title), back) {
+            Button(onClick = {
+                onSave(RemapProfile(name.ifBlank { profile.name }, Remap(map.toMap(), swap, invL, invR).serialize()))
+            }) { Text(stringResource(R.string.remap_save)) }
         }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.remap_profile_name)) }, singleLine = true)

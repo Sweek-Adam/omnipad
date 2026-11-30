@@ -21,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,14 +67,9 @@ fun TestScreen(running: Boolean, players: List<PlayerRow>, onVibrate: (Int) -> U
         }
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 6.dp) {
-            Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BackButton(stringResource(R.string.test_back), onBack)
-                Text(stringResource(R.string.test_title), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.titleLarge)
-            }
-        }
+        BackTopBar(stringResource(R.string.test_title), onBack)
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (!running) {
@@ -110,12 +104,21 @@ private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit) {
     val color = p.color
     val context = LocalContext.current
     val clones = p.clones(context)
-    TintedBlock(color = color, striped = clones.isNotEmpty()) {
-        Text(
-            stringResource(R.string.test_player, p.slot) +
-                if (p.sources.isNotEmpty()) " - " + p.sources.joinToString(" + ") { sourceLabel(context, it, p.families[it], it in clones) } else "",
-            style = MaterialTheme.typography.titleMedium,
-        )
+    val kind = controllerKind(p.sources, p.families, clones)
+    SurfaceCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ControllerIcon(kind, size = 36.dp)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.test_player, p.slot), style = MaterialTheme.typography.titleMedium)
+                if (p.sources.isNotEmpty()) {
+                    Text(
+                        p.sources.joinToString(" + ") { sourceLabel(context, it, p.families[it], it in clones) },
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (p.sources.isNotEmpty()) TypeChip(controllerType(p.sources, p.families, clones), gen2 = kind.gen2)
+        }
         ControllerCanvas(state, color, shapeOf(p), isJoyCon2(p))
         if (state.size >= 13) GyroBars(state[10], state[11], state[12], color)
         val batteries by com.omnipad.BridgeForegroundService.batteries.collectAsState()
@@ -123,7 +126,7 @@ private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit) {
         if (levels.isNotEmpty()) {
             Text(stringResource(R.string.test_battery, levels.joinToString(" · ")), style = MaterialTheme.typography.bodySmall)
         }
-        OutlinedButton(onClick = { onVibrate(p.slot) }) { Text(stringResource(R.string.test_vibration)) }
+        OutlinedButton(onClick = { onVibrate(p.slot) }, modifier = Modifier.height(48.dp)) { Text(stringResource(R.string.test_vibration)) }
     }
 }
 
@@ -169,7 +172,7 @@ private fun ControllerCanvas(state: IntArray, color: Color, shape: TestShape, jo
         val ox = (w - 16 * u) / 2
         fun at(x: Float, y: Float) = Offset(ox + x * u, y * u)
         fun text(t: String, c: Offset, onColor: Boolean) {
-            val r = measurer.measure(t, androidx.compose.ui.text.TextStyle(fontSize = (u * 0.42f).toSp(), color = if (onColor) Color.White else label))
+            val r = measurer.measure(t, androidx.compose.ui.text.TextStyle(fontSize = (u * 0.42f).toSp(), color = if (onColor) Color(0xFF111318) else label))
             drawText(r, topLeft = Offset(c.x - r.size.width / 2f, c.y - r.size.height / 2f))
         }
         fun pill(x: Float, y: Float, pressed: Boolean, t: String, wide: Float = 1.8f, fill: Float = if (pressed) 1f else 0f) {
@@ -196,7 +199,7 @@ private fun ControllerCanvas(state: IntArray, color: Color, shape: TestShape, jo
         fun faceButton(c: Offset, pressed: Boolean, t: String, tint: Color, r: Float = 0.55f) {
             drawCircle(if (pressed) tint else idle, r * u, c)
             val m = measurer.measure(
-                t, androidx.compose.ui.text.TextStyle(fontSize = (u * 0.5f).toSp(), color = if (pressed) Color.White else tint),
+                t, androidx.compose.ui.text.TextStyle(fontSize = (u * 0.5f).toSp(), color = if (pressed) Color(0xFF111318) else tint),
             )
             drawText(m, topLeft = Offset(c.x - m.size.width / 2f, c.y - m.size.height / 2f))
         }

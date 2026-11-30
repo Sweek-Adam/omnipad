@@ -1,0 +1,256 @@
+package com.omnipad.ui.settings
+
+import android.content.Context
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.omnipad.APP_RULES_KEY
+import com.omnipad.BridgeForegroundService
+import com.omnipad.BuildConfig
+import com.omnipad.ConfigStore
+import com.omnipad.JoyCon1Leds
+import com.omnipad.PROFILE_LABELS
+import com.omnipad.R
+import com.omnipad.RemapStore
+import com.omnipad.decodeAppRules
+import com.omnipad.shell.Btn
+import com.omnipad.shell.Profile
+import com.omnipad.ui.AppState
+import com.omnipad.ui.GroupLabel
+import com.omnipad.ui.Hint
+import com.omnipad.ui.LineIcon
+import com.omnipad.ui.LineIconView
+import com.omnipad.ui.SettingsPage
+import com.omnipad.ui.SurfaceCard
+import com.omnipad.ui.TabHeader
+import com.omnipad.ui.ToggleRow
+import com.omnipad.ui.TouchLayoutStore
+import com.omnipad.ui.setup.SetupState
+import com.omnipad.ui.setup.shizukuStatusLabel
+import com.omnipad.ui.setup.shizukuStatus
+import com.omnipad.update.UpdateManager
+
+/** Settings tab: emulated type at the top, then one row per settings page (title, current value, chevron). */
+@Composable
+fun SettingsScreen(
+    app: AppState,
+    setup: SetupState,
+    scroll: ScrollState,
+    padding: PaddingValues,
+    onOpen: (SettingsPage) -> Unit,
+    onSetup: () -> Unit,
+    onManual: () -> Unit,
+) {
+    val context = LocalContext.current
+    val running by BridgeForegroundService.running.collectAsState()
+    val update by UpdateManager.available.collectAsState()
+    Column(
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(padding).padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        TabHeader(stringResource(R.string.tab_settings))
+        SurfaceCard {
+            Text(stringResource(R.string.card_profile_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ProfileSelector(app.profile, enabled = !running) { app.profile = it }
+            ToggleRow(stringResource(R.string.card_profile_nintendo_layout), app.layout, !running) { app.layout = it }
+            Hint(stringResource(if (app.layout) R.string.card_profile_layout_label else R.string.card_profile_layout_position))
+            if (running) Hint(stringResource(R.string.settings_profile_locked))
+        }
+
+        GroupLabel(stringResource(R.string.settings_group_game))
+        RowGroup {
+            PageRow(SettingsPage.SOURCES, sourcesSummary(app), onOpen)
+            PageRow(SettingsPage.POINTER, pointerSummary(app), onOpen)
+            PageRow(
+                SettingsPage.RUMBLE,
+                if (app.rumbleOn) stringResource(R.string.card_rumble_on_summary, app.rumbleIntensity.toInt())
+                else stringResource(R.string.card_rumble_off_summary),
+                onOpen,
+            )
+            PageRow(SettingsPage.GYRO, gyroSummary(context, app), onOpen)
+            PageRow(SettingsPage.STICKS_TURBO, sticksTurboSummary(context), onOpen)
+            @Suppress("UNUSED_VARIABLE") val rv = app.remapVersion
+            PageRow(SettingsPage.REMAP, RemapStore.displayName(context, RemapStore.activeName(context)), onOpen)
+            val rules = decodeAppRules(prefs(context).getString(APP_RULES_KEY, "") ?: "").size
+            PageRow(
+                SettingsPage.APP_PROFILES,
+                if (rules == 0) stringResource(R.string.card_app_profiles_none) else stringResource(R.string.card_app_profiles_count, rules),
+                onOpen,
+            )
+            val layouts = TouchLayoutStore.all(context).size
+            PageRow(
+                SettingsPage.TOUCH,
+                if (layouts == 0) stringResource(R.string.card_touch_none) else stringResource(R.string.card_touch_count, layouts),
+                onOpen, last = true,
+            )
+        }
+
+        GroupLabel(stringResource(R.string.settings_group_app))
+        RowGroup {
+            val shizuku = shizukuStatus(setup)
+            ListRow(
+                stringResource(R.string.settings_shizuku),
+                shizukuStatusLabel(shizuku),
+                onClick = onSetup,
+            )
+            PageRow(
+                SettingsPage.AUTO,
+                (if (app.autoStart) stringResource(R.string.settings_auto_start_on) else stringResource(R.string.settings_auto_start_off)) +
+                    " · " + (if (app.autoStop == 0) stringResource(R.string.settings_auto_stop_never)
+                    else stringResource(R.string.settings_auto_stop_after, app.autoStop)),
+                onOpen,
+            )
+            PageRow(
+                SettingsPage.LEDS,
+                stringResource(if (prefs(context).getBoolean(JoyCon1Leds.HOME_RING, false)) R.string.card_leds_summary_on else R.string.card_leds_summary_off),
+                onOpen,
+            )
+            PageRow(SettingsPage.BACKUP, stringResource(R.string.card_backup_summary), onOpen)
+            PageRow(
+                SettingsPage.UPDATES,
+                update?.let { stringResource(R.string.card_updates_available_summary, it.tag) }
+                    ?: stringResource(R.string.card_updates_version_summary, BuildConfig.VERSION_NAME),
+                onOpen,
+            )
+            ListRow(stringResource(R.string.guide_title), stringResource(R.string.settings_manual_summary), onClick = onManual)
+            PageRow(SettingsPage.ABOUT, stringResource(R.string.main_credits, BuildConfig.VERSION_NAME), onOpen, last = true)
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+/** Xbox / PS5 / Switch Pro as a pill segmented control. */
+@Composable
+fun ProfileSelector(selected: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        PROFILE_LABELS.forEachIndexed { i, label ->
+            val on = i == selected
+            val bg by animateColorAsState(if (on) accent.copy(alpha = if (enabled) 1f else 0.6f) else androidx.compose.ui.graphics.Color.Transparent, label = "seg")
+            Box(
+                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(bg)
+                    .clickable(enabled = enabled) { onSelect(i) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label, style = MaterialTheme.typography.labelLarge,
+                    color = when {
+                        on -> MaterialTheme.colorScheme.onPrimary
+                        enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.outline
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowGroup(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        content()
+    }
+}
+
+@Composable
+private fun PageRow(page: SettingsPage, summary: String, onOpen: (SettingsPage) -> Unit, last: Boolean = false) =
+    ListRow(stringResource(page.title), summary, last = last) { onOpen(page) }
+
+/** One settings row: accent tile, title, current value, chevron. */
+@Composable
+fun ListRow(title: String, summary: String, last: Boolean = false, onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(accent.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(accent))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        LineIconView(LineIcon.CHEVRON, MaterialTheme.colorScheme.outline, size = 18.dp)
+    }
+    if (!last) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh)
+}
+
+@Composable
+private fun sourcesSummary(app: AppState) = listOfNotNull(
+    stringResource(R.string.card_sources_joycon1).takeIf { app.s1 }, stringResource(R.string.card_sources_joycon2).takeIf { app.s2 },
+    stringResource(R.string.card_sources_others).takeIf { app.pads },
+).joinToString(" · ").ifEmpty { stringResource(R.string.card_sources_none) }
+
+@Composable
+private fun pointerSummary(app: AppState): String {
+    val labels = listOf(stringResource(R.string.card_cursor_mouse), stringResource(R.string.card_cursor_touchpad))
+    return stringResource(R.string.card_cursor_summary, labels[app.effectiveCursor], app.speed.toInt(), app.sens.toInt())
+}
+
+@Composable
+private fun gyroSummary(context: Context, app: AppState): String {
+    val motion = when {
+        app.profile == Profile.XBOX -> stringResource(R.string.card_motion_unavailable_summary)
+        app.motionOn -> stringResource(R.string.card_motion_on_summary)
+        else -> stringResource(R.string.card_motion_off_summary)
+    }
+    val aim = when (prefs(context).getInt(ConfigStore.GYRO_AIM_MODE, 0)) {
+        1 -> stringResource(R.string.gyro_aim_always)
+        2 -> stringResource(R.string.gyro_aim_zl)
+        else -> null
+    }
+    return listOfNotNull(motion, aim?.let { stringResource(R.string.settings_gyro_aim_summary, it) }).joinToString(" · ")
+}
+
+@Composable
+private fun sticksTurboSummary(context: Context): String {
+    val p = prefs(context)
+    val curves = listOf(
+        stringResource(R.string.card_sticks_curve_linear),
+        stringResource(R.string.card_sticks_curve_soft),
+        stringResource(R.string.card_sticks_curve_strong),
+    )
+    val buttons = p.getInt(ConfigStore.TURBO_BUTTONS, 0)
+    val sticks = stringResource(R.string.card_sticks_summary, p.getInt(ConfigStore.STICK_DEADZONE, 8), curves.getOrElse(p.getInt(ConfigStore.STICK_CURVE, 0)) { curves[0] })
+    val turbo = if (buttons == 0) stringResource(R.string.card_turbo_off)
+    else stringResource(R.string.card_turbo_summary, Btn.describe(buttons), p.getInt(ConfigStore.TURBO_RATE, 10))
+    return "$sticks · $turbo"
+}

@@ -6,6 +6,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +25,6 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.omnipad.R
 
 private class Family(@StringRes val title: Int, val color: Color, @ArrayRes val lines: Int, val id: String)
@@ -36,7 +38,7 @@ private val families = listOf(
 )
 
 /**
- * Pointer (mouse / touchpad) controls, one colour-coded block per controller family.
+ * Pointer (mouse / touchpad) controls, one block per controller family (marked by its colour dot).
  * Each block folds down to its name (touch the name); the state is saved.
  */
 @Composable
@@ -45,18 +47,19 @@ fun PointerHelp() {
         families.forEach { f ->
             val expanded = rememberExpanded("help_${f.id}", default = false)
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(f.color)
-                    .clickable { expanded.value = !expanded.value }.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .clickable { expanded.value = !expanded.value }.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(f.color))
                     Text(
-                        stringResource(f.title), Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold,
+                        stringResource(f.title), Modifier.weight(1f).padding(start = 10.dp), fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleSmall,
                     )
-                    ExpandChevron(expanded.value, Color.White)
+                    ExpandChevron(expanded.value, MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                AnimatedVisibility(expanded.value) { BulletList(stringArrayResource(f.lines).toList(), color = Color.White) }
+                AnimatedVisibility(expanded.value) { BulletList(stringArrayResource(f.lines).toList()) }
             }
         }
     }
