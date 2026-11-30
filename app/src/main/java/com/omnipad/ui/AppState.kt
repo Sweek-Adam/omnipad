@@ -40,6 +40,18 @@ class AppState(private val context: Context, private val onStartRequest: (Bridge
     /** Bumped when remap profiles change, so the screens showing them read them again. */
     var remapVersion by mutableIntStateOf(0)
 
+    /**
+     * The notification's "Type" action and the type widget change the saved type outside the app: follow them, so
+     * that starting from the app never brings back the previous one. Held here: preferences keep listeners weakly.
+     */
+    private val typeListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
+        if (key == "profile") profile = p.getInt("profile", profile)
+    }
+
+    init {
+        settings.registerOnSharedPreferenceChangeListener(typeListener)
+    }
+
     /** Cursor mode actually used: the touchpad exists only with the PS5 profile. */
     val effectiveCursor get() = if (profile == Profile.DUALSENSE) cursor else 0
 

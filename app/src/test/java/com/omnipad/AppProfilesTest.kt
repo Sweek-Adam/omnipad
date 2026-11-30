@@ -110,4 +110,12 @@ class AppProfilesTest {
         assertEquals("", activeTouchLayouts(rules.drop(1).take(1), layouts))
         assertEquals("", activeTouchLayouts(emptyList(), layouts))
     }
+
+    @Test fun nextType_cycles() {
+        org.junit.Assert.assertEquals(1, nextControllerType(0))
+        org.junit.Assert.assertEquals(2, nextControllerType(1))
+        org.junit.Assert.assertEquals(0, nextControllerType(2))
+    }
+
+    @Test fun nextType_unknown_isXbox() = org.junit.Assert.assertEquals(0, nextControllerType(7))
 }

@@ -19,6 +19,9 @@ const val APP_RULES_KEY = "appRules"
 /** Names of the emulated controller types, by shell.Profile id. */
 val PROFILE_LABELS = listOf("Xbox", "PS5", "Switch Pro")
 
+/** The emulated type after [current] (Xbox → PS5 → Switch Pro → Xbox); an unknown id goes back to Xbox. */
+fun nextControllerType(current: Int): Int = if (current !in PROFILE_LABELS.indices) 0 else (current + 1) % PROFILE_LABELS.size
+
 /** Emulated controller types a rule can choose (shell.Profile ids: Xbox, PS5, Switch Pro). */
 private val RULE_PROFILES = 0..2
 private val PACKAGE_NAME = Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*")

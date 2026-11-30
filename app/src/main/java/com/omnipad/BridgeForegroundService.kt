@@ -15,6 +15,7 @@ import android.os.IBinder
 import android.os.Looper
 import com.omnipad.ble.Switch2JoyCons
 import com.omnipad.shell.BridgeService
+import com.omnipad.shell.Profile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import rikka.shizuku.Shizuku
@@ -47,6 +48,7 @@ class BridgeForegroundService : Service() {
         private const val ACTION_RECENTER = "recenter"
         private const val ACTION_PLAYER = "player"
         private const val ACTION_NEXT_PROFILE = "next_profile"
+        private const val ACTION_NEXT_TYPE = "next_type"
         private const val CHANNEL = "bridge"
         private const val ALERT_CHANNEL = "battery"
         private const val ACTION_STOP = "stop"
@@ -410,6 +412,11 @@ class BridgeForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_NEXT_TYPE) {
+            if (!_running.value) { stopSelf(); return START_NOT_STICKY }
+            applyDefaultType(nextControllerType(savedType()))
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_NEXT_PROFILE) {
             val names = RemapStore.profiles(this).map { it.name }
             RemapStore.setActive(this, nextProfile(names, RemapStore.activeName(this)))
@@ -432,10 +439,19 @@ class BridgeForegroundService : Service() {
             val c = intent.getBundleExtra(EXTRA_CONFIG)?.let { BridgeConfig.fromBundle(it) } ?: return START_NOT_STICKY
             // A new delay counts from now, so turning the option on never stops OmniPad on the spot.
             if (c.autoStopMinutes != config?.autoStopMinutes) lastPlayerSeenMs = android.os.SystemClock.elapsedRealtime()
-            // A live update cannot change the controller type: keep the one a per-app rule started.
+            // A live update cannot change the controller type: keep the one running (started, chosen from the
+            // notification or a widget, or by a per-app rule); the touchpad cursor only exists on the PS5 type.
             val current = config
-            config = if (appProfileActive && current != null) c.copy(profileId = current.profileId, cursorMode = current.cursorMode) else c
-            bridge?.let { b -> runCatching { b.updateConfig(c.toBundle()) } }
+            val merged = when {
+                current == null -> c
+                appProfileActive -> c.copy(profileId = current.profileId, cursorMode = current.cursorMode)
+                else -> c.copy(
+                    profileId = current.profileId,
+                    cursorMode = if (current.profileId == Profile.DUALSENSE) getSharedPreferences("settings", MODE_PRIVATE).getInt("cursor", 0) else 0,
+                )
+            }
+            config = merged
+            bridge?.let { b -> runCatching { b.updateConfig(merged.toBundle()) } }
             if (_running.value) getSystemService(NotificationManager::class.java).notify(1, buildNotification())
             return START_NOT_STICKY
         }
@@ -474,6 +490,32 @@ class BridgeForegroundService : Service() {
         main.postDelayed(appProfilePoll, APP_PROFILE_POLL_MS)
         updateWidgets(force = true)
         return START_NOT_STICKY
+    }
+
+    /** Emulated type saved as the default (the app's type selector, the notification and the widgets write it). */
+    private fun savedType(): Int = getSharedPreferences("settings", MODE_PRIVATE).getInt("profile", Profile.XBOX)
+        .let { if (it in PROFILE_LABELS.indices) it else Profile.XBOX }
+
+    /**
+     * Saves [type] as the default emulated type and, while OmniPad runs without a per-app rule applied, recreates
+     * the virtual pads with it (same path as a per-app profile switch). While a rule applies, only the default
+     * changes: it is used when the user leaves that app.
+     */
+    private fun applyDefaultType(type: Int) {
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        prefs.edit().putInt("profile", type).apply()
+        val label = PROFILE_LABELS.getOrElse(type) { PROFILE_LABELS[0] }
+        val applied = config
+        if (applied != null && appProfileActive) {
+            log(getString(R.string.notif_type_default_saved, label))
+        } else if (applied != null && applied.profileId != type) {
+            val target = applied.copy(profileId = type, cursorMode = if (type == Profile.DUALSENSE) prefs.getInt("cursor", 0) else 0)
+            config = target
+            bridge?.let { startPad(it, target) } // without the shell yet, it starts with [config] once bound
+            log(getString(R.string.notif_type_changed, label))
+        }
+        if (_running.value) getSystemService(NotificationManager::class.java).notify(1, buildNotification())
+        Widgets.refreshStatus(applicationContext)
     }
 
     /** Last time (elapsedRealtime) a player had at least one controller; start time until then. */
@@ -669,10 +711,24 @@ class BridgeForegroundService : Service() {
             )
         }
         val text = batteryText(map)
-        if (text != lastNotificationText && _running.value) {
+        val expanded = expandedText(map)
+        if ((text != lastNotificationText || expanded != lastExpandedText) && _running.value) {
             lastNotificationText = text
+            lastExpandedText = expanded
             nm.notify(1, buildNotification())
         }
+    }
+
+    private var lastExpandedText = ""
+
+    /** Expanded notification: one line per player, "P1 · Joy-Con 2 · pair · Left 94 % · Right 91 %". */
+    private fun expandedText(map: Map<String, Int>): String {
+        val players = com.omnipad.ui.parsePlayers(_players.value)
+        return playerSummaries(players, map) { p, _ ->
+            val name = com.omnipad.ui.playerTitle(this, p, p.clones(this))
+            val battery = com.omnipad.ui.batteryText(this, p, map)
+            getString(R.string.notif_player_line, p.slot, if (battery == null) name else "$name · $battery")
+        }.joinToString("\n")
     }
 
     /** "P1: Left Joy-Con 2 80 % · Right Joy-Con 2 75 %" (or the default text without battery info). */
@@ -694,12 +750,23 @@ class BridgeForegroundService : Service() {
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         val stop = stopPendingIntent(this)
+        val nextType = PendingIntent.getService(
+            this, 5, Intent(this, BridgeForegroundService::class.java).setAction(ACTION_NEXT_TYPE),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        // The saved default type, so a tap always changes the label (while a per-app rule applies it is the type
+        // used after leaving that app).
+        val typeLabel = getString(R.string.notif_type, PROFILE_LABELS.getOrElse(savedType()) { PROFILE_LABELS[0] })
+        val contentText = lastNotificationText.ifEmpty { getString(R.string.notif_default_text) }
+        // At most 3 actions are shown: Stop, Type, then the remap profile (when there are several).
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_gamepad)
             .setContentTitle(getString(R.string.notif_active_title))
-            .setContentText(lastNotificationText.ifEmpty { getString(R.string.notif_default_text) })
+            .setContentText(contentText)
+            .also { b -> if (lastExpandedText.isNotEmpty()) b.setStyle(Notification.BigTextStyle().bigText(lastExpandedText)) }
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, getString(R.string.notif_stop), stop).build())
+            .addAction(Notification.Action.Builder(null, typeLabel, nextType).build())
             .also { b ->
                 if (RemapStore.profiles(this).size > 1) {
                     val next = PendingIntent.getService(

@@ -573,4 +573,8 @@
     <string name="widget_player_battery">P%1$d %2$d %%</string>
     <string name="widget_no_controller">No controller connected</string>
     <string name="widget_main_description">OmniPad state, Start / Stop button and controller batteries</string>
+    <string name="notif_type">Type: %1$s</string>
+    <string name="notif_type_changed">Controller type: %1$s</string>
+    <string name="notif_type_default_saved">Default type: %1$s (the per-app profile still applies)</string>
+    <string name="notif_player_line">P%1$d · %2$s</string>
 </resources>

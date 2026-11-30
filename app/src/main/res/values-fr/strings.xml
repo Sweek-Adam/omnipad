@@ -573,4 +573,8 @@
     <string name="widget_player_battery">J%1$d %2$d %%</string>
     <string name="widget_no_controller">Aucune manette connectée</string>
     <string name="widget_main_description">État d\'OmniPad, bouton Démarrer / Arrêter et batterie des manettes</string>
+    <string name="notif_type">Type : %1$s</string>
+    <string name="notif_type_changed">Type de manette : %1$s</string>
+    <string name="notif_type_default_saved">Type par défaut : %1$s (le profil par application reste appliqué)</string>
+    <string name="notif_player_line">J%1$d · %2$s</string>
 </resources>
