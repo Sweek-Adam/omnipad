@@ -21,9 +21,14 @@ class BridgeService : IBridge.Stub() {
         override fun rumble(sourceKey: String, strong: Int, weak: Int): Boolean = when {
             sourceKey == RumbleRouter.PHONE -> callAppRumble(-1, strong, weak)
             sourceKey.endsWith(":jc2") -> callAppRumble(if (sourceKey.startsWith("L:")) 0 else 1, strong, weak)
+            // Joy-Con 1: the kernel driver when it has force feedback, otherwise straight over Bluetooth.
+            sourceKey.contains(":jc1:") -> reader?.rumble(sourceKey, strong, weak) == true ||
+                jc1Rumble.rumble(if (sourceKey.startsWith("L:")) 0 else 1, strong, weak)
             else -> reader?.rumble(sourceKey, strong, weak) ?: false
         }
     }
+
+    private val jc1Rumble by lazy { Jc1BluetoothRumble(::log) }
 
     private fun callAppRumble(side: Int, strong: Int, weak: Int): Boolean {
         val cb = callback ?: return false
