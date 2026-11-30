@@ -70,7 +70,42 @@ object ShellText {
         "player_line" to "J%1\$d [%2\$s] %3\$s  stick %4\$d,%5\$d",
     )
 
-    private fun table(lang: String) = if (lang.startsWith("fr")) fr else en
+    private val ar = mapOf(
+        "native_missing" to "خطأ: لم يُعثر على المكتبة الأصلية (%1\$s)",
+        "jc1_rumble_unavailable" to "اهتزاز Joy-Con 1 عبر Bluetooth غير متاح (%1\$s)",
+        "rumble_refused" to "رفض %1\$s الاهتزاز (الخطأ %2\$d)",
+        "rumble_requested" to "اهتزاز طلبته اللعبة (اللاعب %1\$d)",
+        "pad_create_failed" to "خطأ: تعذّر إنشاء وحدة التحكم الافتراضية",
+        "pad_created" to "تم إنشاء وحدة التحكم الافتراضية: %1\$s",
+        "pad_stopped" to "وحدة التحكم الافتراضية: متوقفة",
+        "pad_active" to "وحدة التحكم الافتراضية: نشطة (%1\$s)",
+        "max_players" to "لا يوجد مكان للاعب: تم تجاهل وحدة التحكم",
+        "player_pad_failed" to "تعذّر إنشاء وحدة تحكم اللاعب %1\$d",
+        "player_new_pad" to "اللاعب %1\$d: وحدة تحكم افتراضية جديدة",
+        "touch_created" to "تم إنشاء شاشة اللمس: %1\$d x %2\$d (الدوران %3\$d)",
+        "touch_create_failed" to "تعذّر إنشاء شاشة اللمس (الخطأ %1\$d)",
+        "touch_orientation" to "تخطيط اللمس مصنوع للاتجاه الآخر (رأسي / أفقي): اللمسات متوقفة مؤقتًا",
+        "dsu_port_busy" to "خادم DSU: المنفذ %1\$d غير متاح (%2\$s)",
+        "dsu_active" to "خادم DSU نشط على 127.0.0.1:%1\$d",
+        "reader_switch1_left" to "Switch 1 الأيسر: %1\$s",
+        "reader_switch1_right" to "Switch 1 الأيمن: %1\$s",
+        "reader_gamepad" to "وحدة التحكم: %1\$s (%2\$s)",
+        "reader_sensors" to "المستشعرات: %1\$s",
+        "reader_touchpad" to "لوحة اللمس (النقر يظهر في شاشة الاختبار): %1\$s",
+        "reader_disconnected" to "انقطع الاتصال: %1\$s",
+        "reader_grab_failed" to "تعذّر الاستحواذ على %1\$s (%2\$d): ستراها اللعبة أيضًا بشكل منفصل",
+        "reader_detected" to "تم الاكتشاف: %1\$s",
+        "label_pad" to "وحدة التحكم",
+        "label_left" to "يسار",
+        "label_right" to "يمين",
+        "player_line" to "ل%1\$d [%2\$s] %3\$s  العصا %4\$d,%5\$d",
+    )
+
+    private fun table(lang: String) = when {
+        lang.startsWith("fr") -> fr
+        lang.startsWith("ar") -> ar
+        else -> en
+    }
 
     fun keys(lang: String): Set<String> = table(lang).keys
 

@@ -1,10 +1,26 @@
 package com.omnipad.shell
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class ShellTextTest {
-    @Test fun bothLanguagesSameKeys() = assertEquals(ShellText.keys("en"), ShellText.keys("fr"))
+    @Test fun everyLanguageSameKeys() {
+        assertEquals(ShellText.keys("en"), ShellText.keys("fr"))
+        assertEquals(ShellText.keys("en"), ShellText.keys("ar"))
+    }
+
+    @Test fun arabicIsItsOwnTable() {
+        assertEquals("اللاعب 3: وحدة تحكم افتراضية جديدة", ShellText.tIn("ar", "player_new_pad", 3))
+        for (k in ShellText.keys("en")) assertNotEquals("ar falls back to English for $k", ShellText.tIn("en", k), ShellText.tIn("ar", k))
+    }
+
+    @Test fun everyLanguageSameFormatArgs() {
+        val arg = Regex("%\\d\\$[sd]")
+        for (lang in listOf("fr", "ar")) for (k in ShellText.keys("en")) {
+            assertEquals("format args differ for $lang:$k", arg.findAll(ShellText.tIn("en", k)).map { it.value }.toList().sorted(), arg.findAll(ShellText.tIn(lang, k)).map { it.value }.toList().sorted())
+        }
+    }
 
     @Test fun unknownLanguage_isEnglish() =
         assertEquals(ShellText.tIn("en", "pad_stopped"), ShellText.tIn("de", "pad_stopped"))
