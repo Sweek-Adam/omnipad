@@ -247,6 +247,7 @@ class BridgeService : IBridge.Stub() {
     override fun players(): String {
         val arr = org.json.JSONArray()
         val families = reader?.families().orEmpty()
+        val motion = hub?.motionSources().orEmpty()
         for (info in hub?.snapshot().orEmpty()) {
             val fam = org.json.JSONObject()
             for (k in info.sources) families[k]?.let { fam.put(k, it) }
@@ -258,7 +259,8 @@ class BridgeService : IBridge.Stub() {
                     .put("sources", org.json.JSONArray(info.sources))
                     .put("sideways", org.json.JSONArray(info.sideways))
                     .put("families", fam)
-                    .put("addresses", addr),
+                    .put("addresses", addr)
+                    .put("motion", org.json.JSONArray(info.sources.filter { it in motion })),
             )
         }
         return arr.toString()

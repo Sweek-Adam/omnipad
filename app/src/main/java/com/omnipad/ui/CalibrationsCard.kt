@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,15 @@ fun calibrationSummary(context: Context): String {
 }
 
 /**
+ * False when every connected controller lacks motion sensors (Xbox controllers…): the gyroscope assistant is greyed.
+ * With no controller connected nothing is known yet, so it stays offered.
+ */
+fun gyroCalibrationAvailable(players: List<PlayerRow>): Boolean {
+    val sources = players.flatMap { it.sources }
+    return sources.isEmpty() || players.any { p -> p.sources.any { it in p.motion } }
+}
+
+/**
  * Calibrations section of the Controllers tab: one tile per assistant (the bridge must be running with a controller
  * connected), what is saved, and the resets.
  */
@@ -45,9 +55,11 @@ fun CalibrationsSection(running: Boolean, onCalibrate: (CalibrationMode) -> Unit
     val context = LocalContext.current
     var version by remember { mutableIntStateOf(0) }
     val summary = remember(version) { calibrationSummary(context) }
+    val playersJson by com.omnipad.BridgeForegroundService.players.collectAsState()
+    val gyroAvailable = remember(playersJson) { gyroCalibrationAvailable(parsePlayers(playersJson)) }
     SectionTitle(stringResource(R.string.card_calib_title))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        CalibrationTile(LineIcon.GYRO, stringResource(R.string.calib_tile_gyro), running, Modifier.weight(1f)) {
+        CalibrationTile(LineIcon.GYRO, stringResource(R.string.calib_tile_gyro), running && gyroAvailable, Modifier.weight(1f)) {
             onCalibrate(CalibrationMode.GYRO)
         }
         CalibrationTile(LineIcon.STICK, stringResource(R.string.calib_tile_sticks), running, Modifier.weight(1f)) {
@@ -56,6 +68,7 @@ fun CalibrationsSection(running: Boolean, onCalibrate: (CalibrationMode) -> Unit
     }
     Text(summary, style = MaterialTheme.typography.bodyMedium)
     Hint(stringResource(if (running) R.string.card_calib_hint else R.string.card_calib_need_running))
+    if (running && !gyroAvailable) Hint(stringResource(R.string.card_calib_no_gyro))
     TextButton(onClick = { CalibrationPrefs.reset(context, CalibrationPrefs.MOTION_AXES); version++ }, modifier = Modifier.heightIn(min = 48.dp)) {
         Text(stringResource(R.string.card_calib_reset_gyro))
     }

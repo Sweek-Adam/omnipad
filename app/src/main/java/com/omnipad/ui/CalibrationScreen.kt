@@ -233,9 +233,14 @@ private fun BigText(text: String) {
 private fun TargetInfo(key: String) {
     val context = LocalContext.current
     val joyCon = key.startsWith("L:") || key.startsWith("R:")
+    // The family (PlayStation, Xbox…) comes from the players list, so the name is "PlayStation controller", not "Controller".
+    val playersJson by BridgeForegroundService.players.collectAsState()
+    val player = remember(playersJson, key) { parsePlayers(playersJson).firstOrNull { key in it.sources } }
+    val families = player?.families.orEmpty()
+    val clones = player?.clones(context).orEmpty()
     SurfaceCard(color = MaterialTheme.colorScheme.surfaceContainer) {
-        ControllerIcon(controllerKind(listOf(key), emptyMap(), emptySet()), size = 40.dp)
-        Text(stringResource(R.string.calib_target, sourceLabel(context, key)), style = MaterialTheme.typography.titleSmall)
+        ControllerIcon(controllerKind(listOf(key), families, clones), size = 40.dp)
+        Text(sourceLabel(context, key, families[key], key in clones), style = MaterialTheme.typography.titleSmall)
         // A Joy-Con's name already gives its type; other controllers share the "Controllers" settings.
         if (!joyCon) {
             Text(

@@ -369,6 +369,7 @@
     <string name="card_calib_sticks">معايرة العصوين</string>
     <string name="card_calib_hint">يرشدك مساعد خطوة بخطوة. تختار وحدة التحكم بالضغط على عصاها.</string>
     <string name="card_calib_need_running">شغّل OmniPad أولًا (زر \"تشغيل\" في الشاشة الرئيسية)، ثم وصّل وحدة التحكم المراد معايرتها.</string>
+    <string name="card_calib_no_gyro">لا تحتوي أي وحدة تحكم متصلة على جيروسكوب (وحدات تحكم Xbox لا تحتوي عليه)، لذا فإن معايرة الجيروسكوب غير متاحة.</string>
     <string name="card_calib_reset_gyro">إعادة ضبط معايرة الجيروسكوب</string>
     <string name="card_calib_reset_sticks">إعادة ضبط معايرة العصوين</string>
     <string name="card_calib_summary">الجيروسكوب: %1$s · العصوان: %2$s</string>
@@ -379,7 +380,6 @@
     <string name="calib_sticks_heading">معايرة العصوين</string>
     <string name="calib_need_running">\u200FOmniPad لا يعمل أو غير مرتبط بـ Shizuku بعد. ارجع وشغّله وتحقق من رسالة الحالة، ثم افتح المعايرة مجددًا.</string>
     <string name="calib_click_stick">اضغط على عصا وحدة التحكم المراد معايرتها</string>
-    <string name="calib_target">وحدة التحكم: %1$s</string>
     <string name="calib_target_type">تنطبق النتيجة على كل وحدات التحكم من هذا النوع: %1$s</string>
     <string name="calib_step_count">الخطوة %1$d من %2$d</string>
     <string name="calib_gyro_step_flat">ضع وحدة التحكم مسطحة، الأزرار للأعلى، وأعلاها بعيد عنك</string>

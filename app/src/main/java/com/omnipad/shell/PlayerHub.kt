@@ -124,6 +124,10 @@ class PlayerHub(
 
     fun calibrationTarget(): String? = calibrationTarget
 
+    /** Sources whose motion sensors are sending data (controllers without sensors never appear). */
+    @Synchronized
+    fun motionSources(): Set<String> = HashSet(motionPlaced.keys)
+
     /** Raw motion of a source (before orientation), or null. */
     @Synchronized
     fun rawMotion(key: String): FloatArray? {

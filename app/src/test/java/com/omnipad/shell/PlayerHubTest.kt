@@ -383,4 +383,15 @@ class PlayerHubTest {
         val after = sink.events.getValue(pad1).drop(before)
         assertTrue(after.map { it.toList() }.toString(), after.all { it[2] == 0 })
     }
+
+    @Test
+    fun motionSources_onlyControllersSendingMotion() {
+        val h = hub()
+        h.update("F:pad:/dev/input/event9", PadInput(true))
+        h.update("F:pad:/dev/input/event11", PadInput(true))
+        h.updateMotion("F:pad:/dev/input/event11", Motion(0f, 0f, 1f, 0f, 0f, 0f))
+        assertEquals(setOf("F:pad:/dev/input/event11"), h.motionSources())
+        h.updateMotion("F:pad:/dev/input/event11", null)
+        assertEquals(emptySet<String>(), h.motionSources())
+    }
 }
