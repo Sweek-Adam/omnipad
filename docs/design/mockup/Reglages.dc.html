@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>OmniPad - Réglages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#c9d8ff}a:hover{color:#ffffff}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #111318; color: #e3e2e9; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <header style="padding: 22px 20px 10px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px">Réglages</h1>
+  </header>
+
+  <section style="margin: 0 20px; padding: 16px; border-radius: 24px; background: #1a1c22; display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 13px; font-weight: 600; color: #c5c6d0">Manette émulée</span>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 4px; border-radius: 999px; background: #22252d">
+      <button style="height: 40px; border: 0; border-radius: 999px; background: transparent; color: #c5c6d0; font-size: 14px; font-weight: 600">Xbox</button>
+      <button style="height: 40px; border: 0; border-radius: 999px; background: {{accent}}; color: #0b1a3a; font-size: 14px; font-weight: 700">PS5</button>
+      <button style="height: 40px; border: 0; border-radius: 999px; background: transparent; color: #c5c6d0; font-size: 14px; font-weight: 600">Switch Pro</button>
+    </div>
+  </section>
+
+  <h2 style="margin: 18px 20px 8px; font-size: 13px; font-weight: 600; color: #c5c6d0; text-transform: uppercase; letter-spacing: 1px">Jeu</h2>
+  <div style="margin: 0 20px; border-radius: 24px; background: #1a1c22; overflow: hidden">
+    <sc-for list="{{game}}" as="row" hint-placeholder-count="5">
+      <div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid #262931">
+        <div style="width: 36px; height: 36px; border-radius: 12px; background: {{tonal}}; display: flex; align-items: center; justify-content: center">
+          <span style="width: 10px; height: 10px; border-radius: 3px; background: {{accent}}"></span>
+        </div>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 15px; font-weight: 600">{{row.title}}</span>
+          <span style="font-size: 13px; color: #c5c6d0">{{row.sub}}</span>
+        </div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8f909a" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </div>
+    </sc-for>
+  </div>
+
+  <h2 style="margin: 18px 20px 8px; font-size: 13px; font-weight: 600; color: #c5c6d0; text-transform: uppercase; letter-spacing: 1px">Application</h2>
+  <div style="margin: 0 20px; border-radius: 24px; background: #1a1c22; overflow: hidden">
+    <sc-for list="{{app}}" as="row" hint-placeholder-count="3">
+      <div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid #262931">
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 15px; font-weight: 600">{{row.title}}</span>
+          <span style="font-size: 13px; color: #c5c6d0">{{row.sub}}</span>
+        </div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8f909a" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="flex: 1"></div>
+
+  <nav style="display: flex; justify-content: space-around; padding: 10px 12px 22px; background: #16181d">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #c5c6d0; min-width: 72px">
+      <span style="padding: 4px 20px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c5c6d0" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+      </span>
+      <span style="font-size: 12px; font-weight: 500">Accueil</span>
+    </a>
+    <a href="Manettes.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #c5c6d0; min-width: 72px">
+      <span style="padding: 4px 20px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c5c6d0" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"></rect><path d="M7 11v3M5.5 12.5h3"></path><circle cx="16" cy="11.5" r="1"></circle><circle cx="18" cy="13.5" r="1"></circle></svg>
+      </span>
+      <span style="font-size: 12px; font-weight: 500">Manettes</span>
+    </a>
+    <a href="Reglages.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #e3e2e9; min-width: 72px">
+      <span style="padding: 4px 20px; border-radius: 999px; background: {{pill}}">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
+      </span>
+      <span style="font-size: 12px; font-weight: 600">Réglages</span>
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#b0c6ff","options":["#b0c6ff","#a6d4a0","#f5b8c8","#ffb77c"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#b0c6ff';
+    return {
+      accent,
+      pill: accent + '33',
+      tonal: accent + '2e',
+      game: [
+        { title: 'Souris et pavé tactile', sub: 'Souris · vitesse 1200' },
+        { title: 'Vibrations', sub: 'Activées · 100 %' },
+        { title: 'Gyroscope et visée', sub: 'Visée en maintenant ZL' },
+        { title: 'Sticks et turbo', sub: 'Zone morte 8 % · turbo B' },
+        { title: 'Profils par application', sub: '2 applications' }
+      ],
+      app: [
+        { title: 'Shizuku', sub: 'Prêt · batterie non restreinte' },
+        { title: 'Sauvegarde', sub: 'Exporter ou importer les réglages' },
+        { title: 'Mises à jour et manuel', sub: 'Version 1.0.5' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

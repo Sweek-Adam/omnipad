@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>OmniPad - Configurer Shizuku</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#c9d8ff}a:hover{color:#ffffff}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #111318; color: #e3e2e9; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <header style="padding: 22px 20px 0; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <span style="font-size: 13px; font-weight: 600; color: {{accent}}; text-transform: uppercase; letter-spacing: 1px">Premiers pas</span>
+      <span style="font-size: 13px; color: #c5c6d0">Étape 5 sur 8</span>
+    </div>
+    <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.2">Configurer Shizuku</h1>
+    <span style="font-size: 14px; color: #c5c6d0; line-height: 1.45">Shizuku donne à OmniPad le droit de créer des manettes. Une seule fois, en quelques minutes.</span>
+    <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px">
+      <sc-for list="{{bars}}" as="b" hint-placeholder-count="8">
+        <div style="height: 6px; border-radius: 3px; background: {{b.color}}"></div>
+      </sc-for>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 0">
+    <sc-for list="{{done}}" as="s" hint-placeholder-count="4">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: #171a1f">
+        <div style="width: 26px; height: 26px; border-radius: 50%; background: {{tonal}}; display: flex; align-items: center; justify-content: center">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+        </div>
+        <span style="font-size: 14px; color: #c5c6d0">{{s}}</span>
+      </div>
+    </sc-for>
+
+    <article style="margin-top: 4px; padding: 18px; border-radius: 24px; background: {{currentBg}}; display: flex; flex-direction: column; gap: 14px; box-shadow: inset 0 0 0 1.5px {{ring}}">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="width: 32px; height: 32px; border-radius: 50%; background: {{accent}}; color: #0b1a3a; display: flex; align-items: center; justify-content: center; font-weight: 800">5</div>
+        <span style="font-size: 17px; font-weight: 700">Appairer Shizuku</span>
+      </div>
+      <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #d4d5de; line-height: 1.45">
+        <li>Ouvrez Shizuku et touchez « Appairage ».</li>
+        <li>Dans le débogage sans fil, touchez « Associer avec un code ».</li>
+        <li>Tapez le code dans la notification de Shizuku.</li>
+      </ol>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <button style="height: 52px; border: 0; border-radius: 999px; background: {{accent}}; color: #0b1a3a; font-size: 16px; font-weight: 700">Ouvrir Shizuku</button>
+        <button style="height: 48px; border-radius: 999px; border: 1px solid #44474f; background: transparent; color: #e3e2e9; font-size: 15px; font-weight: 600">Ouvrir le débogage sans fil</button>
+      </div>
+    </article>
+
+    <sc-for list="{{next}}" as="s" hint-placeholder-count="3">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px">
+        <div style="width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #44474f; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #8f909a; font-weight: 700">{{s.n}}</div>
+        <span style="font-size: 14px; color: #8f909a">{{s.t}}</span>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="flex: 1"></div>
+  <div style="padding: 0 20px 26px; display: flex; justify-content: center">
+    <a href="Main.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none; color: #c5c6d0">Plus tard</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#b0c6ff","options":["#b0c6ff","#a6d4a0","#f5b8c8","#ffb77c"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#b0c6ff';
+    const bars = [];
+    for (let i = 0; i < 8; i++) bars.push({ color: i < 4 ? accent : (i === 4 ? accent + '88' : '#2a2d35') });
+    return {
+      accent,
+      tonal: accent + '2e',
+      ring: accent + '66',
+      currentBg: '#1d2027',
+      bars,
+      done: ['Installer Shizuku', 'Options de développement', 'Wi-Fi connecté', 'Débogage sans fil'],
+      next: [
+        { n: '6', t: 'Démarrer Shizuku' },
+        { n: '7', t: 'Autoriser OmniPad' },
+        { n: '8', t: 'Batterie non restreinte' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
