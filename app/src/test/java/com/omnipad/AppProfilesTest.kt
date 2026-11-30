@@ -164,4 +164,15 @@ class AppProfilesTest {
     @Test fun liveUpdate_notRunning_isTheIncomingConfig() {
         assertSame(base, liveUpdate(null, base, listOf(zelda), null, 1) { remaps[it] })
     }
+
+    @Test fun stablePackage_needsTwoIdenticalPolls() {
+        assertEquals(null, stablePackage(null, "com.game"))
+        assertEquals(null, stablePackage("com.launcher", "com.game"))
+        assertEquals("com.game", stablePackage("com.game", "com.game"))
+    }
+
+    @Test fun stablePackage_unknownIsNeverStable() {
+        assertEquals(null, stablePackage(null, null))
+        assertEquals(null, stablePackage("com.game", null))
+    }
 }

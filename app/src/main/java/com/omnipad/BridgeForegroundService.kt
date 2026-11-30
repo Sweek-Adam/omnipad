@@ -252,9 +252,9 @@ class BridgeForegroundService : Service() {
     }
     @Volatile private var bridge: IBridge? = null
     /** What the shell runs: the controller type it was started with and the last settings sent (main thread). */
-    private var config: BridgeConfig? = null
+    @Volatile private var config: BridgeConfig? = null
     /** App whose per-app rule chose [config]'s controller type and remap, null when none applies. */
-    private var appRulePackage: String? = null
+    @Volatile private var appRulePackage: String? = null
     /** True while a per-app rule chose [config]'s controller type or remap. */
     private val appProfileActive get() = appRulePackage != null
     private var switch2: Switch2JoyCons? = null
@@ -366,17 +366,33 @@ class BridgeForegroundService : Service() {
         }
     }
 
-    /** Worker thread: works out the per-app configuration; does nothing at all while there are no rules. */
+    /** App in front at the previous poll (worker thread), for [stablePackage]. */
+    private var lastForeground: String? = null
+
+    /**
+     * Worker thread: works out the per-app configuration; does nothing at all while there are no rules. Acts only
+     * on an app seen at two polls in a row, and builds the full configuration (and the labels) only when the
+     * controller type, the remap or the rule applied changes.
+     */
     private fun checkAppProfile(overrideActive: Boolean) {
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
         val rules = decodeAppRules(prefs.getString(APP_RULES_KEY, "") ?: "")
-        if (rules.isEmpty() && !overrideActive) return
-        val pkg = foregroundPackage() ?: return // unknown: keep what runs
+        if (rules.isEmpty() && !overrideActive) { lastForeground = null; return }
+        val polled = foregroundPackage() // null = unknown: keep what runs
+        val pkg = stablePackage(lastForeground, polled)
+        lastForeground = polled
+        if (pkg == null) return
         if (pkg == packageName) return // OmniPad itself in front: no switch while the user is in its settings
-        val base = ConfigStore.load(this)
+        val applied = config ?: return
         val remaps = RemapStore.profiles(this)
+        val remapText = { name: String -> remaps.firstOrNull { it.name == name }?.text }
         val rule = rules.firstOrNull { it.packageName == pkg }
-        var target = configFor(base, rules, pkg) { name -> remaps.firstOrNull { it.name == name }?.text }
+        // Only the per-app fields first: nothing else is read while what runs is already right.
+        val activeRemap = remaps.firstOrNull { it.name == RemapStore.activeName(this) }?.text ?: ""
+        val perApp = configFor(BridgeConfig(profileId = prefs.getInt("profile", 0), remap = activeRemap), rules, pkg, remapText)
+        if (profileSwitch(applied, perApp) == ProfileSwitch.NONE && rule?.packageName == appRulePackage) return
+        val base = ConfigStore.load(this)
+        var target = configFor(base, rules, pkg, remapText)
         // The touchpad cursor only exists on the PS5 controller; ConfigStore keeps it only when that is the saved type.
         target = target.copy(cursorMode = if (target.profileId == 1) prefs.getInt("cursor", 0) else 0)
         val profileLabel = PROFILE_LABELS.getOrElse(target.profileId) { PROFILE_LABELS[0] } +

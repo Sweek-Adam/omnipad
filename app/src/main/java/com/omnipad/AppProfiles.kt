@@ -78,6 +78,12 @@ fun liveUpdate(
     return withRule.copy(profileId = current.profileId, cursorMode = if (current.profileId == 1) savedCursor else 0)
 }
 
+/**
+ * App in front to act on for a per-app profile, given the [previous] and [current] polls: only one seen twice in a
+ * row, so passing through the launcher or a system screen for one poll switches nothing. Unknown (null) never is.
+ */
+fun stablePackage(previous: String?, current: String?): String? = current?.takeIf { it == previous }
+
 /** What applying a per-app configuration takes. */
 enum class ProfileSwitch {
     /** Already what runs. */
