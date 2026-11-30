@@ -97,5 +97,7 @@ private fun importSettings(context: Context, uri: Uri): String? {
         if (!edit.commit()) return context.getString(R.string.backup_write_failed)
     }
     BridgeForegroundService.update(context, ConfigStore.load(context))
+    // The imported rules and layouts decide which touch layouts the running shell applies.
+    BridgeForegroundService.pushTouchLayouts(context)
     return null
 }
