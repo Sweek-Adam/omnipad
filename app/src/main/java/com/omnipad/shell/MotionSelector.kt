@@ -65,6 +65,16 @@ class GyroBias {
         sum.fill(0f); min.fill(Float.MAX_VALUE); max.fill(-Float.MAX_VALUE)
     }
 
+    /** Drift removed now [x, y, z], to carry it to the pad of the next start. */
+    @Synchronized
+    fun bias(): FloatArray = floatArrayOf(bx, by, bz)
+
+    @Synchronized
+    fun setBias(b: FloatArray) {
+        if (b.size < 3) return
+        bx = b[0]; by = b[1]; bz = b[2]
+    }
+
     @Synchronized
     fun feed(m: Motion): Motion {
         if (collecting > 0) {

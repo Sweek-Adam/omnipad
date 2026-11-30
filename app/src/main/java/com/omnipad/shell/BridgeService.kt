@@ -70,6 +70,9 @@ class BridgeService : IBridge.Stub() {
         val c = BridgeConfig.fromBundle(bundle)
         ShellText.lang = c.lang
         loadError?.let { return ShellText.t("native_missing", it) }
+        // A restart while running (another type for a per-app profile, the Type action) keeps the players as they
+        // were: split, sideways, order and gyro recentre. After stop() there is no hub, so a start begins afresh.
+        val previousLayout = hub?.layout()
         stopInternal()
         padIds.clear() // Android input device ids change when controllers reconnect
         val profile = Profile.forId(c.profileId)
@@ -80,6 +83,7 @@ class BridgeService : IBridge.Stub() {
         h.setGyroAim(c.gyroAimMode, c.gyroAimSensitivity)
         h.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         h.players.mergeAll = c.mergeAll
+        previousLayout?.let { h.restoreLayout(it) }
         h.players.gesturesEnabled = gesturesEnabled
         h.setMuted(testMode)
         h.setTouchMuted(touchActive)

@@ -255,6 +255,16 @@ class VirtualPad(
         emitMotion(intArrayOf(lastAccel[0], lastAccel[1], lastAccel[2], 0, 0, 0))
     }
 
+    /** Gyro drift measured per source, to carry to the pads of the next start. */
+    @Synchronized
+    fun gyroBiases(): Map<String, FloatArray> = gyroBiases.mapValues { it.value.bias() }
+
+    /** Drift measured by the pads of the previous start (a source keeps its recentre across a restart). */
+    @Synchronized
+    fun restoreGyroBiases(biases: Map<String, FloatArray>) {
+        for ((k, b) in biases) gyroBiases.getOrPut(k) { GyroBias() }.setBias(b)
+    }
+
     /** Measures the drift of the source currently driving the gyro (controller lying still). */
     @Synchronized
     fun recenterGyro() {

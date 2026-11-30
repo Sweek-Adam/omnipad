@@ -1,5 +1,8 @@
 package com.omnipad.shell
 
+/** Player layout and gyro drift per source, carried from one hub to the next when the shell restarts. */
+data class HubLayout(val players: PlayerLayout, val gyroBiases: Map<String, FloatArray>)
+
 /** What the UI shows for one player. */
 data class SlotInfo(val slot: Int, val sources: List<String>, val sideways: List<String>)
 
@@ -161,6 +164,28 @@ class PlayerHub(
         keys.forEach { players.disconnect(it) }
         keys.forEach { players.connect(it) }
         rerouteAll()
+    }
+
+    /** Players and gyro drifts now, for [restoreLayout] on the hub of the next start. */
+    @Synchronized
+    fun layout(): HubLayout {
+        val biases = HashMap(restoredBiases)
+        pads.values.forEach { biases.putAll(it.gyroBiases()) }
+        return HubLayout(players.layout(), biases)
+    }
+
+    /** Gyro drifts of the previous hub, given to every pad (each keeps the ones of its own sources). */
+    private var restoredBiases: Map<String, FloatArray> = emptyMap()
+
+    /**
+     * Takes over the previous hub's [layout] (call before any source connects): sources come back to the same
+     * players, sideways or paired as before, with their gyro recentre.
+     */
+    @Synchronized
+    fun restoreLayout(l: HubLayout) {
+        players.restoreLayout(l.players)
+        restoredBiases = l.gyroBiases
+        pads.values.forEach { it.restoreGyroBiases(l.gyroBiases) }
     }
 
     @Synchronized
@@ -367,6 +392,7 @@ class PlayerHub(
         pad.setTurbo(turboButtons, turboRate)
         pad.setGyroAim(gyroAimMode, gyroAimSensitivity)
         pad.motionAxes = motionAxes
+        pad.restoreGyroBiases(restoredBiases)
         if (slot == 1) pad.setTouchMode(touchMuted)
         pad.setMuted(mutedFor(slot))
         val router = RumbleRouter(rumbleTarget, clockMs = { clockNs() / 1_000_000 })

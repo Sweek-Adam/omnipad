@@ -25,6 +25,14 @@ fun kindOf(key: String): SourceKind = when {
  * - slots are stable: emptying a slot never renumbers the others;
  * - [mergeAll] puts every source in slot 1 (v0.9 behaviour).
  */
+/** Who was in which player, kept across a restart of the shell (see [PlayerManager.restoreLayout]). */
+data class PlayerLayout(
+    val slots: List<List<String>>,
+    val sideways: Set<String>,
+    val lastSlot: Map<String, Int>,
+    val lastSideways: Set<String>,
+)
+
 class PlayerManager(private val maxSlots: Int = Int.MAX_VALUE) {
     var mergeAll = false
     private val slots = ArrayList<MutableList<String>>()
@@ -92,8 +100,10 @@ class PlayerManager(private val maxSlots: Int = Int.MAX_VALUE) {
     @Synchronized
     fun connect(key: String): Int? {
         slotOf(key)?.let { return it }
+        val back = restored.remove(key)?.minus(1)?.takeIf { !mergeAll && canRejoin(it, key) }
         val index = when {
             mergeAll -> 0.also { ensureSlot(0) }
+            back != null -> back
             kindOf(key) == SourceKind.FULL -> firstEmptyOrNew()
             else -> halfSlot(key)
         } ?: return null
@@ -160,6 +170,48 @@ class PlayerManager(private val maxSlots: Int = Int.MAX_VALUE) {
         val j = i + delta
         if (i !in slots.indices || j !in slots.indices) return
         val tmp = slots[i]; slots[i] = slots[j]; slots[j] = tmp
+    }
+
+    /**
+     * Who is in which player now, for [restoreLayout] in the manager of the next start: the shell is restarted with
+     * another controller type (per-app profile, Type action) and the players must not be reshuffled.
+     */
+    @Synchronized
+    fun layout(): PlayerLayout {
+        val last = HashMap(lastSlot)
+        last.putAll(restored) // not back yet since the previous restore: still expected there
+        return PlayerLayout(slots.map { it.toList() }, sideways.toSet(), last, lastSideways.toSet())
+    }
+
+    /**
+     * Expects the sources of [l] back in the same players (call on a fresh manager, before any source connects):
+     * whatever order they reconnect in, each goes back to its player while it can join it (empty, or the
+     * opposite half of a pair), sideways halves stay sideways and the player numbers keep their gaps.
+     */
+    @Synchronized
+    fun restoreLayout(l: PlayerLayout) {
+        if (l.slots.isNotEmpty()) ensureSlot(l.slots.size - 1)
+        lastSlot.putAll(l.lastSlot)
+        lastSideways.addAll(l.lastSideways)
+        for ((key, slot) in l.lastSlot) if (slot in 1..slots.size) restored[key] = slot
+        l.slots.forEachIndexed { i, keys ->
+            for (k in keys) {
+                lastSlot[k] = i + 1
+                restored[k] = i + 1
+                if (k in l.sideways) lastSideways += k else lastSideways.remove(k)
+            }
+        }
+    }
+
+    /** Player each source of a restored layout goes back to (removed once it reconnected). */
+    private val restored = HashMap<String, Int>()
+
+    /** True when [key] may go back to player [index] + 1 of a restored layout. */
+    private fun canRejoin(index: Int, key: String): Boolean {
+        val s = slots.getOrNull(index) ?: return false
+        if (s.isEmpty()) return true
+        if (kindOf(key) == SourceKind.FULL || key in lastSideways) return false
+        return s.none { kindOf(it) == kindOf(key) || kindOf(it) == SourceKind.FULL || it in sideways }
     }
 
     /** Copy of the slots; index 0 = player 1. */

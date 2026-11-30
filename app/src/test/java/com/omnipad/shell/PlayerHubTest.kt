@@ -272,4 +272,44 @@ class PlayerHubTest {
         val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
         assertEquals(true, sink.emitted(pad1, Native.EV_ABS, Codes.ABS_X).last() > 32000)
     }
+
+    @Test
+    fun layout_survivesAHubRestart() {
+        val h = hub()
+        h.update("L:jc2", PadInput(true))
+        h.update("R:jc2", PadInput(true))
+        h.playerAction("split", 1, 0)
+        val layout = h.layout()
+        h.stop()
+        val h2 = hub()
+        h2.restoreLayout(layout)
+        h2.update("R:jc2", PadInput(true))
+        h2.update("L:jc2", PadInput(true))
+        assertEquals(
+            listOf(SlotInfo(1, listOf("L:jc2"), listOf("L:jc2")), SlotInfo(2, listOf("R:jc2"), listOf("R:jc2"))),
+            h2.snapshot(),
+        )
+    }
+
+    @Test
+    fun gyroRecentre_survivesAHubRestart() {
+        fun dsHub() = PlayerHub(
+            Profile.forId(Profile.DUALSENSE), false, VirtualPad.CURSOR_MOUSE, motion = true,
+            sink = countingSink, clockNs = { nowNs }, ticker = false, rumbleTarget = noRumble,
+        ).also { it.start() }
+        val drift = Motion(0f, 0f, 1f, 2f, 0f, 0f)
+        val h = dsHub()
+        h.update("F:pad:/dev/input/event9", PadInput(true))
+        h.updateMotion("F:pad:/dev/input/event9", drift)
+        h.recenterGyro()
+        repeat(GyroBias.SAMPLES) { h.updateMotion("F:pad:/dev/input/event9", drift) }
+        assertEquals(0f, h.dsuSlot(0, 0).motion!!.gx, 0.01f)
+        val layout = h.layout()
+        h.stop()
+        val h2 = dsHub()
+        h2.restoreLayout(layout)
+        h2.update("F:pad:/dev/input/event9", PadInput(true))
+        h2.updateMotion("F:pad:/dev/input/event9", drift)
+        assertEquals(0f, h2.dsuSlot(0, 0).motion!!.gx, 0.01f)
+    }
 }

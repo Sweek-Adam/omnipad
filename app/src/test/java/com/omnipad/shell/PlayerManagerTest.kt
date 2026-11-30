@@ -167,4 +167,41 @@ class PlayerManagerTest {
         pm.connect("L:jc2")
         assertEquals(1, pm.connect("R:jc1:/dev/input/event6"))
     }
+
+    // Layout kept across a restart of the shell (new PlayerManager, sources reconnecting in any order).
+
+    @Test
+    fun restoredLayout_splitPairComesBackSideways_evenRightFirst() {
+        pm.connect("L:jc2"); pm.connect("R:jc2")
+        pm.split(1)
+        val next = PlayerManager()
+        next.restoreLayout(pm.layout())
+        assertEquals(2, next.connect("R:jc2"))
+        assertEquals(1, next.connect("L:jc2"))
+        assertEquals(listOf(listOf("L:jc2"), listOf("R:jc2")), next.slots())
+        assertEquals(true, next.isSideways("L:jc2"))
+        assertEquals(true, next.isSideways("R:jc2"))
+    }
+
+    @Test
+    fun restoredLayout_movedFullControllersKeepTheirOrder() {
+        pm.connect("F:pad:/dev/input/event9"); pm.connect("F:pad:/dev/input/event10")
+        pm.move(1, 1) // event10 is now player 1
+        val next = PlayerManager()
+        next.restoreLayout(pm.layout())
+        assertEquals(2, next.connect("F:pad:/dev/input/event9"))
+        assertEquals(1, next.connect("F:pad:/dev/input/event10"))
+    }
+
+    @Test
+    fun restoredLayout_pairedHalvesStayOnePlayer() {
+        pm.connect("F:pad:/dev/input/event9"); pm.connect("L:jc2"); pm.connect("R:jc2")
+        pm.move(2, -1) // Joy-Con pair is player 1
+        val next = PlayerManager()
+        next.restoreLayout(pm.layout())
+        assertEquals(2, next.connect("F:pad:/dev/input/event9"))
+        assertEquals(1, next.connect("R:jc2"))
+        assertEquals(1, next.connect("L:jc2"))
+        assertEquals(false, next.isSideways("R:jc2"))
+    }
 }
