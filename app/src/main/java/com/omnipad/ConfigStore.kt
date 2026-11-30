@@ -29,6 +29,7 @@ object ConfigStore {
             lang = context.resources.configuration.locales[0].language,
             motionAxes = p.getString("motionAxes", "") ?: "",
             stickCals = p.getString("stickCals", "") ?: "",
+            homeRing = p.getBoolean(JoyCon1Leds.HOME_RING, false),
         )
     }
 }

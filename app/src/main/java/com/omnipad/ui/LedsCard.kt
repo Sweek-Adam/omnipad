@@ -34,7 +34,8 @@ fun LedsCard() {
             Switch(checked = homeRing, onCheckedChange = { on ->
                 homeRing = on
                 prefs.edit().putBoolean(JoyCon1Leds.HOME_RING, on).apply()
-                BridgeForegroundService.setHomeRing(on)
+                // Sent to the shell, which sets it in the Joy-Con over Bluetooth.
+                BridgeForegroundService.update(context, com.omnipad.ConfigStore.load(context))
             })
         }
         Text(

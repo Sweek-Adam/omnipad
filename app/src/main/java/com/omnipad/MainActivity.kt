@@ -272,6 +272,7 @@ class MainActivity : ComponentActivity() {
             // Saved calibrations, so that starting or a live update never drops them.
             motionAxes = settings.getString(CalibrationPrefs.MOTION_AXES, "") ?: "",
             stickCals = settings.getString(CalibrationPrefs.STICK_CALS, "") ?: "",
+            homeRing = settings.getBoolean(JoyCon1Leds.HOME_RING, false),
         )
         fun pushRumble() {
             onSaveRumble(rumbleOn, rumbleIntensity.toInt(), phoneRumble)

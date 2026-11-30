@@ -25,4 +25,13 @@ class Jc1RumbleTest {
     @Test
     fun enableVibration_isSubcommand48() =
         assertEquals("0102" + "00014040" + "00014040" + "4801", jc1EnableVibrationPacket(2))
+
+    // Subcommand 0x38 "set HOME light": one 8 ms cycle, then held at the start intensity (0xF = on, 0 = off).
+    @Test
+    fun homeRingOn_isSolidFullBrightness() =
+        assertEquals("0104" + "00014040" + "00014040" + "38" + "01F0F000", jc1HomeRingPacket(4, on = true))
+
+    @Test
+    fun homeRingOff_isZeroIntensity() =
+        assertEquals("0104" + "00014040" + "00014040" + "38" + "01000000", jc1HomeRingPacket(4, on = false))
 }

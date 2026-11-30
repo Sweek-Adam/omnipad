@@ -17,20 +17,20 @@ class JoyCon1LedsTest {
     @Test
     fun player2_lightsTheFirstTwoLeds() {
         assertEquals(
-            mapOf(0 to true, 1 to false, 2 to false, 3 to true, 4 to false),
+            mapOf(0 to true, 1 to false, 3 to true, 4 to false),
             jc1LedStates(2, names),
         )
     }
 
     @Test
     fun player4_lightsAllFour() {
-        assertEquals(mapOf(0 to true, 1 to true, 2 to false, 3 to true, 4 to true), jc1LedStates(4, names))
+        assertEquals(mapOf(0 to true, 1 to true, 3 to true, 4 to true), jc1LedStates(4, names))
     }
 
     @Test
-    fun homeRing_isTurnedOff() {
-        // The driver may light the blue Home ring at connection; on a Switch it stays off.
-        assertEquals(false, jc1LedStates(1, names)[2])
+    fun homeRing_isLeftToTheShell() {
+        // Set over Bluetooth by the shell: an Android light session would give it back to the driver (on).
+        assertEquals(false, jc1LedStates(1, names).containsKey(2))
     }
 
     @Test
@@ -39,13 +39,8 @@ class JoyCon1LedsTest {
     }
 
     @Test
-    fun homeRing_canBeTurnedOn() {
-        assertEquals(true, jc1LedStates(1, names, homeRing = true)[2])
-    }
-
-    @Test
     fun player5_usesTheSwitchPattern() {
         // LED1 + LED4 (names list order: player-1, player-3, player-5 ring, player-2, player-4)
-        assertEquals(mapOf(0 to true, 1 to false, 2 to false, 3 to false, 4 to true), jc1LedStates(5, names))
+        assertEquals(mapOf(0 to true, 1 to false, 3 to false, 4 to true), jc1LedStates(5, names))
     }
 }

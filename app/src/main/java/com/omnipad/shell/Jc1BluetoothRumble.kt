@@ -25,6 +25,13 @@ fun jc1RumblePacket(counter: Int, strong: Int, weak: Int): String {
     return "10%02X".format(counter and 0xF) + motor + motor
 }
 
+/**
+ * Subcommand 0x38 "set HOME light" of a right Joy-Con 1: one 8 ms cycle, then held at the start intensity
+ * (0xF = on, 0 = off). Set in the controller itself, so Android cannot turn it back on and it stays as set.
+ */
+fun jc1HomeRingPacket(counter: Int, on: Boolean): String =
+    "01%02X".format(counter and 0xF) + NEUTRAL + NEUTRAL + "38" + if (on) "01F0F000" else "01000000"
+
 /** Subcommand 0x48 "enable vibration" (output report 0x01), which a hid-nintendo built without rumble never sends. */
 fun jc1EnableVibrationPacket(counter: Int): String = "01%02X".format(counter and 0xF) + NEUTRAL + NEUTRAL + "4801"
 
@@ -38,6 +45,7 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
     private val lock = Object()
     private val wanted = HashMap<String, Pair<Int, Int>>() // target (address, or "L" / "R") → strong, weak
     private val tail = HashMap<String, Int>() // silent packets still to send after a stop
+    private val ring = HashMap<String, Boolean>() // target → Home ring state still to send
     @Volatile private var stopped = false
     @Volatile private var thread: Thread? = null
     private var proxy: BluetoothProfile? = null
@@ -53,10 +61,24 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
             wanted[target] = strong to weak
             lock.notifyAll()
         }
-        if (thread == null) synchronized(this) {
-            if (thread == null) thread = Thread(::run, "jc1-rumble").apply { isDaemon = true; start() }
-        }
+        start()
         return true
+    }
+
+    /** Turns the Home ring of the right Joy-Con 1 at [address] (any right one when null) on or off. */
+    fun homeRing(address: String?, on: Boolean) {
+        if (stopped) return
+        synchronized(lock) {
+            ring[address?.uppercase() ?: "R"] = on
+            lock.notifyAll()
+        }
+        start()
+    }
+
+    private fun start() {
+        if (thread == null) synchronized(this) {
+            if (thread == null) thread = Thread(::run, "jc1-bluetooth").apply { isDaemon = true; start() }
+        }
     }
 
     fun stop() {
@@ -68,7 +90,9 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
         if (!connect()) return
         while (!stopped) {
             val snap = synchronized(lock) { HashMap(wanted) }
+            val rings = synchronized(lock) { HashMap(ring).also { ring.clear() } }
             val joyCons = connectedJoyCons()
+            for ((target, on) in rings) joyCons.filter { matches(it, target) }.forEach { sendRing(it.first, on) }
             for ((target, level) in snap) {
                 val (s, w) = level
                 val active = s > 0 || w > 0
@@ -77,7 +101,7 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
                 joyCons.filter { matches(it, target) }.forEach { send(it.first, if (active) s else 0, if (active) w else 0) }
             }
             synchronized(lock) {
-                val idle = wanted.values.all { it.first <= 0 && it.second <= 0 } && tail.values.all { it == 0 }
+                val idle = wanted.values.all { it.first <= 0 && it.second <= 0 } && tail.values.all { it == 0 } && ring.isEmpty()
                 if (!stopped) lock.wait(if (idle) 0 else 50)
             }
         }
@@ -91,6 +115,11 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
             if (enabled.add(device.address)) s.invoke(proxy, device, jc1EnableVibrationPacket(counter++))
             s.invoke(proxy, device, jc1RumblePacket(counter++, strong, weak))
         }
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun sendRing(device: BluetoothDevice, on: Boolean) {
+        runCatching { send?.invoke(proxy, device, jc1HomeRingPacket(counter++, on)) }
     }
 
     /** Connected HID devices with their names; a Joy-Con that disconnects must be enabled again when it comes back. */

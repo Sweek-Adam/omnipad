@@ -28,6 +28,8 @@ data class BridgeConfig(
     val motionAxes: String = "",
     /** Stick calibrations per controller type and stick (shell.StickCals text). */
     val stickCals: String = "",
+    /** Blue ring around the Home button of right Joy-Con 1 (set over Bluetooth by the shell). */
+    val homeRing: Boolean = false,
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -36,7 +38,7 @@ data class BridgeConfig(
         "rumbleEnabled" to rumbleEnabled, "rumbleIntensity" to rumbleIntensity,
         "phoneRumbleFallback" to phoneRumbleFallback, "motionEnabled" to motionEnabled,
         "mergeAll" to mergeAll, "autoStart" to autoStart, "remap" to remap, "dsu" to dsu, "lang" to lang,
-        "motionAxes" to motionAxes, "stickCals" to stickCals,
+        "motionAxes" to motionAxes, "stickCals" to stickCals, "homeRing" to homeRing,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -68,6 +70,7 @@ data class BridgeConfig(
                 str("lang", defaults.lang),
                 str("motionAxes", defaults.motionAxes),
                 str("stickCals", defaults.stickCals),
+                bool("homeRing", defaults.homeRing),
             )
         }
 

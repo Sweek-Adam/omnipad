@@ -65,10 +65,12 @@ class BridgeService : IBridge.Stub() {
         h.setRemap(Remap.parse(c.remap))
         h.setMotionAxes(MotionAxes.parse(c.motionAxes))
         h.setStickCals(StickCals.parse(c.stickCals))
+        homeRing = c.homeRing
         h.onPlayer = { key, slot ->
             when {
                 key.endsWith(":jc2") -> runCatching { callback?.onPlayerLed(if (key.startsWith("L:")) 0 else 1, slot) }
                 key.contains(":jc1:") -> {
+                    if (key.startsWith("R:")) jc1Rumble.homeRing(reader?.btAddress(key), homeRing)
                     // sysfs is often not writable from the shell (Samsung): the app sets it through Android.
                     reader?.setPlayerLed(key, slot)
                     val deviceId = reader?.btAddress(key)?.let { AndroidInputIds.forAddress(it) } ?: -1
@@ -99,6 +101,7 @@ class BridgeService : IBridge.Stub() {
 
     /** Ordered teardown: no more rumble reports, controllers silenced, readers stopped, devices destroyed. */
     private fun stopInternal() {
+        if (homeRing) setHomeRings(false) // a Joy-Con keeps its last state, even once disconnected
         dsu?.close()
         dsu = null
         val h = hub
@@ -142,6 +145,18 @@ class BridgeService : IBridge.Stub() {
         hub?.setRemap(Remap.parse(c.remap))
         hub?.setMotionAxes(MotionAxes.parse(c.motionAxes))
         hub?.setStickCals(StickCals.parse(c.stickCals))
+        if (c.homeRing != homeRing) {
+            homeRing = c.homeRing
+            setHomeRings(homeRing)
+        }
+    }
+
+    /** Home ring of right Joy-Con 1 (setting "homeRing"); also turned off when OmniPad stops. */
+    @Volatile private var homeRing = false
+
+    private fun setHomeRings(on: Boolean) {
+        val keys = hub?.snapshot()?.flatMap { it.sources }.orEmpty().filter { it.startsWith("R:") && it.contains(":jc1:") }
+        for (k in keys) jc1Rumble.homeRing(reader?.btAddress(k), on)
     }
 
     override fun setCallback(cb: IBridgeCallback?) {

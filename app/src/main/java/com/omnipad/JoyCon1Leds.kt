@@ -12,14 +12,14 @@ private val PLAYER_LED = Regex(":player-(\\d+)$")
 
 /**
  * Which of a Joy-Con 1's lights to turn on for [player]: index in [lightNames] → on/off. The four
- * "…:player-1..4" LEDs follow the Switch 1 style ([com.omnipad.shell.playerLedBits]); the blue "player-5" Home ring of a
- * right Joy-Con follows [homeRing] (off by default: the driver may light it at connection; on a Switch it stays off).
+ * "…:player-1..4" LEDs follow the Switch 1 style ([com.omnipad.shell.playerLedBits]). The blue "player-5" Home ring
+ * is left out: an Android light session gives it back to the driver (on) when it ends, so the shell sets it in the
+ * Joy-Con itself over Bluetooth instead (setting "homeRing").
  */
-fun jc1LedStates(player: Int, lightNames: List<String>, homeRing: Boolean = false): Map<Int, Boolean> = buildMap {
+fun jc1LedStates(player: Int, lightNames: List<String>): Map<Int, Boolean> = buildMap {
     lightNames.forEachIndexed { i, name ->
         val n = PLAYER_LED.find(name)?.groupValues?.get(1)?.toIntOrNull() ?: return@forEachIndexed
         if (n in 1..4) put(i, com.omnipad.shell.playerLedBits(player, cumulative = true) and (1 shl (n - 1)) != 0)
-        else if (n == 5) put(i, homeRing)
     }
 }
 
@@ -36,9 +36,6 @@ class JoyCon1Leds(context: Context) : InputManager.InputDeviceListener {
     private val byDevice = HashMap<Int, Int>() // Android input device id → player
     private val bySide = IntArray(2) // fallback when the device is unknown: side (0 = left, 1 = right) → player
 
-    /** Blue ring around the Home button of a right Joy-Con 1 (setting "homeRing", off by default). */
-    private var homeRing = context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean(HOME_RING, false)
-
     init {
         input.registerInputDeviceListener(this, main)
     }
@@ -49,12 +46,6 @@ class JoyCon1Leds(context: Context) : InputManager.InputDeviceListener {
      */
     fun set(side: Int, player: Int, deviceId: Int = -1) {
         if (deviceId >= 0) byDevice[deviceId] = player else if (side in 0..1) bySide[side] = player
-        applyAll()
-    }
-
-    /** Lights or turns off the Home ring right away. Main thread. */
-    fun setHomeRing(on: Boolean) {
-        homeRing = on
         applyAll()
     }
 
@@ -78,7 +69,7 @@ class JoyCon1Leds(context: Context) : InputManager.InputDeviceListener {
         runCatching {
             val manager = dev.lightsManager
             val lights = manager.lights
-            val states = jc1LedStates(player, lights.map { it.name }, homeRing)
+            val states = jc1LedStates(player, lights.map { it.name })
             if (states.isEmpty()) return@runCatching
             val request = LightsRequest.Builder()
             for ((i, lit) in states) {
@@ -102,6 +93,7 @@ class JoyCon1Leds(context: Context) : InputManager.InputDeviceListener {
     }
 
     companion object {
+        /** Setting: blue Home ring of right Joy-Con 1 on (sent to the shell in BridgeConfig.homeRing). */
         const val HOME_RING = "homeRing"
 
         // Mono LEDs: Android writes the colour's alpha as the brightness (clamped to max_brightness = 1).
