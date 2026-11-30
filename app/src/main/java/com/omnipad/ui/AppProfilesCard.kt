@@ -82,12 +82,13 @@ private fun launchableApps(context: Context): List<LaunchableApp> {
  * profile). Rules are saved in the preferences, where the running service reads them every 2 s.
  */
 @Composable
-fun AppProfilesCard(onEditTouch: (String) -> Unit) {
+fun AppProfilesCard(remapVersion: Int, onEditTouch: (String) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     val rules = remember { mutableStateListOf<AppRule>().apply { addAll(decodeAppRules(prefs.getString(APP_RULES_KEY, "") ?: "")) } }
     var adding by remember { mutableStateOf(false) }
-    val remapNames = RemapStore.profiles(context).map { it.name } // read again on recomposition: profiles can be edited on this screen
+    // Read again only when the remap profiles change (AppState.remapVersion), not at every recomposition.
+    val remapNames = remember(remapVersion) { RemapStore.profiles(context).map { it.name } }
     val profileColors = listOf(FamilyColors.Xbox, FamilyColors.PlayStation, FamilyColors.JoyCon)
     val touchLayouts = remember { decodeTouchLayouts(prefs.getString(TOUCH_LAYOUTS_KEY, "") ?: "") }
     fun save() {

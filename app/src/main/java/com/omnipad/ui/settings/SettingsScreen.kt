@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +42,9 @@ import com.omnipad.PROFILE_LABELS
 import com.omnipad.R
 import com.omnipad.RemapStore
 import com.omnipad.decodeAppRules
+import com.omnipad.prefBool
+import com.omnipad.prefInt
+import com.omnipad.prefString
 import com.omnipad.shell.Btn
 import com.omnipad.shell.Profile
 import com.omnipad.ui.AppState
@@ -72,6 +76,10 @@ fun SettingsScreen(
     val context = LocalContext.current
     val running by BridgeForegroundService.running.collectAsState()
     val update by UpdateManager.available.collectAsState()
+    // Saved values shown in the rows, read once rather than at every recomposition. Pages that change them are
+    // separate screens: coming back composes this tab again. Remap profiles can also change from the
+    // notification while it is shown, hence the remap version key (a backup import rebuilds everything).
+    val saved = remember(app.remapVersion) { SavedSummary.read(context) }
     Column(
         Modifier.fillMaxSize().padding(padding).verticalScroll(scroll).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -95,17 +103,16 @@ fun SettingsScreen(
                 else stringResource(R.string.card_rumble_off_summary),
                 onOpen,
             )
-            PageRow(SettingsPage.GYRO, gyroSummary(context, app), onOpen)
-            PageRow(SettingsPage.STICKS_TURBO, sticksTurboSummary(context), onOpen)
-            @Suppress("UNUSED_VARIABLE") val rv = app.remapVersion
-            PageRow(SettingsPage.REMAP, RemapStore.displayName(context, RemapStore.activeName(context)), onOpen)
-            val rules = decodeAppRules(prefs(context).getString(APP_RULES_KEY, "") ?: "").size
+            PageRow(SettingsPage.GYRO, gyroSummary(saved, app), onOpen)
+            PageRow(SettingsPage.STICKS_TURBO, sticksTurboSummary(saved), onOpen)
+            PageRow(SettingsPage.REMAP, saved.remapName, onOpen)
+            val rules = saved.rules
             PageRow(
                 SettingsPage.APP_PROFILES,
                 if (rules == 0) stringResource(R.string.card_app_profiles_none) else stringResource(R.string.card_app_profiles_count, rules),
                 onOpen,
             )
-            val layouts = TouchLayoutStore.all(context).size
+            val layouts = saved.layouts
             PageRow(
                 SettingsPage.TOUCH,
                 if (layouts == 0) stringResource(R.string.card_touch_none) else stringResource(R.string.card_touch_count, layouts),
@@ -130,7 +137,7 @@ fun SettingsScreen(
             )
             PageRow(
                 SettingsPage.LEDS,
-                stringResource(if (prefs(context).getBoolean(JoyCon1Leds.HOME_RING, false)) R.string.card_leds_summary_on else R.string.card_leds_summary_off),
+                stringResource(if (saved.homeRing) R.string.card_leds_summary_on else R.string.card_leds_summary_off),
                 onOpen,
             )
             PageRow(SettingsPage.BACKUP, stringResource(R.string.card_backup_summary), onOpen)
@@ -147,7 +154,35 @@ fun SettingsScreen(
     }
 }
 
-private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+/** What the Settings rows show from the saved preferences (read tolerantly: a bad value is its default). */
+private data class SavedSummary(
+    val remapName: String,
+    val rules: Int,
+    val layouts: Int,
+    val homeRing: Boolean,
+    val gyroAimMode: Int,
+    val deadzone: Int,
+    val curve: Int,
+    val turboButtons: Int,
+    val turboRate: Int,
+) {
+    companion object {
+        fun read(context: Context): SavedSummary {
+            val p = context.getSharedPreferences("settings", Context.MODE_PRIVATE).all
+            return SavedSummary(
+                remapName = RemapStore.displayName(context, RemapStore.activeName(context)),
+                rules = decodeAppRules(prefString(p, APP_RULES_KEY, "")).size,
+                layouts = TouchLayoutStore.all(context).size,
+                homeRing = prefBool(p, JoyCon1Leds.HOME_RING, false),
+                gyroAimMode = prefInt(p, ConfigStore.GYRO_AIM_MODE, 0),
+                deadzone = prefInt(p, ConfigStore.STICK_DEADZONE, 8),
+                curve = prefInt(p, ConfigStore.STICK_CURVE, 0),
+                turboButtons = prefInt(p, ConfigStore.TURBO_BUTTONS, 0),
+                turboRate = prefInt(p, ConfigStore.TURBO_RATE, 10),
+            )
+        }
+    }
+}
 
 /** Xbox / PS5 / Switch Pro as a pill segmented control. */
 @Composable
@@ -226,13 +261,13 @@ private fun pointerSummary(app: AppState): String {
 }
 
 @Composable
-private fun gyroSummary(context: Context, app: AppState): String {
+private fun gyroSummary(saved: SavedSummary, app: AppState): String {
     val motion = when {
         app.profile == Profile.XBOX -> stringResource(R.string.card_motion_unavailable_summary)
         app.motionOn -> stringResource(R.string.card_motion_on_summary)
         else -> stringResource(R.string.card_motion_off_summary)
     }
-    val aim = when (prefs(context).getInt(ConfigStore.GYRO_AIM_MODE, 0)) {
+    val aim = when (saved.gyroAimMode) {
         1 -> stringResource(R.string.gyro_aim_always)
         2 -> stringResource(R.string.gyro_aim_zl)
         else -> null
@@ -241,16 +276,15 @@ private fun gyroSummary(context: Context, app: AppState): String {
 }
 
 @Composable
-private fun sticksTurboSummary(context: Context): String {
-    val p = prefs(context)
+private fun sticksTurboSummary(saved: SavedSummary): String {
     val curves = listOf(
         stringResource(R.string.card_sticks_curve_linear),
         stringResource(R.string.card_sticks_curve_soft),
         stringResource(R.string.card_sticks_curve_strong),
     )
-    val buttons = p.getInt(ConfigStore.TURBO_BUTTONS, 0)
-    val sticks = stringResource(R.string.card_sticks_summary, p.getInt(ConfigStore.STICK_DEADZONE, 8), curves.getOrElse(p.getInt(ConfigStore.STICK_CURVE, 0)) { curves[0] })
+    val buttons = saved.turboButtons
+    val sticks = stringResource(R.string.card_sticks_summary, saved.deadzone, curves.getOrElse(saved.curve) { curves[0] })
     val turbo = if (buttons == 0) stringResource(R.string.card_turbo_off)
-    else stringResource(R.string.card_turbo_summary, Btn.describe(buttons), p.getInt(ConfigStore.TURBO_RATE, 10))
+    else stringResource(R.string.card_turbo_summary, Btn.describe(buttons), saved.turboRate)
     return "$sticks · $turbo"
 }

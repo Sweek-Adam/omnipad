@@ -99,7 +99,7 @@ fun SettingsDetailScreen(
                     SettingsPage.GYRO -> GyroPage(app)
                     SettingsPage.STICKS_TURBO -> { SticksCard(); TurboCard() }
                     SettingsPage.REMAP -> RemapPage(app, onEditRemap)
-                    SettingsPage.APP_PROFILES -> AppProfilesCard(onEditTouch)
+                    SettingsPage.APP_PROFILES -> AppProfilesCard(app.remapVersion, onEditTouch)
                     SettingsPage.TOUCH -> TouchLayoutsCard { onEditTouch(it ?: "") }
                     SettingsPage.AUTO -> SurfaceCard {
                         ToggleRow(stringResource(R.string.card_sources_autostart), app.autoStart, true) { app.saveAutoStart(it) }

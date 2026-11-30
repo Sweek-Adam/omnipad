@@ -132,6 +132,7 @@ class MainActivity : ComponentActivity() {
         Shizuku.addBinderReceivedListenerSticky(binderListener)
         Shizuku.addBinderDeadListener(binderDeadListener)
         requestRuntimePermissions()
+        setup.value = SetupState.read(this) // before the first composition, which only reads it
         // First launch without Shizuku ready (unless "Later" was touched), or opened from the tile: the setup.
         if (savedInstanceState == null) {
             val notReady = !SetupState.read(this).ready && !UiPrefs.setupDismissed()
@@ -150,7 +151,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Root() {
-        val state = setup.value ?: SetupState.read(this).also { setup.value = it }
+        val state = setup.value ?: return // set in onCreate before setContent
         // Shizuku state read again every 2 s (the setup moves on by itself), update check once a day.
         LaunchedEffect(Unit) { while (true) { refreshShizuku(); delay(2000) } }
         LaunchedEffect(Unit) { com.omnipad.update.UpdateManager.checkIfDue(this@MainActivity) }
