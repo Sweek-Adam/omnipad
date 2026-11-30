@@ -119,6 +119,10 @@ fun SettingsDetailScreen(
 @Composable
 private fun running(): Boolean = BridgeForegroundService.running.collectAsState().value
 
+/** Emulated type the running bridge uses (a per-app rule may apply another than the saved one), null when stopped. */
+@Composable
+private fun runningProfile(): Int? = BridgeForegroundService.runningProfile.collectAsState().value
+
 @Composable
 private fun SourcesPage(app: AppState) {
     val context = LocalContext.current
@@ -192,6 +196,7 @@ private fun PointerPage(app: AppState) {
 private fun RumblePage(app: AppState) {
     val context = LocalContext.current
     val running = running()
+    val type = runningProfile() ?: app.profile
     SurfaceCard {
         ToggleRow(stringResource(R.string.card_rumble_toggle), app.rumbleOn, true) { app.rumbleOn = it; app.pushRumble() }
         Text(stringResource(R.string.card_rumble_intensity, app.rumbleIntensity.toInt()), style = MaterialTheme.typography.bodyMedium)
@@ -203,7 +208,7 @@ private fun RumblePage(app: AppState) {
             app.phoneRumble = it; app.pushRumble()
         }
         OutlinedButton(
-            onClick = { testVirtualPadRumble(context, app.profile) }, enabled = running && app.rumbleOn,
+            onClick = { testVirtualPadRumble(context, type) }, enabled = running && app.rumbleOn,
             modifier = Modifier.heightIn(min = 48.dp),
         ) { Text(stringResource(R.string.card_rumble_test)) }
         Hint(stringResource(R.string.card_rumble_test_hint))
@@ -214,7 +219,8 @@ private fun RumblePage(app: AppState) {
 private fun GyroPage(app: AppState) {
     val context = LocalContext.current
     val running = running()
-    val hasGyro = app.profile != Profile.XBOX
+    val type = runningProfile() ?: app.profile
+    val hasGyro = type != Profile.XBOX
     SurfaceCard {
         ToggleRow(stringResource(R.string.card_motion_toggle), app.motionOn && hasGyro, !running && hasGyro) { app.saveMotion(it) }
         if (!hasGyro) {
@@ -225,7 +231,7 @@ private fun GyroPage(app: AppState) {
                 onClick = { BridgeForegroundService.recenterGyro(context) },
                 enabled = running && app.motionOn, modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.card_motion_recenter)) }
-            if (running && app.motionOn) MotionReadout(app.profile)
+            if (running && app.motionOn) MotionReadout(type)
         }
     }
     // Gyro aim works with every profile (the rotation goes into the right stick).

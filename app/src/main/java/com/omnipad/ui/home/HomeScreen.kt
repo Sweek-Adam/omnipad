@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.omnipad.BridgeForegroundService
 import com.omnipad.PROFILE_LABELS
+import com.omnipad.shell.Profile
 import com.omnipad.R
 import com.omnipad.ui.AppState
 import com.omnipad.ui.CalibrationMode
@@ -208,6 +209,9 @@ private fun Hero(app: AppState, running: Boolean, shizukuReady: Boolean, playerC
     val accent = MaterialTheme.colorScheme.primary
     val view = LocalView.current
     val canStart = shizukuReady && (app.s1 || app.s2 || app.pads)
+    // While running, the type the virtual pad really has (a per-app rule may apply another than the saved one).
+    val runningType by BridgeForegroundService.runningProfile.collectAsState()
+    val shownType = runningType ?: app.profile
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
             .background(Brush.linearGradient(listOf(accent.copy(alpha = if (running) 0.28f else 0.14f), MaterialTheme.colorScheme.surfaceContainer)))
@@ -221,10 +225,11 @@ private fun Hero(app: AppState, running: Boolean, shizukuReady: Boolean, playerC
                     style = OverlineStyle, color = if (running) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    stringResource(R.string.home_profile_label, PROFILE_LABELS.getOrElse(app.profile) { PROFILE_LABELS[0] }),
+                    stringResource(R.string.home_profile_label, PROFILE_LABELS.getOrElse(shownType) { PROFILE_LABELS[0] }),
                     style = MaterialTheme.typography.headlineSmall,
                 )
-                val cursor = stringResource(if (app.effectiveCursor == 1) R.string.card_cursor_touchpad else R.string.card_cursor_mouse)
+                val touchpad = if (runningType != null) shownType == Profile.DUALSENSE && app.cursor == 1 else app.effectiveCursor == 1
+                val cursor = stringResource(if (touchpad) R.string.card_cursor_touchpad else R.string.card_cursor_mouse)
                 Text(
                     when {
                         running -> (if (playerCount <= 1) stringResource(R.string.card_players_one)

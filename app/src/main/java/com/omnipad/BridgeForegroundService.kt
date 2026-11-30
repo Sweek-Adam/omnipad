@@ -40,6 +40,12 @@ class BridgeForegroundService : Service() {
         private val _connected = MutableStateFlow(false)
         /** True while the shell service (Shizuku) is bound: "running" alone only means the app side started. */
         val connected: StateFlow<Boolean> = _connected
+        private val _runningProfile = MutableStateFlow<Int?>(null)
+        /**
+         * Emulated type the shell runs now (null when stopped): differs from the saved type while a per-app rule
+         * applies, so the screens describing the virtual pad use this one.
+         */
+        val runningProfile: StateFlow<Int?> = _runningProfile
 
         private const val EXTRA_CONFIG = "config"
         private const val EXTRA_ORIGIN = "origin"
@@ -124,7 +130,7 @@ class BridgeForegroundService : Service() {
         @Volatile private var instance: BridgeForegroundService? = null
 
         /** Emulated type the running bridge uses (null when stopped), for the diagnostic report. */
-        fun runningType(): Int? = instance?.config?.profileId
+        fun runningType(): Int? = _runningProfile.value
 
         /** True while a per-app rule chose what runs, for the diagnostic report. */
         fun appRuleApplied(): Boolean = instance?.appProfileActive == true
@@ -253,6 +259,10 @@ class BridgeForegroundService : Service() {
     @Volatile private var bridge: IBridge? = null
     /** What the shell runs: the controller type it was started with and the last settings sent (main thread). */
     @Volatile private var config: BridgeConfig? = null
+        set(value) {
+            field = value
+            _runningProfile.value = value?.profileId
+        }
     /** App whose per-app rule chose [config]'s controller type and remap, null when none applies. */
     @Volatile private var appRulePackage: String? = null
     /** True while a per-app rule chose [config]'s controller type or remap. */
