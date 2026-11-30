@@ -143,7 +143,7 @@ fun CollapsibleCard(
     val expanded = rememberExpanded(id, defaultExpanded)
     SurfaceCard {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { expanded.value = !expanded.value },
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { expanded.value = !expanded.value },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {

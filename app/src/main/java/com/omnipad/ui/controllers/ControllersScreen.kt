@@ -54,7 +54,7 @@ fun ControllersScreen(
     val players = parsePlayers(playersJson)
     val active = players.filter { it.sources.isNotEmpty() }
     Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(padding).padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().padding(padding).verticalScroll(scroll).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TabHeader(

@@ -73,7 +73,7 @@ fun SettingsScreen(
     val running by BridgeForegroundService.running.collectAsState()
     val update by UpdateManager.available.collectAsState()
     Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(padding).padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().padding(padding).verticalScroll(scroll).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TabHeader(stringResource(R.string.tab_settings))
@@ -161,7 +161,7 @@ fun ProfileSelector(selected: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
             val on = i == selected
             val bg by animateColorAsState(if (on) accent.copy(alpha = if (enabled) 1f else 0.6f) else androidx.compose.ui.graphics.Color.Transparent, label = "seg")
             Box(
-                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(bg)
+                Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(50)).background(bg)
                     .clickable(enabled = enabled) { onSelect(i) },
                 contentAlignment = Alignment.Center,
             ) {

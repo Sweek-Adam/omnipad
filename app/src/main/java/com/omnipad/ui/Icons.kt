@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
@@ -65,7 +67,8 @@ fun BackArrowIcon(tint: Color, modifier: Modifier = Modifier) {
 /** Round 48 dp back button with the drawn arrow (top bars). */
 @Composable
 fun RoundBackButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+    val label = androidx.compose.ui.res.stringResource(com.omnipad.R.string.common_back)
+    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
         BackArrowIcon(MaterialTheme.colorScheme.onSurface)
     }
 }

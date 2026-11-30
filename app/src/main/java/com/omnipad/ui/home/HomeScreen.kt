@@ -114,7 +114,7 @@ fun HomeScreen(
     val shizuku = shizukuStatus(setup)
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(padding).padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().padding(padding).verticalScroll(scroll).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -163,7 +163,7 @@ private fun ShizukuChip(status: ShizukuStatus, onClick: () -> Unit) {
     val level = status.level
     val dot by animateColorAsState(levelColor(level), label = "dot")
     Row(
-        Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainer)
+        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -343,7 +343,7 @@ private fun Details(status: String) {
     val expanded = rememberExpanded("home_details", default = false)
     SurfaceCard(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { expanded.value = !expanded.value },
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { expanded.value = !expanded.value },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.home_details), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)

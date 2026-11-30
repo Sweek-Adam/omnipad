@@ -566,4 +566,5 @@
     <string name="controllers_gestures_title">Controller gestures</string>
     <string name="about_types_title">Controller types</string>
     <string name="about_types_principle">Filled = Switch 1 · ring = Switch 2 · dashed = compatible. The shape does not depend on colour, so everyone can tell them apart.</string>
+    <string name="common_back">Back</string>
 </resources>

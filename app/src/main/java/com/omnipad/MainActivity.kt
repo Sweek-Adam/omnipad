@@ -108,8 +108,10 @@ class MainActivity : ComponentActivity() {
     private val binderListener = Shizuku.OnBinderReceivedListener { refreshShizuku() }
     private val binderDeadListener = Shizuku.OnBinderDeadListener { refreshShizuku() }
 
+    /** Opens [route]; if it is already open lower in the stack, goes back to it instead (no endless loops). */
     private fun push(route: Route) {
-        if (stack.lastOrNull() != route) stack.add(route)
+        val at = stack.indexOf(route)
+        if (at >= 0) while (stack.size > at + 1) stack.removeAt(stack.lastIndex) else stack.add(route)
     }
 
     private fun pop() {

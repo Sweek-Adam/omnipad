@@ -566,4 +566,5 @@
     <string name="controllers_gestures_title">Gestes sur les manettes</string>
     <string name="about_types_title">Types de manettes</string>
     <string name="about_types_principle">Plein = Switch 1 · anneau = Switch 2 · pointillés = compatible. La forme ne dépend pas de la couleur : tout le monde les distingue.</string>
+    <string name="common_back">Retour</string>
 </resources>

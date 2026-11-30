@@ -130,7 +130,8 @@ fun ControllerIcon(kind: ControllerKind, modifier: Modifier = Modifier, size: Dp
     val measurer = rememberTextMeasurer()
     Canvas(modifier.size(size)) {
         val u = this.size.minDimension / 56f
-        val main = Stroke(2.5f * u, cap = StrokeCap.Round, join = StrokeJoin.Round,
+        // Butt caps on the dashed outline: round caps would close the gaps between dashes.
+        val main = Stroke(2.5f * u, cap = if (kind.compatible) StrokeCap.Butt else StrokeCap.Round, join = StrokeJoin.Round,
             pathEffect = if (kind.compatible) PathEffect.dashPathEffect(floatArrayOf(5f * u, 4f * u)) else null)
         val detail = Stroke(2f * u, cap = StrokeCap.Round)
         fun p(x: Float, y: Float) = Offset(x * u, y * u)
@@ -155,9 +156,9 @@ fun ControllerIcon(kind: ControllerKind, modifier: Modifier = Modifier, size: Dp
                 }
                 if (!right) {
                     circle(27f, 20f, 4f)
-                    if (!kind.gen2) cross(27f, 34f, 3f)
+                    if (!kind.gen2 && !kind.compatible) cross(27f, 34f, 3f)
                 } else {
-                    if (!kind.gen2) { dot(29f, 17f, 1.6f); dot(29f, 25f, 1.6f); dot(25f, 21f, 1.6f); dot(33f, 21f, 1.6f) }
+                    if (!kind.gen2 && !kind.compatible) { dot(29f, 17f, 1.6f); dot(29f, 25f, 1.6f); dot(25f, 21f, 1.6f); dot(33f, 21f, 1.6f) }
                     circle(29f, 35f, 4f)
                 }
                 if (kind.compatible) {
