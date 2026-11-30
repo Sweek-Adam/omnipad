@@ -165,6 +165,34 @@ class AppProfilesTest {
         assertSame(base, liveUpdate(null, base, listOf(zelda), null, 1) { remaps[it] })
     }
 
+    @Test fun remapCycle_underARuleWithRemap_keepsTheRulesRemap() {
+        // The notification's "next remap profile" while a per-app rule with its own remap applies.
+        val running = BridgeConfig(profileId = 2, remap = "swap=1")
+        val out = remapCycle(running, base, "X=Y", listOf(zelda), "com.nintendo.zelda", 0) { remaps[it] }
+        assertEquals("swap=1", out.remap)
+        assertEquals(2, out.profileId)
+    }
+
+    @Test fun remapCycle_underARuleWithoutRemap_takesTheNewRemap() {
+        val running = BridgeConfig(profileId = 1, remap = "A=B")
+        val out = remapCycle(running, base, "X=Y", listOf(noRemapRule), "com.game", 1) { remaps[it] }
+        assertEquals("X=Y", out.remap)
+        assertEquals(1, out.profileId)
+        assertEquals(1, out.cursorMode)
+    }
+
+    @Test fun remapCycle_withoutRule_takesTheNewRemapAndKeepsTheType() {
+        val running = BridgeConfig(profileId = 2, remap = "A=B", speed = 900)
+        val out = remapCycle(running, base, "X=Y", listOf(zelda), null, 1) { remaps[it] }
+        assertEquals("X=Y", out.remap)
+        assertEquals(2, out.profileId)
+        assertEquals(900, out.speed)
+    }
+
+    @Test fun remapCycle_notRunning_isTheSavedConfigWithTheNewRemap() {
+        assertEquals(base.copy(remap = "X=Y"), remapCycle(null, base, "X=Y", listOf(zelda), null, 0) { remaps[it] })
+    }
+
     @Test fun stablePackage_needsTwoIdenticalPolls() {
         assertEquals(null, stablePackage(null, "com.game"))
         assertEquals(null, stablePackage("com.launcher", "com.game"))

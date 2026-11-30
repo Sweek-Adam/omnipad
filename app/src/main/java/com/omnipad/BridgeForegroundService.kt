@@ -466,7 +466,13 @@ class BridgeForegroundService : Service() {
         if (intent?.action == ACTION_NEXT_PROFILE) {
             val names = RemapStore.profiles(this).map { it.name }
             RemapStore.setActive(this, nextProfile(names, RemapStore.activeName(this)))
-            val c = (config ?: ConfigStore.load(this)).copy(remap = RemapStore.activeText(this))
+            // Same path as a live update: under a per-app rule with its own remap, that remap keeps running.
+            val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+            val remaps = RemapStore.profiles(this)
+            val c = remapCycle(
+                config, config ?: ConfigStore.load(this), RemapStore.activeText(this),
+                decodeAppRules(prefs.getString(APP_RULES_KEY, "") ?: ""), appRulePackage, prefs.getInt("cursor", 0),
+            ) { name -> remaps.firstOrNull { it.name == name }?.text }
             config = c
             bridge?.let { b -> runCatching { b.updateConfig(c.toBundle()) } }
             getSystemService(NotificationManager::class.java).notify(1, buildNotification())

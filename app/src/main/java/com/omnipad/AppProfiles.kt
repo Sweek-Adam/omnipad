@@ -79,6 +79,16 @@ fun liveUpdate(
 }
 
 /**
+ * Configuration to send after the notification's "next remap profile" made [newRemap] the active one: the running
+ * configuration ([current], else the [saved] one) with that remap, through [liveUpdate] so a per-app rule with its
+ * own remap keeps it (the poll would otherwise switch back) and the running controller type stays.
+ */
+fun remapCycle(
+    current: BridgeConfig?, saved: BridgeConfig, newRemap: String, rules: List<AppRule>, rulePackage: String?,
+    savedCursor: Int, remapText: (String) -> String?,
+): BridgeConfig = liveUpdate(current, (current ?: saved).copy(remap = newRemap), rules, rulePackage, savedCursor, remapText)
+
+/**
  * App in front to act on for a per-app profile, given the [previous] and [current] polls: only one seen twice in a
  * row, so passing through the launcher or a system screen for one poll switches nothing. Unknown (null) never is.
  */
