@@ -132,6 +132,9 @@
     <string name="players_source_jc1c_right">Joy-Con compatible droite</string>
     <string name="players_source_pad">Manette</string>
     <string name="players_start_hint">Démarrez OmniPad pour voir les joueurs.</string>
+    <string name="test_latency">Latence OmniPad : %1$s ms (moy.) / %2$s ms (max)</string>
+    <string name="test_latency_idle">Latence OmniPad : appuyez sur un bouton ou bougez un stick pour la mesurer</string>
+    <string name="test_latency_hint">Latence = traitement dans OmniPad, sur les 2 dernières secondes : du moment où l\'entrée est lue jusqu\'à l\'écriture par la manette virtuelle (sur cet écran, jusqu\'au moment où elle écrirait, car les manettes sont muettes). Joy-Con 2 : passage de l\'app au service OmniPad compris. Le délai Bluetooth propre à la manette n\'est pas compris.</string>
     <string name="players_none_connected">Aucune manette connectée pour l\'instant.</string>
     <string name="players_sideways_suffix">(horizontale)</string>
     <string name="players_split">Séparer</string>

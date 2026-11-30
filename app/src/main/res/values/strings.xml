@@ -132,6 +132,9 @@
     <string name="players_source_jc1c_right">Compatible Joy-Con (right)</string>
     <string name="players_source_pad">Controller</string>
     <string name="players_start_hint">Start OmniPad to see the players.</string>
+    <string name="test_latency">OmniPad latency: %1$s ms (avg.) / %2$s ms (max)</string>
+    <string name="test_latency_idle">OmniPad latency: press a button or move a stick to measure it</string>
+    <string name="test_latency_hint">Latency = processing inside OmniPad, over the last 2 seconds: from the moment the input is read to the virtual pad\'s write (on this screen, to the point where it would write, since the pads are muted). Joy-Con 2: including the hop from the app to the OmniPad service. The controller\'s own Bluetooth delay is not included.</string>
     <string name="players_none_connected">No controller connected yet.</string>
     <string name="players_sideways_suffix">(sideways)</string>
     <string name="players_split">Split</string>

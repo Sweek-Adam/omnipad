@@ -243,6 +243,64 @@ class PlayerHubTest {
         assertEquals(Btn.L or Btn.SL, st[13])
     }
 
+    /** A hub whose uinput writes take [emitNs] each (the fake clock moves on every emit). */
+    private fun slowHub(emitNs: Long): PlayerHub {
+        val slow = object : InputSink by sink {
+            override fun emit(handle: Int, events: IntArray) { nowNs += emitNs; sink.emit(handle, events) }
+        }
+        return PlayerHub(
+            Profile.forId(Profile.XBOX), nintendoLayout = false, cursorMode = VirtualPad.CURSOR_MOUSE, motion = false,
+            sink = slow, clockNs = { nowNs }, ticker = false, rumbleTarget = noRumble,
+        ).also { it.start() }
+    }
+
+    @Test
+    fun liveState_latencyAfterPhysicalButtons() {
+        val h = slowHub(emitNs = 400_000)
+        h.update("F:pad:/dev/input/event9", PadInput(true))
+        h.update("F:pad:/dev/input/event9", PadInput(true, Btn.A))
+        h.update("F:pad:/dev/input/event9", PadInput(true))
+        val st = h.liveState(1)!!
+        assertEquals(18, st.size)
+        assertEquals(400, st[15]) // max in microseconds: read to uinput write
+        assertTrue(st[14] in 1..400) // average
+        assertTrue(st[17] >= 2) // samples
+    }
+
+    @Test
+    fun liveState_noInput_noLatency() {
+        val h = hub()
+        val st = h.liveState(1)!!
+        assertEquals(listOf(-1, -1, -1, 0), st.drop(14))
+    }
+
+    @Test
+    fun latency_includesTheRemoteHop() {
+        val h = slowHub(emitNs = 0)
+        h.update("R:jc2", PadInput(true, Btn.A), hopNs = 2_000_000)
+        assertEquals(2000, h.liveState(1)!![15])
+    }
+
+    @Test
+    fun latency_recordedWhileMuted_andExpires() {
+        val h = slowHub(emitNs = 100_000)
+        h.setMuted(true) // test screen: nothing is written, the time up to the write still counts
+        h.update("R:jc2", PadInput(true, Btn.A), hopNs = 300_000)
+        assertEquals(300, h.liveState(1)!![15])
+        nowNs += 3_000_000_000L
+        assertEquals(0, h.liveState(1)!![17])
+    }
+
+    @Test
+    fun latency_notTakenByReroutes() {
+        val h = slowHub(emitNs = 0)
+        h.update("R:jc2", PadInput(true, Btn.A), hopNs = 1_000_000)
+        nowNs += 3_000_000_000L // that sample expires
+        h.setRemap(Remap.parse("A=B")) // reroute: not an input
+        h.tick()
+        assertEquals(0, h.liveState(1)!![17])
+    }
+
     @Test
     fun startCalibration_repeated_keepsTarget() {
         val h = hub()

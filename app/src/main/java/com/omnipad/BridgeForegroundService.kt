@@ -529,7 +529,9 @@ class BridgeForegroundService : Service() {
         }
         if (c.switch2) {
             switch2 = Switch2JoyCons(this, { side, buttons, x, y, connected, dx, dy ->
-                runCatching { bridge?.updateRemote(side, buttons, x, y, connected, dx, dy) }
+                // Called right as the BLE packet is decoded: the stamp lets the shell count the binder hop.
+                val sentNs = android.os.SystemClock.elapsedRealtimeNanos()
+                runCatching { bridge?.updateRemote(side, buttons, x, y, connected, dx, dy, sentNs) }
             }, ::log, onMotion = { side, m -> runCatching { bridge?.updateMotion(side, m) } }).also { it.start() }
             log(getString(R.string.notif_searching_joycon2))
         }

@@ -399,12 +399,29 @@ class VirtualPad(
         fd = -1; mouseFd = -1; touchFd = -1
     }
 
+    /**
+     * New state of source [key]. [receivedNs] (clockNs, 0 = not measured): when the input was read, for the
+     * processing latency ([latency]) taken once the resulting events are written.
+     */
     @Synchronized
-    fun update(key: String, state: PadInput?) {
+    fun update(key: String, state: PadInput?, receivedNs: Long = 0L) {
         val prev = sources[key]
         if (state == null || !state.connected) sources.remove(key) else sources[key] = state
         if (pointerModifiers() && key.startsWith("F:") && !key.startsWith("F:side:")) trackShift(key, prev, state)
-        flush(state?.touchDx ?: 0, state?.touchDy ?: 0)
+        flush(state?.touchDx ?: 0, state?.touchDy ?: 0, receivedNs)
+    }
+
+    /** Processing latencies of the inputs this pad wrote (read → uinput write), last samples. */
+    private val latencies = LatencyStats()
+
+    /** Recent processing latency of this pad, null when no input came in the last 2 s. */
+    @Synchronized
+    fun latency(): LatencySummary? = latencies.summary(clockNs())
+
+    private fun recordLatency(receivedNs: Long) {
+        if (receivedNs == 0L) return
+        val now = clockNs()
+        latencies.add(now, now - receivedNs)
     }
 
     @Synchronized
@@ -440,7 +457,7 @@ class VirtualPad(
         }
     }
 
-    private fun flush(touchDx: Int, touchDy: Int) {
+    private fun flush(touchDx: Int, touchDy: Int, receivedNs: Long = 0L) {
         if (fd < 0) return
         var b = 0
         var lx = 0; var ly = 0; var rx = 0; var ry = 0
@@ -547,11 +564,13 @@ class VirtualPad(
         axes[Codes.ABS_HAT0Y] = on(Btn.DOWN) - on(Btn.UP)
         live = intArrayOf(b, dlx, dly, drx, dry, lt.coerceIn(0, 255), rt.coerceIn(0, 255))
 
-        if (muted) return // liveState is up to date; nothing reaches Android
+        // Muted (test screen): the latency then stops where the uinput write would happen.
+        if (muted) { recordLatency(receivedNs); return } // liveState is up to date; nothing reaches Android
         val events = ArrayList<Int>()
         for ((code, v) in keys) if (lastKeys[code] != v) { events += listOf(Native.EV_KEY, code, v); lastKeys[code] = v }
         for ((code, v) in axes) if (lastAxes[code] != v) { events += listOf(Native.EV_ABS, code, v); lastAxes[code] = v }
         if (events.isNotEmpty()) sink.emit(fd, events.toIntArray())
+        recordLatency(receivedNs)
 
         pointerStep(clockNs())
     }

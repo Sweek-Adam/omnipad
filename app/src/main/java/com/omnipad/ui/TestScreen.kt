@@ -81,6 +81,7 @@ fun TestScreen(running: Boolean, players: List<PlayerRow>, onVibrate: (Int) -> U
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Hint(stringResource(R.string.test_latency_hint))
             val active = players.filter { it.sources.isNotEmpty() }.ifEmpty { listOf(PlayerRow(1, emptyList(), emptySet())) }
             for (p in active) PlayerTester(p, onVibrate)
         }
@@ -91,12 +92,19 @@ fun TestScreen(running: Boolean, players: List<PlayerRow>, onVibrate: (Int) -> U
 @Composable
 private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit) {
     var state by remember { mutableStateOf(IntArray(13)) }
+    // Latency (liveState 14..17) refreshed about 4 times per second only, so the figures stay readable.
+    var latency by remember { mutableStateOf<IntArray?>(null) }
     val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(p.slot, lifecycle) {
         // Only while the screen is visible: no binder traffic once the user switches to a game.
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            var n = 0
             while (true) {
-                withContext(Dispatchers.IO) { com.omnipad.BridgeForegroundService.liveState(p.slot) }?.let { state = it }
+                withContext(Dispatchers.IO) { com.omnipad.BridgeForegroundService.liveState(p.slot) }?.let {
+                    state = it
+                    if (n % 8 == 0) latency = it.copyOfRange(minOf(14, it.size), minOf(18, it.size))
+                }
+                n++
                 delay(33)
             }
         }
@@ -121,6 +129,7 @@ private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit) {
         }
         ControllerCanvas(state, color, shapeOf(p), isJoyCon2(p))
         if (state.size >= 13) GyroBars(state[10], state[11], state[12], color)
+        LatencyLine(latency)
         val batteries by com.omnipad.BridgeForegroundService.batteries.collectAsState()
         val levels = p.sources.mapNotNull { k -> batteries[k]?.let { sourceLabel(context, k, p.families[k], k in clones) + " " + it + " %" } }
         if (levels.isNotEmpty()) {
@@ -131,6 +140,19 @@ private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit) {
 }
 
 
+
+/** "OmniPad latency: x ms (avg.) / y ms (max)" from liveState [14..17] (average µs, max µs, p95 µs, samples). */
+@Composable
+private fun LatencyLine(l: IntArray?) {
+    if (l == null || l.size < 4) return // older shell: no latency figures
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    fun ms(us: Int) = String.format(locale, "%.2f", us / 1000.0)
+    Text(
+        if (l[3] > 0 && l[0] >= 0) stringResource(R.string.test_latency, ms(l[0]), ms(l[1]))
+        else stringResource(R.string.test_latency_idle),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
 
 /** Which controller the test screen draws for a player. */
 private enum class TestShape { FULL, PLAYSTATION, XBOX, LEFT, RIGHT, LEFT_SIDEWAYS, RIGHT_SIDEWAYS }

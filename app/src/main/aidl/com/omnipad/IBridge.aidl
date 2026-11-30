@@ -10,9 +10,10 @@ interface IBridge {
     void stop() = 2;
     // Switch 2 Joy-Con state pushed from the app process (BLE).
     // side: 0 = left, 1 = right ; buttons = Btn bitmask ; sticks in -32767..32767, up = negative ;
-    // touchDx/Dy = optical sensor motion since the previous call.
+    // touchDx/Dy = optical sensor motion since the previous call ; sentNs = SystemClock.elapsedRealtimeNanos when
+    // the app received the BLE packet (0 = unknown), for the latency shown on the test screen.
     oneway void updateRemote(int side, int buttons, int stickX, int stickY, boolean connected,
-            int touchDx, int touchDy) = 3;
+            int touchDx, int touchDy, long sentNs) = 3;
     String status() = 4;
     // Live settings (pointer, rumble) while running.
     oneway void updateConfig(in Bundle config) = 5;
@@ -28,7 +29,9 @@ interface IBridge {
     oneway void playerAction(String action, int a, int b) = 10;
     // Battery percent per source key as JSON: {"L:jc1:/dev/input/event5": 80, ...}
     String batteries() = 11;
-    // What player [slot]'s virtual pad sends: [buttons, lx, ly, rx, ry, lt, rt, ax, ay, az, gx, gy, gz] (empty if none).
+    // What player [slot]'s virtual pad sends: [buttons, lx, ly, rx, ry, lt, rt, ax, ay, az, gx, gy, gz] (empty if none),
+    // then [13] the physical buttons of its sources and [14..17] OmniPad's processing latency over the last ~2 s:
+    // average, max, 95th percentile (microseconds, -1 = no input) and the sample count.
     int[] liveState(int slot) = 12;
     // Calibration assistant: the next controller whose stick is clicked becomes the target ("" = none yet).
     void startCalibration() = 13;

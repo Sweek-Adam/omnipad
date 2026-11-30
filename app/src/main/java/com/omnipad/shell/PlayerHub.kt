@@ -205,10 +205,21 @@ class PlayerHub(
      */
     @Synchronized
     fun liveState(slot: Int): IntArray? {
-        val live = pads[slot]?.liveState() ?: return null
+        val pad = pads[slot] ?: return null
+        val live = pad.liveState()
         val physical = players.slots().getOrNull(slot - 1).orEmpty().fold(0) { acc, k -> acc or (inputs[k]?.buttons ?: 0) }
-        return live + physical
+        return live + physical + latencyState(pad.latency())
     }
+
+    /**
+     * liveState indices 14..17: OmniPad's processing latency over the last ~2 s, [average, max, 95th percentile]
+     * in microseconds then the sample count; [-1, -1, -1, 0] when no input came.
+     */
+    private fun latencyState(l: LatencySummary?): IntArray =
+        if (l == null) intArrayOf(-1, -1, -1, 0)
+        else intArrayOf(us(l.averageNs), us(l.maxNs), us(l.p95Ns), l.count)
+
+    private fun us(ns: Long) = (ns / 1000).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
     /** DSU view of player [slot0] + 1 (slot0 = 0..3). */
     @Synchronized
@@ -243,8 +254,18 @@ class PlayerHub(
         rerouteAll()
     }
 
-    @Synchronized
-    override fun update(key: String, input: PadInput?) {
+    override fun update(key: String, input: PadInput?) = update(key, input, 0L)
+
+    /**
+     * [update] for an input read [hopNs] before it reached the shell (Joy-Con 2: the app → shell binder hop), so
+     * the processing latency includes it. The clock starts before the lock: waiting for it counts.
+     */
+    fun update(key: String, input: PadInput?, hopNs: Long) {
+        val receivedNs = clockNs() - hopNs.coerceAtLeast(0)
+        synchronized(this) { updateLocked(key, input, receivedNs) }
+    }
+
+    private fun updateLocked(key: String, input: PadInput?, receivedNs: Long) {
         if (input == null || !input.connected) {
             inputs.remove(key)
             rejected.remove(key)
@@ -268,7 +289,7 @@ class PlayerHub(
             if (clicked != 0) calibrationTarget = key
         }
         val gesture = players.onButtons(key, input.buttons, clockNs() / 1_000_000)
-        if (gesture != null) { rerouteAll(); onGesture?.invoke(gesture) } else route(key)
+        if (gesture != null) { rerouteAll(); onGesture?.invoke(gesture) } else route(key, receivedNs)
     }
 
     @Synchronized
@@ -306,7 +327,8 @@ class PlayerHub(
         for ((i, keys) in players.slots().withIndex()) keys.forEach { onPlayer?.invoke(it, i + 1) }
     }
 
-    private fun route(key: String) {
+    /** [receivedNs]: when this source's input was read (0 = a reroute, not measured). */
+    private fun route(key: String, receivedNs: Long = 0L) {
         val input = inputs[key] ?: return
         val slot = players.slotOf(key) ?: return
         val pad = padFor(slot) ?: return
@@ -322,7 +344,7 @@ class PlayerHub(
         } else {
             remap.apply(calibrated)
         }
-        pad.update(padKey, out)
+        pad.update(padKey, out, receivedNs)
     }
 
     /** Applies the saved stick calibration of this controller type ("<type>.L" / "<type>.R"). */

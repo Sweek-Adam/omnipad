@@ -141,7 +141,7 @@ class BridgeService : IBridge.Stub() {
     }
 
     override fun updateRemote(
-        side: Int, buttons: Int, stickX: Int, stickY: Int, connected: Boolean, touchDx: Int, touchDy: Int,
+        side: Int, buttons: Int, stickX: Int, stickY: Int, connected: Boolean, touchDx: Int, touchDy: Int, sentNs: Long,
     ) {
         val key = (if (side == 0) "L:" else "R:") + "jc2"
         val input = if (side == 0) {
@@ -149,7 +149,7 @@ class BridgeService : IBridge.Stub() {
         } else {
             PadInput(connected, buttons, rx = stickX, ry = stickY, touchDx = touchDx, touchDy = touchDy)
         }
-        hub?.update(key, input)
+        hub?.update(key, input, remoteHopNs(sentNs, android.os.SystemClock.elapsedRealtimeNanos()))
     }
 
     override fun updateMotion(side: Int, motion: FloatArray) {
