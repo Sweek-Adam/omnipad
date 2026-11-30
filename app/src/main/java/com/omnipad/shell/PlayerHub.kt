@@ -36,6 +36,8 @@ class PlayerHub(
     private var sensitivity = 5
     private var stickDeadzone = 8
     private var stickExponent = 1.0
+    private var turboButtons = 0
+    private var turboRate = 10
     private var rumbleOn = true
     private var rumbleIntensity = 100
     @Volatile private var running = false
@@ -81,6 +83,13 @@ class PlayerHub(
         stickDeadzone = deadzonePct
         stickExponent = curveExponent(curve)
         pads.values.forEach { it.setStickShape(stickDeadzone, stickExponent) }
+    }
+
+    /** Turbo buttons ([Btn] bits) and speed (presses per second), on every pad. */
+    @Synchronized
+    fun setTurbo(buttons: Int, rate: Int) {
+        turboButtons = buttons; turboRate = rate
+        pads.values.forEach { it.setTurbo(buttons, rate) }
     }
 
     @Synchronized
@@ -334,6 +343,7 @@ class PlayerHub(
         )
         pad.setPointer(speed, sensitivity)
         pad.setStickShape(stickDeadzone, stickExponent)
+        pad.setTurbo(turboButtons, turboRate)
         pad.motionAxes = motionAxes
         pad.setMuted(muted)
         val router = RumbleRouter(rumbleTarget, clockMs = { clockNs() / 1_000_000 })

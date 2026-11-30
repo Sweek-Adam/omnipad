@@ -472,4 +472,11 @@
     <string name="card_sticks_curve_soft">Soft</string>
     <string name="card_sticks_curve_strong">Strong</string>
     <string name="card_sticks_hint">Applies to the sticks the game receives, not to the pointer. Raise the dead zone if a character drifts on its own; a soft or strong curve gives finer control near the centre. The change applies right away.</string>
+    <string name="card_turbo_title">Turbo</string>
+    <string name="card_turbo_off">Off</string>
+    <string name="card_turbo_summary">%1$s · %2$d per second</string>
+    <string name="card_turbo_buttons">Buttons repeated while held</string>
+    <string name="card_turbo_rate">Speed</string>
+    <string name="card_turbo_rate_value">%1$d/s</string>
+    <string name="card_turbo_hint">While you hold one of these buttons, the game receives it pressed and released over and over. The buttons are the ones the game sees, after remapping. The change applies right away.</string>
 </resources>

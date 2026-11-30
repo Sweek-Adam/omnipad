@@ -11,7 +11,7 @@ class BridgeConfigTest {
             cursorMode = 1, speed = 2300, sensitivity = 7,
             rumbleEnabled = false, rumbleIntensity = 40, phoneRumbleFallback = true, motionEnabled = false, mergeAll = true, autoStart = true, remap = "A=B;swap=1", dsu = true, lang = "fr",
             homeRing = true, autoStopMinutes = 5,
-            stickDeadzone = 12, stickCurve = 2,
+            stickDeadzone = 12, stickCurve = 2, turboButtons = 0x82, turboRate = 15,
         )
         assertEquals(c, BridgeConfig.fromMap(c.toMap()))
     }
@@ -33,5 +33,7 @@ class BridgeConfigTest {
         assertEquals(0, c.autoStopMinutes) // never stops by itself unless asked
         assertEquals(8, c.stickDeadzone) // the former fixed dead zone
         assertEquals(0, c.stickCurve) // linear
+        assertEquals(0, c.turboButtons) // no turbo
+        assertEquals(10, c.turboRate)
     }
 }

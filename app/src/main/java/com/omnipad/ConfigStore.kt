@@ -10,6 +10,9 @@ object ConfigStore {
     /** Preference keys of [BridgeConfig.stickDeadzone] and [BridgeConfig.stickCurve]. */
     const val STICK_DEADZONE = "stickDeadzone"
     const val STICK_CURVE = "stickCurve"
+    /** Preference keys of [BridgeConfig.turboButtons] and [BridgeConfig.turboRate]. */
+    const val TURBO_BUTTONS = "turboButtons"
+    const val TURBO_RATE = "turboRate"
 
     fun load(context: Context): BridgeConfig {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -38,6 +41,8 @@ object ConfigStore {
             autoStopMinutes = p.getInt(AUTO_STOP_MINUTES, 0),
             stickDeadzone = p.getInt(STICK_DEADZONE, 8),
             stickCurve = p.getInt(STICK_CURVE, 0),
+            turboButtons = p.getInt(TURBO_BUTTONS, 0),
+            turboRate = p.getInt(TURBO_RATE, 10),
         )
     }
 }

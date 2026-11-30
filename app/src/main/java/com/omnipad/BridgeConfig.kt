@@ -36,6 +36,10 @@ data class BridgeConfig(
     val stickDeadzone: Int = 8,
     /** Stick response curve: 0 linear, 1 soft, 2 strong (shell.curveExponent). */
     val stickCurve: Int = 0,
+    /** Buttons repeated while held (shell.Btn bits; 0 = no turbo). */
+    val turboButtons: Int = 0,
+    /** Turbo speed in presses per second. */
+    val turboRate: Int = 10,
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -47,6 +51,7 @@ data class BridgeConfig(
         "motionAxes" to motionAxes, "stickCals" to stickCals, "homeRing" to homeRing,
         "autoStopMinutes" to autoStopMinutes,
         "stickDeadzone" to stickDeadzone, "stickCurve" to stickCurve,
+        "turboButtons" to turboButtons, "turboRate" to turboRate,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -82,6 +87,8 @@ data class BridgeConfig(
                 int("autoStopMinutes", defaults.autoStopMinutes),
                 int("stickDeadzone", defaults.stickDeadzone),
                 int("stickCurve", defaults.stickCurve),
+                int("turboButtons", defaults.turboButtons),
+                int("turboRate", defaults.turboRate),
             )
         }
 

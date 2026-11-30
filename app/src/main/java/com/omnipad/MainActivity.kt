@@ -279,6 +279,8 @@ class MainActivity : ComponentActivity() {
             autoStopMinutes = autoStop,
             stickDeadzone = settings.getInt(ConfigStore.STICK_DEADZONE, 8),
             stickCurve = settings.getInt(ConfigStore.STICK_CURVE, 0),
+            turboButtons = settings.getInt(ConfigStore.TURBO_BUTTONS, 0),
+            turboRate = settings.getInt(ConfigStore.TURBO_RATE, 10),
         )
         fun pushRumble() {
             onSaveRumble(rumbleOn, rumbleIntensity.toInt(), phoneRumble)
@@ -497,6 +499,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 com.omnipad.ui.SticksCard()
+
+                com.omnipad.ui.TurboCard()
 
                 CollapsibleCard(
                     "card_rumble", stringResource(R.string.card_rumble_title),

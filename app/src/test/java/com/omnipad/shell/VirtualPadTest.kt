@@ -273,4 +273,70 @@ class VirtualPadTest {
         p.tick()
         assertTrue(sent(sink.handleNamed("OmniPad Mouse"), Native.EV_REL, Codes.REL_X).any { it > 0 })
     }
+
+    private val south = 304 // Xbox A (positional: Btn.B)
+    private val east = 305 // Xbox B (Btn.A)
+
+    /** Values sent for [code] after the initial all-released state (setTurbo flushes it right away). */
+    private fun keyValues(h: Int, code: Int) = sent(h, Native.EV_KEY, code).dropWhile { it == 0 }
+
+    @Test
+    fun turbo_heldButtonTogglesAcrossTicks() {
+        val p = pad()
+        p.setTurbo(Btn.B, 10)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("L:jc2", PadInput(true, Btn.B))
+        assertEquals(1, sent(h, Native.EV_KEY, south).last())
+        nowNs += 60_000_000L; p.tick()
+        assertEquals(0, sent(h, Native.EV_KEY, south).last())
+        nowNs += 50_000_000L; p.tick()
+        assertEquals(1, sent(h, Native.EV_KEY, south).last())
+        nowNs += 50_000_000L; p.tick()
+        assertEquals(listOf(1, 0, 1, 0), keyValues(h, south))
+    }
+
+    @Test
+    fun turbo_releasedDuringOffPhase_staysReleased() {
+        val p = pad()
+        p.setTurbo(Btn.B, 10)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("L:jc2", PadInput(true, Btn.B))
+        nowNs += 60_000_000L; p.tick()
+        p.update("L:jc2", PadInput(true, 0))
+        repeat(5) { nowNs += 20_000_000L; p.tick() }
+        assertEquals(listOf(1, 0), keyValues(h, south))
+    }
+
+    @Test
+    fun turbo_releasedDuringOnPhase_isReleasedAtOnce() {
+        val p = pad()
+        p.setTurbo(Btn.B, 10)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("L:jc2", PadInput(true, Btn.B))
+        nowNs += 10_000_000L
+        p.update("L:jc2", PadInput(true, 0))
+        assertEquals(listOf(1, 0), keyValues(h, south))
+    }
+
+    @Test
+    fun turbo_leavesOtherButtonsAlone() {
+        val p = pad()
+        p.setTurbo(Btn.B, 10)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, Btn.A))
+        repeat(10) { nowNs += 20_000_000L; p.tick() }
+        assertEquals(listOf(1), keyValues(h, east))
+    }
+
+    @Test
+    fun turbo_pulsesAnalogTrigger() {
+        // Xbox triggers are axes only: a turbo ZR must pulse the trigger axis.
+        val p = pad()
+        p.setTurbo(Btn.ZR, 10)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, Btn.ZR))
+        nowNs += 60_000_000L; p.tick()
+        nowNs += 50_000_000L; p.tick()
+        assertEquals(listOf(255, 0, 255), sent(h, Native.EV_ABS, Codes.ABS_RZ).dropWhile { it == 0 })
+    }
 }

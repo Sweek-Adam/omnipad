@@ -79,6 +79,11 @@ class VirtualPad(
     private var stickDeadzonePct = 8
     private var stickExponent = 1.0
 
+    // Turbo (live adjustable): buttons repeated while held, and when each started being held (ms, clockNs).
+    private var turboButtons = 0
+    private var turboRate = 10
+    private val turboSince = HashMap<Int, Long>()
+
     // Select used as a "mouse shift" on full controllers
     private class Shift(val downAt: Long, var used: Boolean = false)
     private val shifts = HashMap<String, Shift>()
@@ -125,6 +130,15 @@ class VirtualPad(
         if (deadzonePct == stickDeadzonePct && exponent == stickExponent) return
         stickDeadzonePct = deadzonePct
         stickExponent = exponent
+        flush(0, 0)
+    }
+
+    /** Buttons ([Btn] bits) repeated [rate] times per second while held; 0 turns turbo off. */
+    @Synchronized
+    fun setTurbo(buttons: Int, rate: Int) {
+        if (buttons == turboButtons && rate == turboRate) return
+        turboButtons = buttons
+        turboRate = rate
         flush(0, 0)
     }
 
@@ -325,12 +339,14 @@ class VirtualPad(
         rumbleThread = null
     }
 
-    /** One ticker step: ends the short Select pulse and moves the pointer. */
+    /** One ticker step: ends the short Select pulse, alternates held turbo buttons and moves the pointer. */
     @Synchronized
     fun tick() {
         checkMotionLost()
         if (selectPulseUntil != 0L && System.currentTimeMillis() >= selectPulseUntil) {
             selectPulseUntil = 0; flush(0, 0)
+        } else if (turboSince.isNotEmpty()) {
+            flush(0, 0)
         }
         pointerStep(clockNs())
     }
@@ -450,6 +466,10 @@ class VirtualPad(
         if (on(Btn.ZR) == 1) rt = 255
         if (lt > 128) b = b or Btn.ZL
         if (rt > 128) b = b or Btn.ZR
+        val turboOff = turboOffPhase(b)
+        b = b and turboOff.inv()
+        if (turboOff and Btn.ZL != 0) lt = 0
+        if (turboOff and Btn.ZR != 0) rt = 0
 
         val keys = HashMap<Int, Int>()
         fun key(code: Int, value: Int) {
@@ -487,6 +507,22 @@ class VirtualPad(
         if (events.isNotEmpty()) sink.emit(fd, events.toIntArray())
 
         pointerStep(clockNs())
+    }
+
+    /**
+     * Turbo buttons held in [b] that are in their "released" half-period now. Remembers when each turbo button
+     * started being held and forgets it on release, so a released button is sent released at once.
+     */
+    private fun turboOffPhase(b: Int): Int {
+        val now = clockNs() / 1_000_000
+        var off = 0
+        for (i in 0 until 32) {
+            val bit = 1 shl i
+            if (turboButtons and b and bit == 0) { turboSince.remove(bit); continue }
+            val since = turboSince.getOrPut(bit) { now }
+            if (!turboPressed(now - since, turboRate)) off = off or bit
+        }
+        return off
     }
 
     /** True while the test screen is open: the pad and the pointer send nothing, liveState still updates. */
