@@ -14,7 +14,7 @@ class EvdevReader(
     private val readGamepads: Boolean,
     private val log: (String) -> Unit,
 ) {
-    private enum class Kind { JOYCON_LEFT, JOYCON_RIGHT, GAMEPAD, MOTION_LEFT, MOTION_RIGHT, MOTION_PAD }
+    private enum class Kind { JOYCON_LEFT, JOYCON_RIGHT, GAMEPAD, MOTION_LEFT, MOTION_RIGHT, MOTION_PAD, TOUCHPAD }
 
     private class AxisRange(val min: Int, val max: Int)
 
@@ -33,6 +33,10 @@ class EvdevReader(
         val motionValues = IntArray(6)
         val motionRes = IntArray(6)
         val isMotion get() = kind == Kind.MOTION_LEFT || kind == Kind.MOTION_RIGHT || kind == Kind.MOTION_PAD
+        /** The button node of a controller (not its motion or touchpad node, which share its key once linked). */
+        val isButtons get() = kind == Kind.JOYCON_LEFT || kind == Kind.JOYCON_RIGHT || kind == Kind.GAMEPAD
+        /** Motion and touchpad nodes follow the button node of the same controller. */
+        val isSibling get() = isMotion || kind == Kind.TOUCHPAD
         val ranges = HashMap<Int, AxisRange>()
         val key get() = siblingKey ?: ownKey
         val ownKey get() = when (kind) {
@@ -41,6 +45,7 @@ class EvdevReader(
             Kind.GAMEPAD, Kind.MOTION_PAD -> "F:pad:$path"
             Kind.MOTION_LEFT -> "L:jc1:$path"
             Kind.MOTION_RIGHT -> "R:jc1:$path"
+            Kind.TOUCHPAD -> "T:pad:$path"
         }
     }
 
@@ -109,6 +114,7 @@ class EvdevReader(
                 }
             }
             for (d in dirty) if (d !in gone) {
+                if (d.kind == Kind.TOUCHPAD) continue // display only (test screen), never sent to the game
                 if (d.isMotion) pad.updateMotion(d.key, motionFromEvdev(d.motionValues, d.motionRes))
                 else pad.update(d.key, PadInput(true, d.buttons, d.lx, d.ly, d.rx, d.ry, d.lt, d.rt))
             }
@@ -126,6 +132,8 @@ class EvdevReader(
     private fun handleKey(d: Dev, code: Int, value: Int) {
         val bit = when (d.kind) {
             Kind.MOTION_LEFT, Kind.MOTION_RIGHT, Kind.MOTION_PAD -> 0
+            // DualSense touchpad node: its click (left button) is shown on the test screen as the touchpad click.
+            Kind.TOUCHPAD -> if (code == Codes.BTN_LEFT) Btn.CAPTURE else 0
             // hid-nintendo: left_joycon_button_mappings / left_joycon_s_button_mappings
             Kind.JOYCON_LEFT -> when (code) {
                 Codes.BTN_TL -> Btn.L
@@ -226,7 +234,8 @@ class EvdevReader(
                 rejected += path
                 continue
             }
-            val grab = Native.evdevGrab(fd, true)
+            // A touchpad node stays Android's (native mouse); OmniPad only watches its click.
+            val grab = if (dev.kind == Kind.TOUCHPAD) 0 else Native.evdevGrab(fd, true)
             if (grab != 0) log(ShellText.t("reader_grab_failed", dev.name, grab))
             synchronized(devices) { devices += dev }
             log(ShellText.t("reader_detected", dev.name))
@@ -250,6 +259,10 @@ class EvdevReader(
             }
             return Dev(path, fd, if (left) Kind.JOYCON_LEFT else Kind.JOYCON_RIGHT, name, null)
                 .also { it.uniq = runCatching { Native.evdevUniq(fd) }.getOrDefault("") }
+        }
+        // Touchpad node of a real DualSense / DualShock 4: watched (not grabbed) for its click.
+        if (readGamepads && vendor == 0x054c && name.endsWith("Touchpad")) {
+            return Dev(path, fd, Kind.TOUCHPAD, name, null).also { it.uniq = runCatching { Native.evdevUniq(fd) }.getOrDefault("") }
         }
         // Motion node of a real DualSense / DualShock 4 (hid-playstation / hid-sony).
         if (readGamepads && vendor == 0x054c && name.endsWith("Motion Sensors")) {
@@ -295,6 +308,12 @@ class EvdevReader(
             ?.let { AndroidPad(-1, it.name, it.vendor, it.product, it.uniq) }
     }
 
+    /** Source keys whose controller's touchpad is clicked right now (test screen only). */
+    fun touchpadClicks(): Set<String> = synchronized(devices) {
+        devices.filter { it.kind == Kind.TOUCHPAD && it.siblingKey != null && it.buttons and Btn.CAPTURE != 0 }
+            .map { it.key }.toSet()
+    }
+
     /** Family per full-controller source key ("playstation", "xbox"…), for the app's labels and colours. */
     fun families(): Map<String, String> = synchronized(devices) {
         devices.filter { it.kind == Kind.GAMEPAD }.associate { it.key to it.family }
@@ -302,7 +321,7 @@ class EvdevReader(
 
     /** Bluetooth address of a Joy-Con 1 source (its node's unique id), or null when unknown. */
     fun btAddress(sourceKey: String): String? = synchronized(devices) {
-        devices.firstOrNull { it.key == sourceKey && !it.isMotion }?.uniq
+        devices.firstOrNull { it.key == sourceKey && it.isButtons }?.uniq
             ?.takeIf { it.matches(Regex("(?i)([0-9a-f]{2}:){5}[0-9a-f]{2}")) }
     }
 
@@ -310,7 +329,7 @@ class EvdevReader(
     fun batteries(): Map<String, Int> = synchronized(batteryLevels) { HashMap(batteryLevels) }
 
     private fun readBatteries() {
-        val list = synchronized(devices) { devices.filter { !it.isMotion } }
+        val list = synchronized(devices) { devices.filter { it.isButtons } }
         val found = HashMap<String, Int>()
         for (d in list) {
             val supplies = File("/sys/class/input/${File(d.path).name}/device/device/power_supply").listFiles() ?: continue
@@ -327,7 +346,7 @@ class EvdevReader(
     fun rumble(sourceKey: String, strong: Int, weak: Int): Boolean = synchronized(devices) {
         // Under the lock: release() closes the fd, whose number may be reused right away.
         // The button node: a linked motion node carries the same key but has no force feedback.
-        val d = devices.firstOrNull { it.key == sourceKey && !it.isMotion } ?: return false
+        val d = devices.firstOrNull { it.key == sourceKey && it.isButtons } ?: return false
         val r = Native.evdevRumble(d.fd, strong, weak, 0)
         if (r != 0 && (strong > 0 || weak > 0) && rumbleRefused.add(sourceKey)) {
             log(ShellText.t("rumble_refused", d.name, -r))
@@ -345,9 +364,9 @@ class EvdevReader(
     /** Links each motion node to the button node of the same controller, so its gyro follows that player. */
     private fun linkMotionSiblings() {
         val list = synchronized(devices) { devices.toList() }
-        val unlinked = list.filter { it.isMotion && it.siblingKey == null }
+        val unlinked = list.filter { it.isSibling && it.siblingKey == null }
         if (unlinked.isEmpty()) return
-        val buttons = list.filter { !it.isMotion }.map { ButtonNode(it.ownKey, it.uniq, hidParent(it.path)) }
+        val buttons = list.filter { it.isButtons }.map { ButtonNode(it.ownKey, it.uniq, hidParent(it.path)) }
         for (m in unlinked) m.siblingKey = pickSibling(m.uniq, hidParent(m.path), buttons) ?: continue
     }
 
@@ -359,7 +378,8 @@ class EvdevReader(
     }
 
     private fun release(d: Dev) {
-        if (d.isMotion) pad.updateMotion(d.key, null) else pad.update(d.key, null)
+        // A touchpad node shares its controller's key: forgetting it must not disconnect the controller.
+        if (d.isMotion) pad.updateMotion(d.key, null) else if (d.isButtons) pad.update(d.key, null)
         Native.evdevRumble(d.fd, 0, 0, 0)
         Native.evdevForgetRumble(d.fd)
         Native.evdevGrab(d.fd, false)

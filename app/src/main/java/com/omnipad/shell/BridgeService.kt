@@ -197,7 +197,16 @@ class BridgeService : IBridge.Stub() {
 
     override fun batteries(): String = org.json.JSONObject(reader?.batteries().orEmpty() as Map<*, *>).toString()
 
-    override fun liveState(slot: Int): IntArray = hub?.liveState(slot) ?: IntArray(0)
+    override fun liveState(slot: Int): IntArray {
+        val h = hub ?: return IntArray(0)
+        val st = h.liveState(slot) ?: return IntArray(0)
+        // DualSense touchpad click (its own node, watched for display only): shown as the touchpad on the test screen.
+        val clicks = reader?.touchpadClicks().orEmpty()
+        if (clicks.isNotEmpty() && st.size > 13 && h.snapshot().firstOrNull { it.slot == slot }?.sources?.any { it in clicks } == true) {
+            st[13] = st[13] or Btn.CAPTURE
+        }
+        return st
+    }
 
     override fun startCalibration() { hub?.startCalibration() }
     override fun stopCalibration() { hub?.stopCalibration() }
