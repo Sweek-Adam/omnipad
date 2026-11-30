@@ -144,8 +144,6 @@
     <string name="test_muted_hint">During the test, the controller buttons do nothing on the phone (no back, no click). Use \"Back\" at the top to leave.</string>
     <string name="test_start_hint">Start OmniPad to test the controllers.</string>
     <string name="test_player">Player %1$d</string>
-    <string name="test_stick_left">Left stick</string>
-    <string name="test_stick_right">Right stick</string>
     <string name="test_vibration">Test vibration</string>
     <string name="updates_installed_version">Installed version: %1$s</string>
     <string name="updates_check">Check for updates</string>

@@ -144,8 +144,6 @@
     <string name="test_muted_hint">Pendant le test, les boutons de la manette n\'agissent pas sur le téléphone (pas de retour ni de clic). Utilisez « Retour » en haut pour quitter.</string>
     <string name="test_start_hint">Démarrez OmniPad pour tester les manettes.</string>
     <string name="test_player">Joueur %1$d</string>
-    <string name="test_stick_left">Stick G</string>
-    <string name="test_stick_right">Stick D</string>
     <string name="test_vibration">Tester la vibration</string>
     <string name="updates_installed_version">Version installée : %1$s</string>
     <string name="updates_check">Rechercher des mises à jour</string>
