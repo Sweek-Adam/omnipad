@@ -524,4 +524,11 @@
     <string name="touch_editor_hint">Drag a marker to move it, tap it to select it. Left stick: a joystick, the finger moves within the circle. Right stick: a camera drag, the finger slides inside the circle and starts again from its centre at the edge.</string>
     <string name="touch_control_left_stick">Left stick</string>
     <string name="touch_control_right_stick">Right stick</string>
+    <string name="type_switch1">Switch 1</string>
+    <string name="type_switch2">Switch 2</string>
+    <string name="type_compatible">Compatible</string>
+    <string name="type_playstation">PlayStation</string>
+    <string name="type_xbox">Xbox</string>
+    <string name="type_stadia">Stadia</string>
+    <string name="type_other">Other</string>
 </resources>

@@ -524,4 +524,11 @@
     <string name="touch_editor_hint">Faites glisser un repère pour le déplacer, touchez-le pour le sélectionner. Stick gauche : un joystick, le doigt bouge dans le cercle. Stick droit : un glissement de caméra, le doigt glisse dans le cercle et repart de son centre au bord.</string>
     <string name="touch_control_left_stick">Stick gauche</string>
     <string name="touch_control_right_stick">Stick droit</string>
+    <string name="type_switch1">Switch 1</string>
+    <string name="type_switch2">Switch 2</string>
+    <string name="type_compatible">Compatible</string>
+    <string name="type_playstation">PlayStation</string>
+    <string name="type_xbox">Xbox</string>
+    <string name="type_stadia">Stadia</string>
+    <string name="type_other">Autre</string>
 </resources>
