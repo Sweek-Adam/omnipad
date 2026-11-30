@@ -256,6 +256,7 @@ class BridgeForegroundService : Service() {
     private val poll = object : Runnable {
         override fun run() {
             refreshStatus()
+            if (autoStopIfIdle()) return
             main.postDelayed(this, 500)
         }
     }
@@ -302,6 +303,8 @@ class BridgeForegroundService : Service() {
         }
         if (intent?.action == ACTION_UPDATE) {
             val c = intent.getBundleExtra(EXTRA_CONFIG)?.let { BridgeConfig.fromBundle(it) } ?: return START_NOT_STICKY
+            // A new delay counts from now, so turning the option on never stops OmniPad on the spot.
+            if (c.autoStopMinutes != config?.autoStopMinutes) lastPlayerSeenMs = android.os.SystemClock.elapsedRealtime()
             config = c
             bridge?.let { b -> runCatching { b.updateConfig(c.toBundle()) } }
             if (_running.value) getSystemService(NotificationManager::class.java).notify(1, buildNotification())
@@ -320,6 +323,7 @@ class BridgeForegroundService : Service() {
         jc1Leds = if (c.switch1) JoyCon1Leds(this) else null
         config = c
         _running.value = true
+        lastPlayerSeenMs = android.os.SystemClock.elapsedRealtime()
         logStart(intent)
 
         val b = bridge
@@ -337,6 +341,24 @@ class BridgeForegroundService : Service() {
         main.removeCallbacks(poll)
         main.post(poll)
         return START_NOT_STICKY
+    }
+
+    /** Last time (elapsedRealtime) a player had at least one controller; start time until then. */
+    private var lastPlayerSeenMs = 0L
+
+    /**
+     * Automatic stop (setting in minutes): stops OmniPad, like its Stop action, once no controller has been
+     * connected for that long. Returns true when it stopped.
+     */
+    private fun autoStopIfIdle(): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (com.omnipad.ui.parsePlayers(_players.value).any { it.sources.isNotEmpty() }) lastPlayerSeenMs = now
+        val minutes = config?.autoStopMinutes ?: 0
+        if (!shouldAutoStop(minutes, lastPlayerSeenMs, now)) return false
+        log(getString(R.string.notif_auto_stop, minutes))
+        shutdown()
+        stopSelf()
+        return true
     }
 
     /** Writes what started OmniPad (app, tile, or a controller connecting) at the top of its log. */

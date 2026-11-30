@@ -460,4 +460,8 @@
     <string name="backup_imported">Réglages importés et appliqués</string>
     <string name="backup_read_failed">Impossible de lire le fichier, rien n\'a été modifié : %1$s</string>
     <string name="backup_import_invalid">Ce fichier n\'est pas une sauvegarde OmniPad (ou vient d\'une autre version) : rien n\'a été modifié.</string>
+    <string name="card_sources_autostop">Arrêter automatiquement quand aucune manette n\'est connectée depuis</string>
+    <string name="autostop_off">Jamais</string>
+    <string name="autostop_minutes">%1$d min</string>
+    <string name="notif_auto_stop">Arrêt automatique : aucune manette depuis %1$d min</string>
 </resources>

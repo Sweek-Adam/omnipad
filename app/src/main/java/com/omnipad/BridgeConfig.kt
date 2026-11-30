@@ -30,6 +30,8 @@ data class BridgeConfig(
     val stickCals: String = "",
     /** Blue ring around the Home button of right Joy-Con 1 (set over Bluetooth by the shell). */
     val homeRing: Boolean = false,
+    /** Stop OmniPad after this many minutes without any controller (0 = never). */
+    val autoStopMinutes: Int = 0,
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -39,6 +41,7 @@ data class BridgeConfig(
         "phoneRumbleFallback" to phoneRumbleFallback, "motionEnabled" to motionEnabled,
         "mergeAll" to mergeAll, "autoStart" to autoStart, "remap" to remap, "dsu" to dsu, "lang" to lang,
         "motionAxes" to motionAxes, "stickCals" to stickCals, "homeRing" to homeRing,
+        "autoStopMinutes" to autoStopMinutes,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -71,6 +74,7 @@ data class BridgeConfig(
                 str("motionAxes", defaults.motionAxes),
                 str("stickCals", defaults.stickCals),
                 bool("homeRing", defaults.homeRing),
+                int("autoStopMinutes", defaults.autoStopMinutes),
             )
         }
 

@@ -262,6 +262,7 @@ class MainActivity : ComponentActivity() {
         var confirmDelete by remember { mutableStateOf(false) }
         var dsuOn by remember { mutableStateOf(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("dsu", false)) }
         var autoStart by remember { mutableStateOf(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("autoStart", false)) }
+        var autoStop by remember { mutableIntStateOf(getSharedPreferences("settings", MODE_PRIVATE).getInt(ConfigStore.AUTO_STOP_MINUTES, 0)) }
         val playersJson by BridgeForegroundService.players.collectAsState()
         val settings = getSharedPreferences("settings", MODE_PRIVATE)
         fun currentConfig() = BridgeConfig(
@@ -275,6 +276,7 @@ class MainActivity : ComponentActivity() {
             motionAxes = settings.getString(CalibrationPrefs.MOTION_AXES, "") ?: "",
             stickCals = settings.getString(CalibrationPrefs.STICK_CALS, "") ?: "",
             homeRing = settings.getBoolean(JoyCon1Leds.HOME_RING, false),
+            autoStopMinutes = autoStop,
         )
         fun pushRumble() {
             onSaveRumble(rumbleOn, rumbleIntensity.toInt(), phoneRumble)
@@ -400,6 +402,11 @@ class MainActivity : ComponentActivity() {
                     ToggleRow(stringResource(R.string.card_sources_autostart), autoStart, true) {
                         autoStart = it
                         getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("autoStart", it).apply()
+                    }
+                    com.omnipad.ui.AutoStopRow(autoStop) {
+                        autoStop = it
+                        settings.edit().putInt(ConfigStore.AUTO_STOP_MINUTES, it).apply()
+                        BridgeForegroundService.update(this@MainActivity, currentConfig())
                     }
                     TintedBlock(brush = FamilyColors.gamepadsBrush) {
                         ToggleRow(stringResource(R.string.card_sources_gamepads), pads, !running) { pads = it }

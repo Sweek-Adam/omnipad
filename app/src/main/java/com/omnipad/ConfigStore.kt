@@ -5,6 +5,8 @@ import android.content.Context
 /** The last configuration chosen in the app (same preferences MainActivity writes). */
 object ConfigStore {
     private const val PREFS = "settings"
+    /** Preference key of [BridgeConfig.autoStopMinutes]. */
+    const val AUTO_STOP_MINUTES = "autoStopMinutes"
 
     fun load(context: Context): BridgeConfig {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -30,6 +32,7 @@ object ConfigStore {
             motionAxes = p.getString("motionAxes", "") ?: "",
             stickCals = p.getString("stickCals", "") ?: "",
             homeRing = p.getBoolean(JoyCon1Leds.HOME_RING, false),
+            autoStopMinutes = p.getInt(AUTO_STOP_MINUTES, 0),
         )
     }
 }

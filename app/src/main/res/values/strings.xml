@@ -460,4 +460,8 @@
     <string name="backup_imported">Settings imported and applied</string>
     <string name="backup_read_failed">Could not read the file, nothing was changed: %1$s</string>
     <string name="backup_import_invalid">This file is not an OmniPad backup (or comes from another version): nothing was changed.</string>
+    <string name="card_sources_autostop">Stop automatically when no controller has been connected for</string>
+    <string name="autostop_off">Never</string>
+    <string name="autostop_minutes">%1$d min</string>
+    <string name="notif_auto_stop">Automatic stop: no controller for %1$d min</string>
 </resources>
