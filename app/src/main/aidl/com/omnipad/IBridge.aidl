@@ -42,6 +42,8 @@ interface IBridge {
     void setTestMode(boolean on) = 19;
     /** Rumbles player [slot]'s real controllers for half a second; false when that player has no pad. */
     boolean testRumble(int slot) = 20;
+    /** Package of the app in front (focused task), "" when unknown. */
+    String foregroundPackage() = 21;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }

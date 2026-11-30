@@ -151,6 +151,8 @@ class BridgeService : IBridge.Stub() {
         h.updateMotion(key, Motion(motion[0], motion[1], motion[2], motion[3], motion[4], motion[5]))
     }
 
+    override fun foregroundPackage(): String = ForegroundApp.packageName()
+
     override fun recenterGyro() {
         hub?.recenterGyro()
     }

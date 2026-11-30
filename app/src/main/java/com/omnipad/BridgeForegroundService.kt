@@ -133,6 +133,14 @@ class BridgeForegroundService : Service() {
             Thread { runCatching { b.setTestMode(on) } }.start()
         }
 
+        /** Package of the app in front, null when unknown or not running. Blocking binder call (not on the main thread). */
+        fun foregroundPackage(): String? = instance?.bridge?.let { b ->
+            runCatching { b.foregroundPackage() }.getOrNull()?.takeIf { it.isNotEmpty() }
+        }
+
+        /** How often the app in front is checked for a per-app profile. */
+        private const val APP_PROFILE_POLL_MS = 2000L
+
         /** Test screen "Vibration": rumbles player [slot]'s controllers. Blocking binder call (IO thread). */
         fun testRumble(slot: Int): Boolean = instance?.bridge?.let { b -> runCatching { b.testRumble(slot) }.getOrDefault(false) } ?: false
 
@@ -161,7 +169,10 @@ class BridgeForegroundService : Service() {
         }
     }
     @Volatile private var bridge: IBridge? = null
+    /** What the shell runs: the controller type it was started with and the last settings sent (main thread). */
     private var config: BridgeConfig? = null
+    /** True while a per-app rule (or the return from one) chose [config]'s controller type or remap. */
+    private var appProfileActive = false
     private var switch2: Switch2JoyCons? = null
     private var jc1Leds: JoyCon1Leds? = null
     private val appLog = ArrayDeque<String>()
@@ -261,6 +272,56 @@ class BridgeForegroundService : Service() {
         }
     }
 
+    /** Every 2 s: the app in front is read on the worker thread, and its profile applied on the main thread. */
+    private val appProfilePoll = object : Runnable {
+        override fun run() {
+            main.postDelayed(this, APP_PROFILE_POLL_MS)
+            val wasActive = appProfileActive
+            worker.execute { checkAppProfile(wasActive) }
+        }
+    }
+
+    /** Worker thread: works out the per-app configuration; does nothing at all while there are no rules. */
+    private fun checkAppProfile(overrideActive: Boolean) {
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        val rules = decodeAppRules(prefs.getString(APP_RULES_KEY, "") ?: "")
+        if (rules.isEmpty() && !overrideActive) return
+        val pkg = foregroundPackage() ?: return // unknown: keep what runs
+        if (pkg == packageName) return // OmniPad itself in front: no switch while the user is in its settings
+        val base = ConfigStore.load(this)
+        val remaps = RemapStore.profiles(this)
+        val rule = rules.firstOrNull { it.packageName == pkg }
+        var target = configFor(base, rules, pkg) { name -> remaps.firstOrNull { it.name == name }?.text }
+        // The touchpad cursor only exists on the PS5 controller; ConfigStore keeps it only when that is the saved type.
+        target = target.copy(cursorMode = if (target.profileId == 1) prefs.getInt("cursor", 0) else 0)
+        val profileLabel = PROFILE_LABELS.getOrElse(target.profileId) { PROFILE_LABELS[0] } +
+            (rule?.remapName?.takeIf { n -> remaps.any { it.name == n } }?.let { " · " + RemapStore.displayName(this, it) } ?: "")
+        val appLabel = runCatching {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+        }.getOrDefault(pkg)
+        main.post { applyAppProfile(target, rule != null, appLabel, profileLabel) }
+    }
+
+    /** Main thread: one restart for another controller type, a live update for another remap, else nothing. */
+    private fun applyAppProfile(target: BridgeConfig, fromRule: Boolean, appLabel: String, profileLabel: String) {
+        val b = bridge ?: return
+        val applied = config ?: return
+        when (profileSwitch(applied, target)) {
+            ProfileSwitch.NONE -> {}
+            ProfileSwitch.RESTART -> {
+                config = target
+                startPad(b, target) // same path as a start: the virtual pads are recreated with the new type
+                log(getString(R.string.notif_app_profile, appLabel, profileLabel))
+            }
+            ProfileSwitch.UPDATE -> {
+                config = applied.copy(remap = target.remap)
+                runCatching { b.updateConfig(config!!.toBundle()) }
+                log(getString(R.string.notif_app_profile, appLabel, profileLabel))
+            }
+        }
+        appProfileActive = fromRule
+    }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -305,7 +366,9 @@ class BridgeForegroundService : Service() {
             val c = intent.getBundleExtra(EXTRA_CONFIG)?.let { BridgeConfig.fromBundle(it) } ?: return START_NOT_STICKY
             // A new delay counts from now, so turning the option on never stops OmniPad on the spot.
             if (c.autoStopMinutes != config?.autoStopMinutes) lastPlayerSeenMs = android.os.SystemClock.elapsedRealtime()
-            config = c
+            // A live update cannot change the controller type: keep the one a per-app rule started.
+            val current = config
+            config = if (appProfileActive && current != null) c.copy(profileId = current.profileId, cursorMode = current.cursorMode) else c
             bridge?.let { b -> runCatching { b.updateConfig(c.toBundle()) } }
             if (_running.value) getSystemService(NotificationManager::class.java).notify(1, buildNotification())
             return START_NOT_STICKY
@@ -322,6 +385,7 @@ class BridgeForegroundService : Service() {
         jc1Leds?.close()
         jc1Leds = if (c.switch1) JoyCon1Leds(this) else null
         config = c
+        appProfileActive = false
         _running.value = true
         lastPlayerSeenMs = android.os.SystemClock.elapsedRealtime()
         logStart(intent)
@@ -340,6 +404,8 @@ class BridgeForegroundService : Service() {
         }
         main.removeCallbacks(poll)
         main.post(poll)
+        main.removeCallbacks(appProfilePoll)
+        main.postDelayed(appProfilePoll, APP_PROFILE_POLL_MS)
         return START_NOT_STICKY
     }
 
@@ -454,6 +520,8 @@ class BridgeForegroundService : Service() {
         bindRetried = false
         main.removeCallbacks(bindWatchdog)
         main.removeCallbacks(poll)
+        main.removeCallbacks(appProfilePoll)
+        appProfileActive = false
     }
 
     override fun onDestroy() {

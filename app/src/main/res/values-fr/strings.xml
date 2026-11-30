@@ -485,4 +485,16 @@
     <string name="gyro_aim_zl">En maintenant ZL</string>
     <string name="gyro_aim_sensitivity">Sensibilité de la visée : %1$d</string>
     <string name="gyro_aim_hint">Tourner la manette déplace le stick droit : tournez à gauche pour viser à gauche, levez le haut de la manette pour viser vers le haut. Cela s\'ajoute au stick réel. Avec « En maintenant ZL », ZL arrive quand même au jeu, comme sur Switch. Fonctionne avec toutes les manettes émulées, si votre manette a un gyroscope. Le changement s\'applique tout de suite.</string>
+    <string name="card_app_profiles_title">Profils par application</string>
+    <string name="card_app_profiles_none">Aucune règle</string>
+    <string name="card_app_profiles_count">Règles : %1$d</string>
+    <string name="card_app_profiles_empty">Aucune application n\'a encore son propre profil.</string>
+    <string name="card_app_profiles_add">Ajouter une application</string>
+    <string name="card_app_profiles_remap">Remappage : %1$s</string>
+    <string name="card_app_profiles_remap_unchanged">inchangé</string>
+    <string name="card_app_profiles_pick_title">Choisissez une application</string>
+    <string name="card_app_profiles_search">Rechercher par nom</string>
+    <string name="card_app_profiles_loading">Chargement des applications…</string>
+    <string name="card_app_profiles_hint">Pendant qu\'OmniPad fonctionne, il regarde toutes les 2 secondes l\'application au premier plan. Quand une application avec une règle passe au premier plan, la manette virtuelle est recréée avec le type choisi (le jeu voit une nouvelle manette) ; de retour dans une application sans règle, vos réglages normaux reviennent. Rien ne change tant qu\'OmniPad lui-même est à l\'écran.</string>
+    <string name="notif_app_profile">Profil pour %1$s : %2$s</string>
 </resources>

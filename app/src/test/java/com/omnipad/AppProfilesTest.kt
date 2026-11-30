@@ -1,0 +1,91 @@
+package com.omnipad
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Test
+
+class AppProfilesTest {
+    private val base = BridgeConfig(profileId = 0, remap = "A=B")
+    private val remaps = mapOf("Mario Kart" to "swap=1", DEFAULT_PROFILE to "")
+    private fun configFor(rules: List<AppRule>, fg: String?) = configFor(base, rules, fg) { remaps[it] }
+
+    @Test
+    fun encode_decode_roundTrip() {
+        val rules = listOf(
+            AppRule("com.nintendo.zelda", 2, "Mario Kart"),
+            AppRule("org.ppsspp.ppsspp", 1, null),
+            AppRule("com.example.game_2", 0, DEFAULT_PROFILE),
+        )
+        assertEquals(rules, decodeAppRules(encodeAppRules(rules)))
+    }
+
+    @Test
+    fun decode_skipsGarbage() {
+        val text = "nonsense\n\tcom.x\t1\ncom.ok.app\t1\t\ncom.bad.profile\t7\t\ncom.bad.int\tabc\t\n" +
+            "not a package!\t0\t\ncom.ok.app\t2\tdup\n\ncom.two.fields\t2"
+        assertEquals(
+            listOf(AppRule("com.ok.app", 1, null), AppRule("com.two.fields", 2, null)),
+            decodeAppRules(text),
+        )
+        assertEquals(emptyList<AppRule>(), decodeAppRules(""))
+    }
+
+    @Test
+    fun encode_dropsTabsAndNewlinesFromRemapName() {
+        val back = decodeAppRules(encodeAppRules(listOf(AppRule("com.a", 1, "x\ty\nz"))))
+        assertEquals(listOf(AppRule("com.a", 1, "x y z")), back)
+    }
+
+    @Test
+    fun matchingRule_setsProfileAndRemap() {
+        val c = configFor(listOf(AppRule("com.game", 1, "Mario Kart")), "com.game")
+        assertEquals(base.copy(profileId = 1, remap = "swap=1"), c)
+    }
+
+    @Test
+    fun matchingRule_withoutRemap_keepsBaseRemap() {
+        assertEquals(base.copy(profileId = 2), configFor(listOf(AppRule("com.game", 2, null)), "com.game"))
+    }
+
+    @Test
+    fun matchingRule_defaultRemapProfile_clearsRemap() {
+        assertEquals(base.copy(profileId = 2, remap = ""), configFor(listOf(AppRule("com.game", 2, DEFAULT_PROFILE)), "com.game"))
+    }
+
+    @Test
+    fun unknownRemapName_keepsBaseRemap() {
+        assertEquals(base.copy(profileId = 1), configFor(listOf(AppRule("com.game", 1, "Deleted")), "com.game"))
+    }
+
+    @Test
+    fun noMatch_givesBase() {
+        assertSame(base, configFor(listOf(AppRule("com.game", 1, null)), "com.other"))
+        assertSame(base, configFor(listOf(AppRule("com.game", 1, null)), null))
+        assertSame(base, configFor(emptyList(), "com.game"))
+    }
+
+    @Test
+    fun switchDecision() {
+        val running = BridgeConfig(profileId = 0, remap = "A=B", speed = 1500)
+        // Unchanged (other settings may differ: they are live settings, not the per-app ones) → nothing.
+        assertEquals(ProfileSwitch.NONE, profileSwitch(running, running.copy(speed = 3000)))
+        assertEquals(ProfileSwitch.UPDATE, profileSwitch(running, running.copy(remap = "swap=1")))
+        assertEquals(ProfileSwitch.RESTART, profileSwitch(running, running.copy(profileId = 1)))
+        assertEquals(ProfileSwitch.RESTART, profileSwitch(running, running.copy(profileId = 1, remap = "")))
+        assertEquals(ProfileSwitch.NONE, profileSwitch(null, running))
+    }
+
+    @Test
+    fun backToAppWithoutRule_restoresOnce() {
+        val rules = listOf(AppRule("com.game", 1, "Mario Kart"))
+        var applied = base
+        var restarts = 0
+        for (fg in listOf("com.game", "com.game", "com.launcher", "com.launcher", "com.other")) {
+            val target = configFor(rules, fg)
+            if (profileSwitch(applied, target) == ProfileSwitch.RESTART) restarts++
+            if (profileSwitch(applied, target) != ProfileSwitch.NONE) applied = target
+        }
+        assertEquals(2, restarts) // into the game, then back to normal once
+        assertEquals(base, applied)
+    }
+}

@@ -504,6 +504,8 @@ class MainActivity : ComponentActivity() {
 
                 com.omnipad.ui.TurboCard()
 
+                com.omnipad.ui.AppProfilesCard()
+
                 CollapsibleCard(
                     "card_rumble", stringResource(R.string.card_rumble_title),
                     summary = if (rumbleOn) stringResource(R.string.card_rumble_on_summary, rumbleIntensity.toInt())

@@ -18,6 +18,11 @@
     <!-- Package visibility: detect whether Shizuku is installed and launch it. -->
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- Per-app profiles: list the apps that can be launched. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
