@@ -62,6 +62,22 @@ fun configFor(base: BridgeConfig, rules: List<AppRule>, foreground: String?, rem
     return base.copy(profileId = rule.profileId, remap = remap)
 }
 
+/**
+ * Configuration to run after a live update ([incoming], built from the saved settings) while [current] runs.
+ * A live update never changes the controller type: [current]'s is kept (started, chosen from the notification or a
+ * widget, or by a per-app rule), and the touchpad cursor ([savedCursor]) only exists on the PS5 type.
+ * [rulePackage]: the app whose rule chose what runs (null = none).
+ */
+fun liveUpdate(
+    current: BridgeConfig?, incoming: BridgeConfig, rules: List<AppRule>, rulePackage: String?,
+    savedCursor: Int, remapText: (String) -> String?,
+): BridgeConfig {
+    if (current == null) return incoming
+    // Under a rule, the rule's remap (or the new base one when it keeps the current remap) like the poll computes.
+    val withRule = if (rulePackage != null) configFor(incoming, rules, rulePackage, remapText) else incoming
+    return withRule.copy(profileId = current.profileId, cursorMode = if (current.profileId == 1) savedCursor else 0)
+}
+
 /** What applying a per-app configuration takes. */
 enum class ProfileSwitch {
     /** Already what runs. */

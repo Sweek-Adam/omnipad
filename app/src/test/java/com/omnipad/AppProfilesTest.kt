@@ -130,4 +130,38 @@ class AppProfilesTest {
     }
 
     @Test fun widgetGames_none() = assertEquals(emptyList<String>(), widgetGames(emptyList(), { true }))
+
+    // Live update (a setting changed in the app) while a per-app rule applies.
+    private val zelda = AppRule("com.nintendo.zelda", 2, "Mario Kart")
+    private val noRemapRule = AppRule("com.game", 1, null)
+
+    @Test fun liveUpdate_underARule_keepsTheRulesRemapAndType() {
+        val running = BridgeConfig(profileId = 2, remap = "swap=1")
+        val incoming = base.copy(speed = 2000) // base remap "A=B"
+        val out = liveUpdate(running, incoming, listOf(zelda), "com.nintendo.zelda", 0) { remaps[it] }
+        assertEquals("swap=1", out.remap)
+        assertEquals(2, out.profileId)
+        assertEquals(2000, out.speed)
+    }
+
+    @Test fun liveUpdate_underARuleWithoutRemap_followsTheBaseRemap() {
+        val running = BridgeConfig(profileId = 1, remap = "A=B")
+        val out = liveUpdate(running, base.copy(remap = "X=Y"), listOf(noRemapRule), "com.game", 1) { remaps[it] }
+        assertEquals("X=Y", out.remap)
+        assertEquals(1, out.profileId)
+        assertEquals(1, out.cursorMode) // PS5 by the rule: the saved touchpad cursor
+    }
+
+    @Test fun liveUpdate_withoutRule_keepsTheRunningType() {
+        val running = BridgeConfig(profileId = 1)
+        val out = liveUpdate(running, base.copy(remap = "X=Y", cursorMode = 0), listOf(zelda), null, 1) { remaps[it] }
+        assertEquals(1, out.profileId)
+        assertEquals("X=Y", out.remap)
+        assertEquals(1, out.cursorMode)
+        assertEquals(0, liveUpdate(BridgeConfig(profileId = 0), base, emptyList(), null, 1) { null }.cursorMode)
+    }
+
+    @Test fun liveUpdate_notRunning_isTheIncomingConfig() {
+        assertSame(base, liveUpdate(null, base, listOf(zelda), null, 1) { remaps[it] })
+    }
 }

@@ -253,8 +253,10 @@ class BridgeForegroundService : Service() {
     @Volatile private var bridge: IBridge? = null
     /** What the shell runs: the controller type it was started with and the last settings sent (main thread). */
     private var config: BridgeConfig? = null
-    /** True while a per-app rule (or the return from one) chose [config]'s controller type or remap. */
-    private var appProfileActive = false
+    /** App whose per-app rule chose [config]'s controller type and remap, null when none applies. */
+    private var appRulePackage: String? = null
+    /** True while a per-app rule chose [config]'s controller type or remap. */
+    private val appProfileActive get() = appRulePackage != null
     private var switch2: Switch2JoyCons? = null
     private var jc1Leds: JoyCon1Leds? = null
     private val appLog = ArrayDeque<String>()
@@ -382,11 +384,11 @@ class BridgeForegroundService : Service() {
         val appLabel = runCatching {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
         }.getOrDefault(pkg)
-        main.post { applyAppProfile(target, rule != null, appLabel, profileLabel) }
+        main.post { applyAppProfile(target, rule?.packageName, appLabel, profileLabel) }
     }
 
     /** Main thread: one restart for another controller type, a live update for another remap, else nothing. */
-    private fun applyAppProfile(target: BridgeConfig, fromRule: Boolean, appLabel: String, profileLabel: String) {
+    private fun applyAppProfile(target: BridgeConfig, rulePackage: String?, appLabel: String, profileLabel: String) {
         val b = bridge ?: return
         val applied = config ?: return
         when (profileSwitch(applied, target)) {
@@ -402,7 +404,7 @@ class BridgeForegroundService : Service() {
                 log(getString(R.string.notif_app_profile, appLabel, profileLabel))
             }
         }
-        appProfileActive = fromRule
+        appRulePackage = rulePackage
     }
 
     override fun onCreate() {
@@ -450,15 +452,12 @@ class BridgeForegroundService : Service() {
             if (c.autoStopMinutes != config?.autoStopMinutes) lastPlayerSeenMs = android.os.SystemClock.elapsedRealtime()
             // A live update cannot change the controller type: keep the one running (started, chosen from the
             // notification or a widget, or by a per-app rule); the touchpad cursor only exists on the PS5 type.
-            val current = config
-            val merged = when {
-                current == null -> c
-                appProfileActive -> c.copy(profileId = current.profileId, cursorMode = current.cursorMode)
-                else -> c.copy(
-                    profileId = current.profileId,
-                    cursorMode = if (current.profileId == Profile.DUALSENSE) getSharedPreferences("settings", MODE_PRIVATE).getInt("cursor", 0) else 0,
-                )
-            }
+            val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+            val remaps = RemapStore.profiles(this)
+            val merged = liveUpdate(
+                config, c, decodeAppRules(prefs.getString(APP_RULES_KEY, "") ?: ""), appRulePackage,
+                prefs.getInt("cursor", 0),
+            ) { name -> remaps.firstOrNull { it.name == name }?.text }
             config = merged
             bridge?.let { b -> runCatching { b.updateConfig(merged.toBundle()) } }
             if (_running.value) getSystemService(NotificationManager::class.java).notify(1, buildNotification())
@@ -476,7 +475,7 @@ class BridgeForegroundService : Service() {
         jc1Leds?.close()
         jc1Leds = if (c.switch1) JoyCon1Leds(this) else null
         config = c
-        appProfileActive = false
+        appRulePackage = null
         _running.value = true
         lastPlayerSeenMs = android.os.SystemClock.elapsedRealtime()
         logStart(intent)
@@ -640,7 +639,7 @@ class BridgeForegroundService : Service() {
         main.removeCallbacks(bindWatchdog)
         main.removeCallbacks(poll)
         main.removeCallbacks(appProfilePoll)
-        appProfileActive = false
+        appRulePackage = null
         updateWidgets(force = true)
     }
 
