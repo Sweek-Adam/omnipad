@@ -6,7 +6,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Every translation (values-fr, values-ar) must match values/strings.xml: same keys, format args, array sizes. */
 class StringsParityTest {
+    private val base = "src/main/res/values/strings.xml"
+    private val translations = listOf("fr", "ar").associateWith { "src/main/res/values-$it/strings.xml" }
+
     private fun load(path: String): Map<String, String> {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(path))
         val nodes = doc.getElementsByTagName("string")
@@ -26,32 +30,46 @@ class StringsParityTest {
         }
     }
 
+    @Test fun translationFilesExist() {
+        for ((lang, path) in translations) assertTrue("missing values-$lang/strings.xml", File(path).isFile)
+    }
+
     @Test fun arraysMatch() {
-        val a = arrays("src/main/res/values/strings.xml")
-        val b = arrays("src/main/res/values-fr/strings.xml")
-        assertEquals(a.keys, b.keys)
-        for (k in a.keys) {
-            assertEquals("item count differs for $k", a[k]!!.size, b[k]!!.size)
-            for (v in a[k]!! + b[k]!!) assertTrue("em dash in $k", !v.contains('\u2014'))
+        val a = arrays(base)
+        for ((lang, path) in translations) {
+            val b = arrays(path)
+            assertEquals("array names differ for $lang", a.keys, b.keys)
+            for (k in a.keys) {
+                assertEquals("item count differs for $lang:$k", a[k]!!.size, b[k]!!.size)
+                for (v in a[k]!! + b[k]!!) assertTrue("em dash in $lang:$k", !v.contains('—'))
+            }
         }
     }
 
-    private val en = load("src/main/res/values/strings.xml")
-    private val fr = load("src/main/res/values-fr/strings.xml")
+    private val en = load(base)
 
-    @Test fun everyKeyInBothFiles() {
-        assertEquals("only in English: ${en.keys - fr.keys}", emptySet<String>(), en.keys - fr.keys)
-        assertEquals("only in French: ${fr.keys - en.keys}", emptySet<String>(), fr.keys - en.keys)
+    @Test fun everyKeyInEveryFile() {
+        for ((lang, path) in translations) {
+            val tr = load(path)
+            assertEquals("only in English (vs $lang): ${en.keys - tr.keys}", emptySet<String>(), en.keys - tr.keys)
+            assertEquals("only in $lang: ${tr.keys - en.keys}", emptySet<String>(), tr.keys - en.keys)
+        }
     }
 
     @Test fun sameFormatArgs() {
         val arg = Regex("%\\d\\$[sd]")
-        for (k in en.keys) {
-            assertEquals("format arguments differ for $k", arg.findAll(en[k]!!).map { it.value }.toSet(), arg.findAll(fr[k] ?: "").map { it.value }.toSet())
+        val pct = Regex("%%")
+        for ((lang, path) in translations) {
+            val tr = load(path)
+            for (k in en.keys) {
+                assertEquals("format arguments differ for $lang:$k", arg.findAll(en[k]!!).map { it.value }.toSet(), arg.findAll(tr[k] ?: "").map { it.value }.toSet())
+                if (lang == "ar") assertEquals("%% count differs for $lang:$k", pct.findAll(en[k]!!).count(), pct.findAll(tr[k] ?: "").count())
+            }
         }
     }
 
     @Test fun noEmDash() {
-        for ((k, v) in en + fr.mapKeys { "fr:" + it.key }) assertTrue("em dash in $k", !v.contains('—'))
+        for ((k, v) in en) assertTrue("em dash in $k", !v.contains('—'))
+        for ((lang, path) in translations) for ((k, v) in load(path)) assertTrue("em dash in $lang:$k", !v.contains('—'))
     }
 }
