@@ -45,6 +45,10 @@ sealed interface Route {
     data object Setup : Route
     data object Manual : Route
     data class Settings(val page: SettingsPage) : Route
+    /** "Connect a controller": the controller kinds. */
+    data object Pairing : Route
+    /** Pairing steps of one controller kind. */
+    data class PairingSteps(val kind: com.omnipad.ui.pairing.PairingKind) : Route
 }
 
 @Composable

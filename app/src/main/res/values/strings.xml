@@ -592,4 +592,67 @@
     <string name="widget_games_label">OmniPad: my games</string>
     <string name="widget_games_description">Your games with a per-app profile: a tap starts OmniPad and opens the game</string>
     <string name="widget_games_empty">Add per-app profiles in OmniPad</string>
+    <!-- Pairing help (Connect a controller) -->
+    <string name="pair_title">Connect a controller</string>
+    <string name="pair_intro">Pick your controller to see how to pair it with this phone.</string>
+    <string name="pair_joycon1">Joy-Con</string>
+    <string name="pair_joycon1_sub">Nintendo Switch</string>
+    <string name="pair_joycon2">Joy-Con 2</string>
+    <string name="pair_joycon2_sub">Nintendo Switch 2</string>
+    <string name="pair_dualsense">DualSense</string>
+    <string name="pair_dualsense_sub">PlayStation 5</string>
+    <string name="pair_dualshock4">DualShock 4</string>
+    <string name="pair_dualshock4_sub">PlayStation 4</string>
+    <string name="pair_xbox">Xbox controller</string>
+    <string name="pair_xbox_sub">Xbox Series X|S, Xbox One</string>
+    <string name="pair_other">Switch Pro and others</string>
+    <string name="pair_other_sub">Other Bluetooth or USB controllers</string>
+    <string name="pair_compatible">Compatible Joy-Con</string>
+    <string name="pair_compatible_sub">NYXI and other Joy-Con copies</string>
+    <string name="pair_press_sync">Hold the SYNC button on the rail</string>
+    <string name="pair_press_dualsense">Hold Create + PS together</string>
+    <string name="pair_press_dualshock4">Hold Share + PS together</string>
+    <string name="pair_press_xbox">Xbox button, then the Pair button on top</string>
+    <string name="pair_press_other">Pairing button (see the manual)</string>
+    <string name="pair_steps_title">Steps</string>
+    <string name="pair_source_title">In OmniPad</string>
+    <string name="pair_source_hint">This controller needs this source on.</string>
+    <string name="pair_open_sources">All source settings</string>
+    <string name="pair_no_system_pairing">Bluetooth only has to be on: there is nothing to pair in Android.</string>
+    <string-array name="pair_steps_joycon1">
+        <item>Detach the Joy-Con, then hold the small round SYNC button on its rail (the side that slides onto the console) until the green lights run back and forth.</item>
+        <item>In the Bluetooth settings, pair a new device and pick \"Joy-Con (L)\" or \"Joy-Con (R)\".</item>
+        <item>Do the same with the other Joy-Con, then touch Start in OmniPad.</item>
+    </string-array>
+    <string-array name="pair_steps_joycon2">
+        <item>No pairing in the Android settings: OmniPad connects to Joy-Con 2 by itself over Bluetooth LE.</item>
+        <item>Check that the Joy-Con 2 source is on (below), then touch Start in OmniPad.</item>
+        <item>Hold the small round SYNC button on the rail of each Joy-Con 2 until its lights run: OmniPad finds it and connects within a few seconds.</item>
+    </string-array>
+    <string-array name="pair_steps_dualsense">
+        <item>With the controller off, hold the Create button (left of the touchpad) and the PS button together until the light bar flashes quickly.</item>
+        <item>In the Bluetooth settings, pair a new device and pick \"DualSense Wireless Controller\".</item>
+        <item>Or simply plug it in with a USB cable.</item>
+    </string-array>
+    <string-array name="pair_steps_dualshock4">
+        <item>With the controller off, hold the Share button (left of the touchpad) and the PS button together until the light bar flashes.</item>
+        <item>In the Bluetooth settings, pair a new device and pick \"Wireless Controller\".</item>
+        <item>Or simply plug it in with a USB cable.</item>
+    </string-array>
+    <string-array name="pair_steps_xbox">
+        <item>Press the Xbox button to turn the controller on.</item>
+        <item>Hold the Pair button (small button on the top edge, next to the USB port) for 3 seconds, until the Xbox button flashes fast.</item>
+        <item>In the Bluetooth settings, pair a new device and pick \"Xbox Wireless Controller\".</item>
+        <item>Only Bluetooth models work wirelessly (Xbox Series X|S, and Xbox One controllers since 2016); otherwise use a USB cable.</item>
+    </string-array>
+    <string-array name="pair_steps_other">
+        <item>Put the controller in pairing mode as its manual says. Switch Pro Controller: hold the small SYNC button on the top edge, next to the USB port, until the lights run.</item>
+        <item>In the Bluetooth settings, pair a new device and pick it in the list.</item>
+        <item>Or plug it in with a USB cable if it has one.</item>
+    </string-array>
+    <string-array name="pair_steps_compatible">
+        <item>Put them in pairing mode like original Joy-Con: hold their SYNC button until the lights run (some models use a button combination: see their manual).</item>
+        <item>In the Bluetooth settings, pair a new device: they usually appear as \"Joy-Con (L)\" and \"Joy-Con (R)\".</item>
+        <item>OmniPad treats them as Switch 1 Joy-Con: that source must be on (below).</item>
+    </string-array>
 </resources>

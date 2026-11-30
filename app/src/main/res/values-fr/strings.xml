@@ -592,4 +592,67 @@
     <string name="widget_games_label">OmniPad : mes jeux</string>
     <string name="widget_games_description">Vos jeux avec un profil par application : un appui démarre OmniPad et ouvre le jeu</string>
     <string name="widget_games_empty">Ajoutez des profils par application dans OmniPad</string>
+    <!-- Pairing help (Connect a controller) -->
+    <string name="pair_title">Connecter une manette</string>
+    <string name="pair_intro">Choisissez votre manette pour voir comment l\'appairer avec ce téléphone.</string>
+    <string name="pair_joycon1">Joy-Con</string>
+    <string name="pair_joycon1_sub">Nintendo Switch</string>
+    <string name="pair_joycon2">Joy-Con 2</string>
+    <string name="pair_joycon2_sub">Nintendo Switch 2</string>
+    <string name="pair_dualsense">DualSense</string>
+    <string name="pair_dualsense_sub">PlayStation 5</string>
+    <string name="pair_dualshock4">DualShock 4</string>
+    <string name="pair_dualshock4_sub">PlayStation 4</string>
+    <string name="pair_xbox">Manette Xbox</string>
+    <string name="pair_xbox_sub">Xbox Series X|S, Xbox One</string>
+    <string name="pair_other">Switch Pro et autres</string>
+    <string name="pair_other_sub">Autres manettes Bluetooth ou USB</string>
+    <string name="pair_compatible">Joy-Con compatibles</string>
+    <string name="pair_compatible_sub">NYXI et autres copies de Joy-Con</string>
+    <string name="pair_press_sync">Maintenez le bouton SYNC sur le rail</string>
+    <string name="pair_press_dualsense">Maintenez Créer + PS ensemble</string>
+    <string name="pair_press_dualshock4">Maintenez Share + PS ensemble</string>
+    <string name="pair_press_xbox">Bouton Xbox, puis le bouton d\'appairage sur le dessus</string>
+    <string name="pair_press_other">Bouton d\'appairage (voir la notice)</string>
+    <string name="pair_steps_title">Étapes</string>
+    <string name="pair_source_title">Dans OmniPad</string>
+    <string name="pair_source_hint">Cette manette a besoin de cette source activée.</string>
+    <string name="pair_open_sources">Tous les réglages des sources</string>
+    <string name="pair_no_system_pairing">Le Bluetooth doit seulement être activé : il n\'y a rien à appairer dans Android.</string>
+    <string-array name="pair_steps_joycon1">
+        <item>Détachez le Joy-Con, puis maintenez le petit bouton rond SYNC sur son rail (le côté qui glisse sur la console) jusqu\'à ce que les voyants verts défilent.</item>
+        <item>Dans les réglages Bluetooth, associez un nouvel appareil et choisissez « Joy-Con (L) » ou « Joy-Con (R) ».</item>
+        <item>Faites de même avec l\'autre Joy-Con, puis touchez Démarrer dans OmniPad.</item>
+    </string-array>
+    <string-array name="pair_steps_joycon2">
+        <item>Pas d\'appairage dans les réglages Android : OmniPad se connecte lui-même aux Joy-Con 2 en Bluetooth LE.</item>
+        <item>Vérifiez que la source Joy-Con 2 est activée (ci-dessous), puis touchez Démarrer dans OmniPad.</item>
+        <item>Maintenez le petit bouton rond SYNC sur le rail de chaque Joy-Con 2 jusqu\'à ce que ses voyants défilent : OmniPad le trouve et s\'y connecte en quelques secondes.</item>
+    </string-array>
+    <string-array name="pair_steps_dualsense">
+        <item>Manette éteinte, maintenez ensemble la touche Créer (à gauche du pavé tactile) et la touche PS jusqu\'à ce que la barre lumineuse clignote rapidement.</item>
+        <item>Dans les réglages Bluetooth, associez un nouvel appareil et choisissez « DualSense Wireless Controller ».</item>
+        <item>Ou branchez-la simplement avec un câble USB.</item>
+    </string-array>
+    <string-array name="pair_steps_dualshock4">
+        <item>Manette éteinte, maintenez ensemble la touche SHARE (à gauche du pavé tactile) et la touche PS jusqu\'à ce que la barre lumineuse clignote.</item>
+        <item>Dans les réglages Bluetooth, associez un nouvel appareil et choisissez « Wireless Controller ».</item>
+        <item>Ou branchez-la simplement avec un câble USB.</item>
+    </string-array>
+    <string-array name="pair_steps_xbox">
+        <item>Appuyez sur le bouton Xbox pour allumer la manette.</item>
+        <item>Maintenez le bouton d\'appairage (petit bouton sur la tranche du haut, à côté du port USB) pendant 3 secondes, jusqu\'à ce que le bouton Xbox clignote vite.</item>
+        <item>Dans les réglages Bluetooth, associez un nouvel appareil et choisissez « Xbox Wireless Controller ».</item>
+        <item>Seuls les modèles Bluetooth fonctionnent sans fil (Xbox Series X|S, et manettes Xbox One depuis 2016) ; sinon, utilisez un câble USB.</item>
+    </string-array>
+    <string-array name="pair_steps_other">
+        <item>Mettez la manette en mode appairage comme l\'indique sa notice. Manette Switch Pro : maintenez le petit bouton SYNC sur la tranche du haut, à côté du port USB, jusqu\'à ce que les voyants défilent.</item>
+        <item>Dans les réglages Bluetooth, associez un nouvel appareil et choisissez-la dans la liste.</item>
+        <item>Ou branchez-la avec un câble USB si elle en a un.</item>
+    </string-array>
+    <string-array name="pair_steps_compatible">
+        <item>Mettez-les en mode appairage comme des Joy-Con d\'origine : maintenez leur bouton SYNC jusqu\'à ce que les voyants défilent (certains modèles utilisent une combinaison de boutons : voir leur notice).</item>
+        <item>Dans les réglages Bluetooth, associez un nouvel appareil : ils apparaissent en général comme « Joy-Con (L) » et « Joy-Con (R) ».</item>
+        <item>OmniPad les traite comme des Joy-Con Switch 1 : cette source doit être activée (ci-dessous).</item>
+    </string-array>
 </resources>

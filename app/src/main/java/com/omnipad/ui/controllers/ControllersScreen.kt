@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +48,7 @@ fun ControllersScreen(
     padding: PaddingValues,
     onTest: () -> Unit,
     onCalibrate: (CalibrationMode) -> Unit,
+    onPairing: () -> Unit,
 ) {
     val context = LocalContext.current
     val running by BridgeForegroundService.running.collectAsState()
@@ -61,6 +65,9 @@ fun ControllersScreen(
             stringResource(R.string.tab_controllers),
             if (active.size > 1) stringResource(R.string.players_drag_hint) else null,
         )
+        FilledTonalButton(onClick = onPairing, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.pair_title))
+        }
         SurfaceCard(padding = 12.dp) {
             ToggleRow(stringResource(R.string.card_players_merge_all), app.mergeAll, true) { app.saveMergeAll(it) }
         }
@@ -75,6 +82,9 @@ fun ControllersScreen(
                     Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
                 )
                 if (running) Hint(stringResource(R.string.home_empty_hint), Modifier.fillMaxWidth())
+                Button(onClick = onPairing, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Text(stringResource(R.string.pair_title))
+                }
             }
         } else {
             PlayersContent(players, batteries, onTest = onTest) { action, a, b ->

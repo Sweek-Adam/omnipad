@@ -33,6 +33,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -105,6 +106,7 @@ fun HomeScreen(
     onTest: () -> Unit,
     onCalibrate: (CalibrationMode) -> Unit,
     onProfiles: () -> Unit,
+    onPairing: () -> Unit,
 ) {
     val running by BridgeForegroundService.running.collectAsState()
     val connected by BridgeForegroundService.connected.collectAsState()
@@ -132,8 +134,10 @@ fun HomeScreen(
         QuickActions(connected, onTest, onCalibrate, onProfiles)
         SectionTitle(stringResource(R.string.home_connected_title))
         when {
-            !running -> EmptyControllers(stringResource(R.string.players_start_hint))
-            players.isEmpty() -> EmptyControllers(stringResource(R.string.players_none_connected), stringResource(R.string.home_empty_hint))
+            !running -> EmptyControllers(stringResource(R.string.players_start_hint), onPairing = onPairing)
+            players.isEmpty() -> EmptyControllers(
+                stringResource(R.string.players_none_connected), stringResource(R.string.home_empty_hint), onPairing,
+            )
             else -> for (p in players) ControllerRow(p, batteries)
         }
         Details(status)
@@ -330,7 +334,7 @@ private fun ControllerRow(p: PlayerRow, batteries: Map<String, Int>) {
 
 /** No controller: a calm illustration and what to do. */
 @Composable
-private fun EmptyControllers(text: String, hint: String? = null) {
+private fun EmptyControllers(text: String, hint: String? = null, onPairing: () -> Unit) {
     SurfaceCard(padding = 24.dp) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             ControllerIcon(ControllerKind(IconShape.LEFT), size = 44.dp, color = MaterialTheme.colorScheme.outline)
@@ -339,6 +343,10 @@ private fun EmptyControllers(text: String, hint: String? = null) {
         }
         Text(text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         if (hint != null) Hint(hint, Modifier.fillMaxWidth())
+        // "Connect a controller": how to pair each kind.
+        OutlinedButton(onClick = onPairing, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+            Text(stringResource(R.string.pair_title))
+        }
     }
 }
 

@@ -46,6 +46,8 @@ import com.omnipad.ui.TouchLayoutScreen
 import com.omnipad.ui.UiPrefs
 import com.omnipad.ui.controllers.ControllersScreen
 import com.omnipad.ui.home.HomeScreen
+import com.omnipad.ui.pairing.PairingDetailScreen
+import com.omnipad.ui.pairing.PairingListScreen
 import com.omnipad.ui.parsePlayers
 import com.omnipad.ui.settings.SettingsDetailScreen
 import com.omnipad.ui.settings.SettingsScreen
@@ -203,11 +205,13 @@ class MainActivity : ComponentActivity() {
                         onTest = { push(Route.Test) },
                         onCalibrate = { push(Route.Calibrate(it)) },
                         onProfiles = { push(Route.Settings(SettingsPage.REMAP)) },
+                        onPairing = { push(Route.Pairing) },
                     )
                     Tab.CONTROLLERS -> ControllersScreen(
                         app, scrolls.getValue(t), padding,
                         onTest = { push(Route.Test) },
                         onCalibrate = { push(Route.Calibrate(it)) },
+                        onPairing = { push(Route.Pairing) },
                     )
                     Tab.SETTINGS -> SettingsScreen(
                         app, state, scrolls.getValue(t), padding,
@@ -251,6 +255,10 @@ class MainActivity : ComponentActivity() {
                 onManual = { push(Route.Manual) },
             )
             Route.Manual -> ManualScreen(onBack = { pop() }, onSetup = { push(Route.Setup) })
+            Route.Pairing -> PairingListScreen(onBack = { pop() }, onOpen = { push(Route.PairingSteps(it)) })
+            is Route.PairingSteps -> PairingDetailScreen(
+                route.kind, app, onBack = { pop() }, onSources = { push(Route.Settings(SettingsPage.SOURCES)) },
+            )
             is Route.Settings -> SettingsDetailScreen(
                 route.page, app, onBack = { pop() },
                 onEditTouch = { push(Route.Touch(it)) },
