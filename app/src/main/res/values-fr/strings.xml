@@ -337,6 +337,8 @@
     <string name="notif_virtual_pad_ready">Manette virtuelle prête</string>
     <string name="notif_searching_joycon2">Recherche des Joy-Con 2 : maintenez le bouton SYNC</string>
     <string name="notif_shizuku_not_allowed">Shizuku n\'autorise pas encore OmniPad : ouvrez l\'app</string>
+    <string name="notif_bridge_retry">Shizuku ne répond pas, nouvel essai…</string>
+    <string name="notif_bridge_no_answer">Shizuku n\'a pas lancé OmniPad : Samsung met sans doute l\'app Shizuku en veille. Paramètres > Applications > Shizuku > Batterie : « Non restreinte », ouvrez Shizuku, puis Arrêter et Démarrer.</string>
     <string name="notif_shizuku_not_running">Shizuku n\'est pas lancé : démarrez-le puis réessayez</string>
     <string name="notif_virtual_pad_not_connected">Manette virtuelle : non connectée au service Shizuku</string>
     <string name="notif_channel_low_battery">Batterie faible</string>
@@ -394,7 +396,7 @@
     <string name="calib_title">Calibration</string>
     <string name="calib_gyro_heading">Calibration du gyroscope</string>
     <string name="calib_sticks_heading">Calibration des sticks</string>
-    <string name="calib_need_running">OmniPad n\'est pas démarré. Revenez en arrière, démarrez-le, puis rouvrez la calibration.</string>
+    <string name="calib_need_running">OmniPad n\'est pas démarré ou pas encore relié à Shizuku. Revenez en arrière, démarrez-le et regardez le message d\'état, puis rouvrez la calibration.</string>
     <string name="calib_click_stick">Cliquez le stick de la manette à calibrer</string>
     <string name="calib_target">Manette : %1$s</string>
     <string name="calib_target_type">Le résultat s\'applique à toutes les manettes de ce type : %1$s</string>

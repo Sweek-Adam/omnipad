@@ -275,6 +275,7 @@ class MainActivity : ComponentActivity() {
             BridgeForegroundService.update(this@MainActivity, currentConfig())
         }
         val running by BridgeForegroundService.running.collectAsState()
+        val connected by BridgeForegroundService.connected.collectAsState()
         val status by BridgeForegroundService.status.collectAsState()
         val state = setup.value ?: SetupState.read(this)
         val shizuku = when {
@@ -592,7 +593,7 @@ class MainActivity : ComponentActivity() {
                     com.omnipad.ui.UpdatesContent(this@MainActivity)
                 }
 
-                CalibrationsCard(running) { calibration.value = it }
+                CalibrationsCard(connected) { calibration.value = it }
             }
             Spacer(Modifier.padding(8.dp))
         }

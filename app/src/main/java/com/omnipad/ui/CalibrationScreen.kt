@@ -166,7 +166,7 @@ fun CalibrationScreen(mode: CalibrationMode, onBack: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
-    val running by BridgeForegroundService.running.collectAsState()
+    val running by BridgeForegroundService.connected.collectAsState()
     val ui = remember { CalibUi() }
     var attempt by remember { mutableIntStateOf(0) }
 

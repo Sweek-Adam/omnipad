@@ -337,6 +337,8 @@
     <string name="notif_virtual_pad_ready">Virtual controller ready</string>
     <string name="notif_searching_joycon2">Searching for Joy-Con 2: hold the SYNC button</string>
     <string name="notif_shizuku_not_allowed">Shizuku does not allow OmniPad yet: open the app</string>
+    <string name="notif_bridge_retry">Shizuku did not answer, retrying…</string>
+    <string name="notif_bridge_no_answer">Shizuku did not start OmniPad: the phone is probably putting the Shizuku app to sleep. Settings > Apps > Shizuku > Battery: "Unrestricted", open Shizuku, then Stop and Start.</string>
     <string name="notif_shizuku_not_running">Shizuku is not running: start it, then try again</string>
     <string name="notif_virtual_pad_not_connected">Virtual controller: not connected to the Shizuku service</string>
     <string name="notif_channel_low_battery">Low battery</string>
@@ -394,7 +396,7 @@
     <string name="calib_title">Calibration</string>
     <string name="calib_gyro_heading">Gyroscope calibration</string>
     <string name="calib_sticks_heading">Stick calibration</string>
-    <string name="calib_need_running">OmniPad is not running. Go back, start it, then open the calibration again.</string>
+    <string name="calib_need_running">OmniPad is not running or not linked to Shizuku yet. Go back, start it and check the status message, then open the calibration again.</string>
     <string name="calib_click_stick">Click the stick of the controller to calibrate</string>
     <string name="calib_target">Controller: %1$s</string>
     <string name="calib_target_type">The result applies to every controller of this type: %1$s</string>

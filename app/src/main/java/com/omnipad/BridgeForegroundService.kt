@@ -36,6 +36,9 @@ class BridgeForegroundService : Service() {
         val players: StateFlow<String> = _players
         private val _running = MutableStateFlow(false)
         val running: StateFlow<Boolean> = _running
+        private val _connected = MutableStateFlow(false)
+        /** True while the shell service (Shizuku) is bound: "running" alone only means the app side started. */
+        val connected: StateFlow<Boolean> = _connected
 
         private const val EXTRA_CONFIG = "config"
         private const val ACTION_UPDATE = "update"
@@ -109,6 +112,9 @@ class BridgeForegroundService : Service() {
 
         @Volatile private var instance: BridgeForegroundService? = null
 
+        /** Time given to Shizuku to start the shell service before retrying (its own starter gives up after 5 s). */
+        private const val BIND_TIMEOUT_MS = 12_000L
+
         fun stop(context: Context) {
             context.startService(Intent(context, BridgeForegroundService::class.java).setAction(ACTION_STOP))
         }
@@ -132,12 +138,15 @@ class BridgeForegroundService : Service() {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             val b = IBridge.Stub.asInterface(binder ?: return)
             bridge = b
+            _connected.value = true
+            main.removeCallbacks(bindWatchdog)
             runCatching { b.setCallback(bridgeCallback) }
             config?.let { startPad(b, it) }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
             bridge = null
+            _connected.value = false
             silenceRumble() // nobody will send the "stop" any more
             log(getString(R.string.notif_shizuku_service_stopped))
         }
@@ -252,6 +261,23 @@ class BridgeForegroundService : Service() {
     }
 
     private var shizukuListener: Shizuku.OnBinderReceivedListener? = null
+    private var bindRetried = false
+
+    /**
+     * The shell service never answered: on Samsung phones the Shizuku app is often frozen in the background and
+     * its starter gives up after 5 s ("server binder not received"). Retry once, then explain what to change.
+     */
+    private val bindWatchdog: Runnable = Runnable {
+        if (bridge != null || config == null) return@Runnable
+        runCatching { Shizuku.unbindUserService(userServiceArgs, connection, true) }
+        if (!bindRetried) {
+            bindRetried = true
+            log(getString(R.string.notif_bridge_retry))
+            bindWhenShizukuReady()
+        } else {
+            log(getString(R.string.notif_bridge_no_answer))
+        }
+    }
 
     /**
      * Binds the shell service as soon as Shizuku answers: right after a cold process start (auto-start,
@@ -265,6 +291,8 @@ class BridgeForegroundService : Service() {
                 return true
             }
             Shizuku.bindUserService(userServiceArgs, connection)
+            main.removeCallbacks(bindWatchdog)
+            main.postDelayed(bindWatchdog, BIND_TIMEOUT_MS)
             return true
         }
         if (tryBind()) return
@@ -300,6 +328,9 @@ class BridgeForegroundService : Service() {
         bridge = null
         config = null
         _running.value = false
+        _connected.value = false
+        bindRetried = false
+        main.removeCallbacks(bindWatchdog)
         main.removeCallbacks(poll)
     }
 
