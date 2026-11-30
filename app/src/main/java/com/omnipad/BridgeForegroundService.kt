@@ -183,7 +183,7 @@ class BridgeForegroundService : Service() {
                 ).use { pfd -> b.screenshot(pfd) }
             }.getOrDefault(-1)
             if (rotation < 0) return -1
-            if (file.length() > 0) return rotation
+            if (isImage(file)) return rotation
             // The shell could not write to the app's file: read the PNG it kept, in parts.
             return runCatching {
                 file.outputStream().use { out ->
@@ -195,8 +195,16 @@ class BridgeForegroundService : Service() {
                         offset += part.size
                     }
                 }
-                if (file.length() > 0) rotation else -1
+                if (isImage(file)) rotation else -1
             }.getOrDefault(-1)
+        }
+
+        /** True when [file] holds an image Android can decode (a truncated or empty PNG is not one). */
+        private fun isImage(file: java.io.File): Boolean {
+            if (!file.exists() || file.length() == 0L) return false
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(file.path, bounds)
+            return bounds.outWidth > 0 && bounds.outHeight > 0
         }
 
         /** How often the app in front is checked for a per-app profile. */

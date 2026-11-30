@@ -181,13 +181,9 @@ class BridgeService : IBridge.Stub() {
 
     override fun screenshot(file: ParcelFileDescriptor): Int {
         val rotation = DisplayGeometry.rotation().coerceAtLeast(0)
-        val png = runCatching {
-            val p = ProcessBuilder("screencap", "-p").start()
-            p.outputStream.close()
-            val bytes = p.inputStream.use { it.readBytes() }
-            p.waitFor()
-            bytes.takeIf { p.exitValue() == 0 && it.isNotEmpty() }
-        }.getOrNull()
+        lastScreenshot = ByteArray(0) // a copy never read by the app is dropped at the next capture
+        // screencap can hang (secure display, busy surface flinger): destroyed after 10 s.
+        val png = processOutput(listOf("screencap", "-p"), SCREENCAP_TIMEOUT_MS)
         if (png == null) {
             runCatching { file.close() }
             return -1
@@ -202,8 +198,16 @@ class BridgeService : IBridge.Stub() {
 
     override fun screenshotPart(offset: Int): ByteArray {
         val png = lastScreenshot
-        if (offset < 0 || offset >= png.size) return ByteArray(0)
+        if (offset < 0) return ByteArray(0)
+        if (offset >= png.size) {
+            lastScreenshot = ByteArray(0) // read to the end: the copy is no longer needed
+            return ByteArray(0)
+        }
         return png.copyOfRange(offset, minOf(png.size, offset + 256 * 1024))
+    }
+
+    private companion object {
+        const val SCREENCAP_TIMEOUT_MS = 10_000L
     }
 
     override fun recenterGyro() {
