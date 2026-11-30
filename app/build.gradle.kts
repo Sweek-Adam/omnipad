@@ -14,8 +14,8 @@ android {
         applicationId = "com.omnipad"
         minSdk = 33
         targetSdk = 37
-        versionCode = 105
-        versionName = "1.0.5"
+        versionCode = 106
+        versionName = "1.0.0"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
