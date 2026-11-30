@@ -464,4 +464,12 @@
     <string name="autostop_off">Never</string>
     <string name="autostop_minutes">%1$d min</string>
     <string name="notif_auto_stop">Automatic stop: no controller for %1$d min</string>
+    <string name="card_sticks_title">Sticks</string>
+    <string name="card_sticks_summary">Dead zone %1$d %% · %2$s</string>
+    <string name="card_sticks_deadzone">Dead zone: %1$d %%</string>
+    <string name="card_sticks_curve">Response curve</string>
+    <string name="card_sticks_curve_linear">Linear</string>
+    <string name="card_sticks_curve_soft">Soft</string>
+    <string name="card_sticks_curve_strong">Strong</string>
+    <string name="card_sticks_hint">Applies to the sticks the game receives, not to the pointer. Raise the dead zone if a character drifts on its own; a soft or strong curve gives finer control near the centre. The change applies right away.</string>
 </resources>

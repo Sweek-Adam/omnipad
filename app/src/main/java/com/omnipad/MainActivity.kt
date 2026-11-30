@@ -277,6 +277,8 @@ class MainActivity : ComponentActivity() {
             stickCals = settings.getString(CalibrationPrefs.STICK_CALS, "") ?: "",
             homeRing = settings.getBoolean(JoyCon1Leds.HOME_RING, false),
             autoStopMinutes = autoStop,
+            stickDeadzone = settings.getInt(ConfigStore.STICK_DEADZONE, 8),
+            stickCurve = settings.getInt(ConfigStore.STICK_CURVE, 0),
         )
         fun pushRumble() {
             onSaveRumble(rumbleOn, rumbleIntensity.toInt(), phoneRumble)
@@ -493,6 +495,8 @@ class MainActivity : ComponentActivity() {
                     Text(stringResource(R.string.card_cursor_controls), style = MaterialTheme.typography.bodyMedium)
                     PointerHelp()
                 }
+
+                com.omnipad.ui.SticksCard()
 
                 CollapsibleCard(
                     "card_rumble", stringResource(R.string.card_rumble_title),

@@ -75,6 +75,10 @@ class VirtualPad(
     private var maxSpeed = 1500.0   // pixels per second at full stick deflection
     private var curve = 1.8         // response exponent: higher = finer control near the centre
 
+    // Shape of the sticks sent to the game (live adjustable); the pointer keeps deadzone().
+    private var stickDeadzonePct = 8
+    private var stickExponent = 1.0
+
     // Select used as a "mouse shift" on full controllers
     private class Shift(val downAt: Long, var used: Boolean = false)
     private val shifts = HashMap<String, Shift>()
@@ -113,6 +117,15 @@ class VirtualPad(
         maxSpeed = speed.coerceIn(200, 5000).toDouble()
         // sensitivity 1 (precise, slow start) … 10 (reacts strongly to small movements)
         curve = 3.0 - (sensitivity.coerceIn(1, 10) - 1) * (2.0 / 9.0)
+    }
+
+    /** Dead zone (percent) and response exponent of the sticks sent to the game; re-sends the sticks at once. */
+    @Synchronized
+    fun setStickShape(deadzonePct: Int, exponent: Double) {
+        if (deadzonePct == stickDeadzonePct && exponent == stickExponent) return
+        stickDeadzonePct = deadzonePct
+        stickExponent = exponent
+        flush(0, 0)
     }
 
     @Synchronized
@@ -457,8 +470,8 @@ class VirtualPad(
         key(profile.thumbL, on(Btn.LS)); key(profile.thumbR, on(Btn.RS))
 
         val axes = HashMap<Int, Int>()
-        val (dlx, dly) = deadzone(lx, ly)
-        val (drx, dry) = deadzone(rx, ry)
+        val (dlx, dly) = shapeStick(lx, ly, stickDeadzonePct, stickExponent)
+        val (drx, dry) = shapeStick(rx, ry, stickDeadzonePct, stickExponent)
         axes[Codes.ABS_X] = dlx; axes[Codes.ABS_Y] = dly
         axes[profile.rightX] = drx; axes[profile.rightY] = dry
         if (profile.leftTrigger >= 0) axes[profile.leftTrigger] = lt.coerceIn(0, 255)
@@ -622,7 +635,7 @@ class VirtualPad(
 
     private fun mag(x: Int, y: Int) = hypot(x.toDouble(), y.toDouble())
 
-    /** Radial dead zone (8 %) with rescaling so the full range is still reachable. */
+    /** Pointer dead zone: radial (8 %) with rescaling so the full range is still reachable. */
     private fun deadzone(x: Int, y: Int): Pair<Int, Int> {
         val m = mag(x, y)
         if (m < STICK_DZ) return 0 to 0

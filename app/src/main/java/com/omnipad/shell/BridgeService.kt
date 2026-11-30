@@ -74,6 +74,7 @@ class BridgeService : IBridge.Stub() {
         val profile = Profile.forId(c.profileId)
         val h = PlayerHub(profile, c.nintendoLayout, c.cursorMode, c.motionEnabled, rumbleTarget = rumbleTarget, log = ::log)
         h.setPointer(c.speed, c.sensitivity)
+        h.setStickShape(c.stickDeadzone, c.stickCurve)
         h.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         h.players.mergeAll = c.mergeAll
         h.players.gesturesEnabled = gesturesEnabled
@@ -156,6 +157,7 @@ class BridgeService : IBridge.Stub() {
         val c = BridgeConfig.fromBundle(bundle)
         ShellText.lang = c.lang
         hub?.setPointer(c.speed, c.sensitivity)
+        hub?.setStickShape(c.stickDeadzone, c.stickCurve)
         hub?.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         hub?.setMergeAll(c.mergeAll)
         hub?.setRemap(Remap.parse(c.remap))

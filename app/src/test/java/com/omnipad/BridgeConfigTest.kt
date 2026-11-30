@@ -11,6 +11,7 @@ class BridgeConfigTest {
             cursorMode = 1, speed = 2300, sensitivity = 7,
             rumbleEnabled = false, rumbleIntensity = 40, phoneRumbleFallback = true, motionEnabled = false, mergeAll = true, autoStart = true, remap = "A=B;swap=1", dsu = true, lang = "fr",
             homeRing = true, autoStopMinutes = 5,
+            stickDeadzone = 12, stickCurve = 2,
         )
         assertEquals(c, BridgeConfig.fromMap(c.toMap()))
     }
@@ -30,5 +31,7 @@ class BridgeConfigTest {
         assertEquals("en", c.lang)
         assertEquals(false, c.homeRing) // the Home ring stays off unless the user turns it on
         assertEquals(0, c.autoStopMinutes) // never stops by itself unless asked
+        assertEquals(8, c.stickDeadzone) // the former fixed dead zone
+        assertEquals(0, c.stickCurve) // linear
     }
 }

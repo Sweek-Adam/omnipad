@@ -251,4 +251,26 @@ class VirtualPadTest {
         assertEquals(100, st[8])   // Joy-Con 2 raw az → DualSense ay, hundredths of g
         assertEquals(9000, st[11]) // raw gz → DualSense gy (yaw), hundredths of deg/s
     }
+
+    @Test
+    fun stickShape_appliesToGameSticks() {
+        val p = pad()
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, 0, rx = 2000))
+        assertEquals(0, sent(h, Native.EV_ABS, Codes.ABS_RX).lastOrNull() ?: 0) // default 8 % dead zone
+        p.setStickShape(0, 1.0)
+        p.update("R:jc2", PadInput(true, 0, rx = 2001))
+        assertEquals(2001, sent(h, Native.EV_ABS, Codes.ABS_RX).last())
+    }
+
+    @Test
+    fun stickShape_leavesThePointerAlone() {
+        // A huge game dead zone must not stop the cursor: the pointer keeps its own 8 % dead zone.
+        val p = pad()
+        p.setStickShape(30, 2.0)
+        p.update("L:jc2", PadInput(true, Btn.SL, lx = 8000))
+        nowNs += 100_000_000L
+        p.tick()
+        assertTrue(sent(sink.handleNamed("OmniPad Mouse"), Native.EV_REL, Codes.REL_X).any { it > 0 })
+    }
 }

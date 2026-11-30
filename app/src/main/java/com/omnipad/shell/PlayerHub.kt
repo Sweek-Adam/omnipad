@@ -34,6 +34,8 @@ class PlayerHub(
     @Volatile private var calibrationTarget: String? = null
     private var speed = 1500
     private var sensitivity = 5
+    private var stickDeadzone = 8
+    private var stickExponent = 1.0
     private var rumbleOn = true
     private var rumbleIntensity = 100
     @Volatile private var running = false
@@ -71,6 +73,14 @@ class PlayerHub(
     fun setPointer(speed: Int, sensitivity: Int) {
         this.speed = speed; this.sensitivity = sensitivity
         pads.values.forEach { it.setPointer(speed, sensitivity) }
+    }
+
+    /** Dead zone (percent) and response curve (see [curveExponent]) of the sticks sent to games, on every pad. */
+    @Synchronized
+    fun setStickShape(deadzonePct: Int, curve: Int) {
+        stickDeadzone = deadzonePct
+        stickExponent = curveExponent(curve)
+        pads.values.forEach { it.setStickShape(stickDeadzone, stickExponent) }
     }
 
     @Synchronized
@@ -323,6 +333,7 @@ class PlayerHub(
             ticker = ticker, motion = motion, withPointer = slot == 1,
         )
         pad.setPointer(speed, sensitivity)
+        pad.setStickShape(stickDeadzone, stickExponent)
         pad.motionAxes = motionAxes
         pad.setMuted(muted)
         val router = RumbleRouter(rumbleTarget, clockMs = { clockNs() / 1_000_000 })

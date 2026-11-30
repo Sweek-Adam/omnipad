@@ -32,6 +32,10 @@ data class BridgeConfig(
     val homeRing: Boolean = false,
     /** Stop OmniPad after this many minutes without any controller (0 = never). */
     val autoStopMinutes: Int = 0,
+    /** Radial dead zone of the sticks sent to the game, in percent (0..30). */
+    val stickDeadzone: Int = 8,
+    /** Stick response curve: 0 linear, 1 soft, 2 strong (shell.curveExponent). */
+    val stickCurve: Int = 0,
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -42,6 +46,7 @@ data class BridgeConfig(
         "mergeAll" to mergeAll, "autoStart" to autoStart, "remap" to remap, "dsu" to dsu, "lang" to lang,
         "motionAxes" to motionAxes, "stickCals" to stickCals, "homeRing" to homeRing,
         "autoStopMinutes" to autoStopMinutes,
+        "stickDeadzone" to stickDeadzone, "stickCurve" to stickCurve,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -75,6 +80,8 @@ data class BridgeConfig(
                 str("stickCals", defaults.stickCals),
                 bool("homeRing", defaults.homeRing),
                 int("autoStopMinutes", defaults.autoStopMinutes),
+                int("stickDeadzone", defaults.stickDeadzone),
+                int("stickCurve", defaults.stickCurve),
             )
         }
 

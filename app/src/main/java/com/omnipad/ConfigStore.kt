@@ -7,6 +7,9 @@ object ConfigStore {
     private const val PREFS = "settings"
     /** Preference key of [BridgeConfig.autoStopMinutes]. */
     const val AUTO_STOP_MINUTES = "autoStopMinutes"
+    /** Preference keys of [BridgeConfig.stickDeadzone] and [BridgeConfig.stickCurve]. */
+    const val STICK_DEADZONE = "stickDeadzone"
+    const val STICK_CURVE = "stickCurve"
 
     fun load(context: Context): BridgeConfig {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -33,6 +36,8 @@ object ConfigStore {
             stickCals = p.getString("stickCals", "") ?: "",
             homeRing = p.getBoolean(JoyCon1Leds.HOME_RING, false),
             autoStopMinutes = p.getInt(AUTO_STOP_MINUTES, 0),
+            stickDeadzone = p.getInt(STICK_DEADZONE, 8),
+            stickCurve = p.getInt(STICK_CURVE, 0),
         )
     }
 }

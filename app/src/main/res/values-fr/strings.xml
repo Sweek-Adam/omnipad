@@ -464,4 +464,12 @@
     <string name="autostop_off">Jamais</string>
     <string name="autostop_minutes">%1$d min</string>
     <string name="notif_auto_stop">Arrêt automatique : aucune manette depuis %1$d min</string>
+    <string name="card_sticks_title">Sticks</string>
+    <string name="card_sticks_summary">Zone morte %1$d %% · %2$s</string>
+    <string name="card_sticks_deadzone">Zone morte : %1$d %%</string>
+    <string name="card_sticks_curve">Courbe de réponse</string>
+    <string name="card_sticks_curve_linear">Linéaire</string>
+    <string name="card_sticks_curve_soft">Douce</string>
+    <string name="card_sticks_curve_strong">Forte</string>
+    <string name="card_sticks_hint">S\'applique aux sticks reçus par le jeu, pas au curseur. Augmentez la zone morte si un personnage avance tout seul ; une courbe douce ou forte donne plus de précision près du centre. Le changement s\'applique tout de suite.</string>
 </resources>
