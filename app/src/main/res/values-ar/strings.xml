@@ -11,22 +11,22 @@
     <string name="card_profile_layout_position">التوزيع حسب الموضع: الزر السفلي (B) يرسل A (Xbox) / Cross (PS5).</string>
     <string name="card_sources_joycon1">Joy-Con 1</string>
     <string name="card_sources_joycon2">Joy-Con 2</string>
-    <string name="card_sources_others">Xbox / PS / غيرها</string>
+    <string name="card_sources_others">\u200FXbox / PS / غيرها</string>
     <string name="card_sources_none">لا شيء</string>
-    <string name="card_sources_switch1">Joy-Con من Switch 1</string>
+    <string name="card_sources_switch1">\u200FJoy-Con من Switch 1</string>
     <string name="card_sources_switch1_hint">اقرنها أولًا من الإعدادات › Bluetooth (زر SYNC على الجانب).</string>
     <string name="card_sources_open_bluetooth">فتح إعدادات Bluetooth</string>
-    <string name="card_sources_switch2">Joy-Con من Switch 2</string>
+    <string name="card_sources_switch2">\u200FJoy-Con من Switch 2</string>
     <string name="card_sources_switch2_hint">لا حاجة إلى إقران النظام: بعد \"تشغيل\"، اضغط مطولًا على زر SYNC في كل Joy-Con 2.</string>
     <string name="card_sources_autostart">التشغيل تلقائيًا عند توصيل وحدة تحكم</string>
-    <string name="card_sources_gamepads">Xbox / PS / Stadia / وحدات تحكم أخرى</string>
-    <string name="card_sources_gamepads_hint">تُخفى وحدة التحكم الحقيقية المقترنة عبر Bluetooth أو USB وتظهر من جديد بالنوع المختار أعلاه (مثلًا Xbox ← PS5).</string>
+    <string name="card_sources_gamepads">\u200FXbox / PS / Stadia / وحدات تحكم أخرى</string>
+    <string name="card_sources_gamepads_hint">تُخفى وحدة التحكم الحقيقية المقترنة عبر Bluetooth أو USB وتظهر من جديد بالنوع المختار أعلاه (مثلًا Xbox → PS5).</string>
     <string name="card_players_merge_all">الكل على اللاعب 1</string>
     <string name="card_players_one">لاعب واحد</string>
     <string name="card_players_count">عدد اللاعبين: %1$d</string>
     <string name="card_cursor_mouse">الماوس</string>
     <string name="card_cursor_touchpad">لوحة لمس PS5</string>
-    <string name="card_cursor_summary">%1$s · %2$d بكسل/ث · الحساسية %3$d/10</string>
+    <string name="card_cursor_summary">\u200F%1$s · %2$d بكسل/ث · الحساسية %3$d/10</string>
     <string name="card_cursor_touchpad_hint">يحاكي لوحة لمس DualSense (للألعاب التي تقرؤها). نقرة قصيرة = نقر.</string>
     <string name="card_cursor_mouse_hint">مؤشر سلس يعمل مع كل أنواع وحدات التحكم.</string>
     <string name="card_cursor_speed">السرعة: %1$d بكسل/ث</string>
@@ -82,15 +82,15 @@
     <string name="remap_invert_right">عكس المحور الرأسي للعصا اليمنى</string>
     <string name="remap_reset">إعادة الضبط</string>
     <string name="remap_close">إغلاق</string>
-    <string name="remap_sends">%1$s يرسل…</string>
-    <string name="remap_unchanged_choice">%1$s (بلا تغيير)</string>
-    <string name="pointer_joycon_title">Joy-Con (Switch 1 و2)</string>
+    <string name="remap_sends">\u200F%1$s يرسل…</string>
+    <string name="remap_unchanged_choice">\u200F%1$s (بلا تغيير)</string>
+    <string name="pointer_joycon_title">\u200FJoy-Con (Switch 1 و2)</string>
     <string-array name="pointer_joycon_lines">
         <item>اضغط مطولًا على C أو SL ← العصا اليسرى = المؤشر، العصا اليمنى = التمرير</item>
         <item>اضغط مطولًا على SR ← العصا اليمنى = المؤشر، العصا اليسرى = التمرير</item>
         <item>النقر الأيسر: L أو R أو Capture أو الضغط على عصا</item>
         <item>النقر الأيمن: ZL أو ZR</item>
-        <item>Joy-Con 2: تحريك Joy-Con وهو مسطح على طاولة يحرّك المؤشر أيضًا</item>
+        <item>\u200FJoy-Con 2: تحريك Joy-Con وهو مسطح على طاولة يحرّك المؤشر أيضًا</item>
     </string-array>
     <string name="pointer_xbox_title">Xbox</string>
     <string-array name="pointer_xbox_lines">
@@ -120,16 +120,16 @@
         <item>النقر الأيسر: الأزرار العلوية (L1 / R1) أو الضغط على عصا</item>
         <item>النقر الأيمن: الأزندة السفلية (L2 / R2)</item>
     </string-array>
-    <string name="players_source_jc2_left">Joy-Con 2 الأيسر</string>
-    <string name="players_source_jc2_right">Joy-Con 2 الأيمن</string>
-    <string name="players_source_jc1_left">Joy-Con 1 الأيسر</string>
-    <string name="players_source_jc1_right">Joy-Con 1 الأيمن</string>
+    <string name="players_source_jc2_left">\u200FJoy-Con 2 الأيسر</string>
+    <string name="players_source_jc2_right">\u200FJoy-Con 2 الأيمن</string>
+    <string name="players_source_jc1_left">\u200FJoy-Con 1 الأيسر</string>
+    <string name="players_source_jc1_right">\u200FJoy-Con 1 الأيمن</string>
     <string name="players_source_playstation">وحدة تحكم PlayStation</string>
     <string name="players_source_xbox">وحدة تحكم Xbox</string>
     <string name="players_source_stadia">وحدة تحكم Stadia</string>
     <string name="players_source_switch_pro">Switch Pro Controller</string>
-    <string name="players_source_jc1c_left">Joy-Con متوافق (أيسر)</string>
-    <string name="players_source_jc1c_right">Joy-Con متوافق (أيمن)</string>
+    <string name="players_source_jc1c_left">\u200FJoy-Con متوافق (أيسر)</string>
+    <string name="players_source_jc1c_right">\u200FJoy-Con متوافق (أيمن)</string>
     <string name="players_source_pad">وحدة التحكم</string>
     <string name="players_start_hint">شغّل OmniPad لرؤية اللاعبين.</string>
     <string name="test_latency">زمن استجابة OmniPad: %1$s مللي ث (المتوسط) / %2$s مللي ث (الأقصى)</string>
@@ -140,7 +140,7 @@
     <string name="players_split">فصل</string>
     <string name="players_sideways">أفقيًا</string>
     <string name="players_drag_hint">اضغط مطولًا على بطاقة ثم اسحبها فوق أخرى: يتبادل اللاعبان رقميهما.</string>
-    <string name="players_single_hint">Joy-Con منفرد - اضغط مطولًا على SL+SR لإمساكه أفقيًا</string>
+    <string name="players_single_hint">\u200FJoy-Con منفرد - اضغط مطولًا على SL+SR لإمساكه أفقيًا</string>
     <string name="players_pair">دمج</string>
     <string name="players_gestures_hint">عندما يكون OmniPad على الشاشة: اضغط مطولًا على SL+SR لفصل زوج · اضغط مطولًا على L+R في جهازي Joy-Con أفقيين لدمجهما. داخل اللعبة تُتجاهل هذه الإيماءات.</string>
     <string name="test_title">اختبار وحدة التحكم</string>
@@ -172,7 +172,7 @@
     <string name="updates_install_failed">فشل التثبيت (%1$d): %2$s</string>
     <string name="guide_step_install_title">تثبيت Shizuku</string>
     <string-array name="guide_step_install_lines">
-        <item>Shizuku تطبيق مجاني يمنح OmniPad الصلاحيات التي يحتاجها، دون عمل روت للهاتف.</item>
+        <item>\u200FShizuku تطبيق مجاني يمنح OmniPad الصلاحيات التي يحتاجها، دون عمل روت للهاتف.</item>
         <item>ثبّته من Play Store (أو من GitHub إذا لم يكن Play Store متاحًا).</item>
     </string-array>
     <string name="guide_step_dev_title">تفعيل خيارات المطوّر</string>
@@ -238,21 +238,21 @@
         <item>انقر على \"تشغيل\"، ثم افتح لعبتك.</item>
         <item>يتيح لك إشعار OmniPad الإيقاف في أي وقت.</item>
     </string-array>
-    <string name="guide_use_switch1">Joy-Con من Switch 1</string>
+    <string name="guide_use_switch1">\u200FJoy-Con من Switch 1</string>
     <string-array name="guide_use_switch1_lines">
         <item>اقرنها من الإعدادات › Bluetooth (زر SYNC على الجانب).</item>
     </string-array>
-    <string name="guide_use_switch2">Joy-Con من Switch 2</string>
+    <string name="guide_use_switch2">\u200FJoy-Con من Switch 2</string>
     <string-array name="guide_use_switch2_lines">
         <item>لا شيء للإقران في الإعدادات.</item>
         <item>بعد \"تشغيل\"، اضغط مطولًا على SYNC حتى يضيء المصباح.</item>
         <item>كرّر ذلك عند كل اتصال.</item>
     </string-array>
-    <string name="guide_use_gamepads">Xbox / PS / Stadia / وحدات تحكم أخرى</string>
+    <string name="guide_use_gamepads">\u200FXbox / PS / Stadia / وحدات تحكم أخرى</string>
     <string-array name="guide_use_gamepads_lines">
         <item>اقرنها كالمعتاد (Bluetooth أو USB).</item>
         <item>فعّل \"Xbox / PS / Stadia / وحدات تحكم أخرى\".</item>
-        <item>تظهر من جديد بالنوع المختار (مثلًا Xbox ← PS5).</item>
+        <item>تظهر من جديد بالنوع المختار (مثلًا Xbox → PS5).</item>
     </string-array>
     <string name="guide_comfort_title">الاختصارات والراحة</string>
     <string-array name="guide_comfort_lines">
@@ -300,12 +300,12 @@
     <string name="guide_updates_after">في بطاقة \"التحديثات\"، يتحقق \"البحث عن تحديثات\" فورًا. عند توفر إصدار جديد، ينزّله \"تنزيل وتثبيت\" ويطلب منك Android تأكيد التثبيت.</string>
     <string name="guide_trouble_title">حل المشكلات</string>
     <string-array name="guide_trouble_lines">
-        <item>\"Shizuku is not started\": أعد خطوة \"تشغيل Shizuku\".</item>
-        <item>Joy-Con 2 لا يتصل: اضغط مطولًا على SYNC مدة أطول، وقرّبه من الهاتف.</item>
+        <item>\u200F\"Shizuku is not started\": أعد خطوة \"تشغيل Shizuku\".</item>
+        <item>\u200FJoy-Con 2 لا يتصل: اضغط مطولًا على SYNC مدة أطول، وقرّبه من الهاتف.</item>
         <item>اللعبة ترى وحدتي تحكم: أوقف OmniPad ثم شغّله من جديد.</item>
         <item>الزر A يعمل كـ B: فعّل \"الأزرار حسب تسمية Nintendo\".</item>
     </string-array>
-    <string name="guide_footer">OmniPad v%1$s - تطوير Adam SOUIKI</string>
+    <string name="guide_footer">\u200FOmniPad v%1$s - تطوير Adam SOUIKI</string>
     <string name="notif_shizuku_service_stopped">توقفت خدمة Shizuku</string>
     <string name="notif_error">خطأ: %1$s</string>
     <string name="notif_virtual_pad_ready">وحدة التحكم الافتراضية جاهزة</string>
@@ -317,7 +317,7 @@
     <string name="notif_started_tile">بدأ من مربع الإعدادات السريعة</string>
     <string name="notif_started_auto">بدأ تلقائيًا: تم توصيل %1$s</string>
     <string name="notif_started_auto_unknown">وحدة تحكم</string>
-    <string name="notif_shizuku_not_running">Shizuku لا يعمل: شغّله، ثم أعد المحاولة</string>
+    <string name="notif_shizuku_not_running">\u200FShizuku لا يعمل: شغّله، ثم أعد المحاولة</string>
     <string name="notif_virtual_pad_not_connected">وحدة التحكم الافتراضية: غير متصلة بخدمة Shizuku</string>
     <string name="notif_channel_low_battery">بطارية منخفضة</string>
     <string name="notif_low_battery_title">بطارية منخفضة</string>
@@ -325,19 +325,19 @@
     <string name="notif_default_text">وحدات التحكم لديك تظهر كوحدة تحكم افتراضية واحدة</string>
     <string name="notif_player_entry">ل%1$d: %2$s</string>
     <string name="notif_channel_main">OmniPad</string>
-    <string name="notif_active_title">OmniPad نشط</string>
+    <string name="notif_active_title">\u200FOmniPad نشط</string>
     <string name="notif_stop">إيقاف</string>
     <string name="notif_channel_autostart">التشغيل التلقائي</string>
     <string name="notif_autostart_title">تم اكتشاف وحدة تحكم</string>
-    <string name="notif_autostart_text">%1$s متصلة - شغّل OmniPad</string>
+    <string name="notif_autostart_text">\u200F%1$s متصلة - شغّل OmniPad</string>
     <string name="notif_autostart_unknown_pad">وحدة تحكم</string>
     <string name="tile_active">نشط</string>
     <string name="tile_stopped">متوقف</string>
-    <string name="ble_joycon2_left">Joy-Con 2 الأيسر</string>
-    <string name="ble_joycon2_right">Joy-Con 2 الأيمن</string>
-    <string name="ble_describe_left">Switch 2 الأيسر: %1$s</string>
-    <string name="ble_describe_right">Switch 2 الأيمن: %1$s</string>
-    <string name="ble_bluetooth_off">Bluetooth متوقف</string>
+    <string name="ble_joycon2_left">\u200FJoy-Con 2 الأيسر</string>
+    <string name="ble_joycon2_right">\u200FJoy-Con 2 الأيمن</string>
+    <string name="ble_describe_left">\u200FSwitch 2 الأيسر: %1$s</string>
+    <string name="ble_describe_right">\u200FSwitch 2 الأيمن: %1$s</string>
+    <string name="ble_bluetooth_off">\u200FBluetooth متوقف</string>
     <string name="ble_permission_missing">إذن Bluetooth غير ممنوح</string>
     <string name="ble_seen_hold_sync">تم رصد %1$s: اضغط مطولًا على زر SYNC لتوصيله</string>
     <string name="ble_found_connecting">تم العثور على %1$s، جارٍ الاتصال…</string>
@@ -348,7 +348,7 @@
     <string name="ble_state_initializing">متصل، جارٍ التهيئة…</string>
     <string name="ble_disconnected">انقطع اتصال %1$s (الحالة %2$d)</string>
     <string name="ble_state_no_service">لم يُعثر على خدمة Nintendo</string>
-    <string name="ble_gatt_missing">Joy-Con 2: لم يُعثر على خصائص GATT</string>
+    <string name="ble_gatt_missing">\u200FJoy-Con 2: لم يُعثر على خصائص GATT</string>
     <string name="ble_state_connected">متصل</string>
     <string name="players_upright">عموديًا</string>
     <string name="notif_profile">ملف التعريف: %1$s</string>
@@ -377,7 +377,7 @@
     <string name="calib_title">المعايرة</string>
     <string name="calib_gyro_heading">معايرة الجيروسكوب</string>
     <string name="calib_sticks_heading">معايرة العصوين</string>
-    <string name="calib_need_running">OmniPad لا يعمل أو غير مرتبط بـ Shizuku بعد. ارجع وشغّله وتحقق من رسالة الحالة، ثم افتح المعايرة مجددًا.</string>
+    <string name="calib_need_running">\u200FOmniPad لا يعمل أو غير مرتبط بـ Shizuku بعد. ارجع وشغّله وتحقق من رسالة الحالة، ثم افتح المعايرة مجددًا.</string>
     <string name="calib_click_stick">اضغط على عصا وحدة التحكم المراد معايرتها</string>
     <string name="calib_target">وحدة التحكم: %1$s</string>
     <string name="calib_target_type">تنطبق النتيجة على كل وحدات التحكم من هذا النوع: %1$s</string>
@@ -385,7 +385,7 @@
     <string name="calib_gyro_step_flat">ضع وحدة التحكم مسطحة، الأزرار للأعلى، وأعلاها بعيد عنك</string>
     <string name="calib_gyro_step_standing">أوقف وحدة التحكم أمامك، الأزرار نحوك، وأعلاها للأعلى</string>
     <string name="calib_gyro_step_side">ضع وحدة التحكم على جانبها، وجانبها الأيمن نحو السقف</string>
-    <string name="calib_gyro_step_side_hint">Joy-Con الأيسر: جانب السكة للأعلى. Joy-Con الأيمن: الجانب المقابل للسكة للأعلى.</string>
+    <string name="calib_gyro_step_side_hint">\u200FJoy-Con الأيسر: جانب السكة للأعلى. Joy-Con الأيمن: الجانب المقابل للسكة للأعلى.</string>
     <string name="calib_gyro_step_turn">ضعها مسطحة وأدرها ببطء دورة كاملة إلى اليسار</string>
     <string name="calib_gyro_step_turn_hint">عكس اتجاه عقارب الساعة عند النظر من الأعلى، مسطحة على الطاولة، طوال العد التنازلي.</string>
     <string name="calib_keep_still">أبقِ وحدة التحكم ثابتة. ستبدأ هذه الخطوة من جديد.</string>
@@ -411,8 +411,8 @@
     <string name="calib_pic_standing">من الأمام: واقفة على الطاولة، الأزرار نحوك.</string>
     <string name="calib_pic_side">من الأمام: على جانبها، والحافة الصفراء نحو السقف.</string>
     <string name="calib_pic_turn">من الأعلى: مسطحة، أدرها ببطء إلى اليسار (عكس عقارب الساعة).</string>
-    <string name="calib_gyro_step_side_hint_left">Joy-Con الأيسر: السكة (الجانب الذي فيه SL وSR) نحو السقف.</string>
-    <string name="calib_gyro_step_side_hint_right">Joy-Con الأيمن: الجانب المستدير، المقابل للسكة، نحو السقف.</string>
+    <string name="calib_gyro_step_side_hint_left">\u200FJoy-Con الأيسر: السكة (الجانب الذي فيه SL وSR) نحو السقف.</string>
+    <string name="calib_gyro_step_side_hint_right">\u200FJoy-Con الأيمن: الجانب المستدير، المقابل للسكة، نحو السقف.</string>
     <string-array name="guide_calib_lines">
         <item>المساعدان كلاهما في الإعدادات، بطاقة \"المعايرة\". شغّل OmniPad أولًا ووصّل وحدة التحكم.</item>
         <item>اختر وحدة التحكم بالضغط على إحدى عصويها (اضغطها للداخل). يعرض رسم كل خطوة وحدة التحكم المكتشفة (Joy-Con أيسر أو Joy-Con أيمن أو وحدة تحكم). تُحفظ النتيجة لكل وحدات التحكم من النوع نفسه (Joy-Con 2 أيسر أو أيمن، Joy-Con 1 أيسر أو أيمن، وحدات تحكم أخرى).</item>
@@ -436,7 +436,7 @@
     <string name="backup_write_failed">تعذّر حفظ الإعدادات المستوردة: لم يتغير شيء.</string>
     <string name="card_sources_autostop">الإيقاف تلقائيًا عند عدم اتصال أي وحدة تحكم لمدة</string>
     <string name="autostop_off">أبدًا</string>
-    <string name="autostop_minutes">%1$d د</string>
+    <string name="autostop_minutes">\u200F%1$d د</string>
     <string name="notif_auto_stop">إيقاف تلقائي: لا وحدة تحكم منذ %1$d د</string>
     <string name="card_sticks_title">العصوان</string>
     <string name="card_sticks_summary">المنطقة الميتة %1$d %% · %2$s</string>
@@ -448,10 +448,10 @@
     <string name="card_sticks_hint">ينطبق على العصوين اللتين تتلقاهما اللعبة، لا على المؤشر. ارفع المنطقة الميتة إذا كانت الشخصية تتحرك وحدها؛ المنحنى الناعم أو القوي يمنح تحكمًا أدق قرب المركز. يُطبَّق التغيير فورًا.</string>
     <string name="card_turbo_title">Turbo</string>
     <string name="card_turbo_off">متوقف</string>
-    <string name="card_turbo_summary">%1$s · %2$d في الثانية</string>
+    <string name="card_turbo_summary">\u200F%1$s · %2$d في الثانية</string>
     <string name="card_turbo_buttons">الأزرار المكررة أثناء الضغط المطول</string>
     <string name="card_turbo_rate">السرعة</string>
-    <string name="card_turbo_rate_value">%1$d/ث</string>
+    <string name="card_turbo_rate_value">\u200F%1$d/ث</string>
     <string name="card_turbo_hint">طالما تضغط مطولًا على أحد هذه الأزرار، تتلقاه اللعبة مضغوطًا ومحررًا مرارًا. الأزرار هي التي تراها اللعبة، بعد إعادة التعيين. يُطبَّق التغيير فورًا.</string>
     <string name="gyro_aim_title">التصويب بالجيروسكوب (الجيروسكوب كعصا يمنى)</string>
     <string name="gyro_aim_off">متوقف</string>
@@ -511,9 +511,9 @@
     <string name="players_battery_title">البطارية</string>
     <string name="players_side_left">الأيسر</string>
     <string name="players_side_right">الأيمن</string>
-    <string name="players_pair_jc1">Joy-Con · زوج</string>
-    <string name="players_pair_jc2">Joy-Con 2 · زوج</string>
-    <string name="players_pair_compatible">Joy-Con متوافق · زوج</string>
+    <string name="players_pair_jc1">\u200FJoy-Con · زوج</string>
+    <string name="players_pair_jc2">\u200FJoy-Con 2 · زوج</string>
+    <string name="players_pair_compatible">\u200FJoy-Con متوافق · زوج</string>
     <string name="calib_tile_gyro">الجيروسكوب</string>
     <string name="calib_tile_sticks">العصوان</string>
     <string name="tab_home">الرئيسية</string>
@@ -543,19 +543,19 @@
     <string name="setup_intro">يتيح Shizuku لـ OmniPad إنشاء وحدات التحكم. يتم مرة واحدة، في بضع دقائق.</string>
     <string name="setup_open_manual">فتح الدليل</string>
     <string name="setup_later">لاحقًا</string>
-    <string name="setup_done_title">Shizuku جاهز</string>
+    <string name="setup_done_title">\u200FShizuku جاهز</string>
     <string name="setup_close">تم</string>
     <string name="manual_open_setup">إعداد Shizuku خطوة بخطوة</string>
     <string name="home_greeting_morning">صباح الخير</string>
     <string name="home_greeting_afternoon">طاب يومك</string>
     <string name="home_greeting_evening">مساء الخير</string>
-    <string name="home_shizuku_ready">Shizuku جاهز</string>
-    <string name="home_shizuku_stopped">Shizuku متوقف</string>
-    <string name="home_shizuku_one_step_left">Shizuku: بقيت خطوة واحدة</string>
-    <string name="home_shizuku_steps_left">Shizuku: الخطوات المتبقية %1$d</string>
+    <string name="home_shizuku_ready">\u200FShizuku جاهز</string>
+    <string name="home_shizuku_stopped">\u200FShizuku متوقف</string>
+    <string name="home_shizuku_one_step_left">\u200FShizuku: بقيت خطوة واحدة</string>
+    <string name="home_shizuku_steps_left">\u200FShizuku: الخطوات المتبقية %1$d</string>
     <string name="home_banner_todo_title">إعداد يجب إكماله</string>
     <string name="home_banner_todo_text">الخطوة %1$d: %2$s</string>
-    <string name="home_banner_stopped_title">Shizuku متوقف</string>
+    <string name="home_banner_stopped_title">\u200FShizuku متوقف</string>
     <string name="home_banner_stopped_text">شغّله من جديد لاستخدام وحدات التحكم</string>
     <string name="home_active">نشط</string>
     <string name="home_stopped">متوقف</string>
@@ -589,7 +589,7 @@
     <string name="widget_profile_label">نوع وحدة التحكم في OmniPad</string>
     <string name="widget_profile_description">بدّل وحدة التحكم المحاكاة بين Xbox وPS5 وSwitch Pro</string>
     <string name="widget_games_title">ألعابي</string>
-    <string name="widget_games_label">OmniPad: ألعابي</string>
+    <string name="widget_games_label">\u200FOmniPad: ألعابي</string>
     <string name="widget_games_description">ألعابك التي لها ملف تعريف خاص: نقرة واحدة تشغّل OmniPad وتفتح اللعبة</string>
     <string name="widget_games_empty">أضف ملفات تعريف للتطبيقات في OmniPad</string>
     <!-- Pairing help (Connect a controller) -->
@@ -604,11 +604,11 @@
     <string name="pair_dualshock4">DualShock 4</string>
     <string name="pair_dualshock4_sub">PlayStation 4</string>
     <string name="pair_xbox">وحدة تحكم Xbox</string>
-    <string name="pair_xbox_sub">Xbox Series X|S، Xbox One</string>
-    <string name="pair_other">Switch Pro وغيرها</string>
+    <string name="pair_xbox_sub">\u200FXbox Series X|S، Xbox One</string>
+    <string name="pair_other">\u200FSwitch Pro وغيرها</string>
     <string name="pair_other_sub">وحدات تحكم Bluetooth أو USB أخرى</string>
-    <string name="pair_compatible">Joy-Con متوافق</string>
-    <string name="pair_compatible_sub">NYXI ونسخ Joy-Con الأخرى</string>
+    <string name="pair_compatible">\u200FJoy-Con متوافق</string>
+    <string name="pair_compatible_sub">\u200FNYXI ونسخ Joy-Con الأخرى</string>
     <string name="pair_press_sync">اضغط مطولًا على زر SYNC على السكة</string>
     <string name="pair_press_dualsense">اضغط مطولًا على Create + PS معًا</string>
     <string name="pair_press_dualshock4">اضغط مطولًا على Share + PS معًا</string>

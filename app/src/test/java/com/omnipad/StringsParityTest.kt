@@ -68,6 +68,25 @@ class StringsParityTest {
         }
     }
 
+    /**
+     * An Arabic text that starts with a Latin word or a %s argument ("OmniPad نشط", "%1$s متصلة") would be laid out
+     * left to right (first strong character): it must start with a right-to-left mark (\u200F).
+     */
+    @Test fun arabicTextsStartRightToLeft() {
+        val path = translations.getValue("ar")
+        val texts = load(path) + arrays(path).flatMap { (k, v) -> v.mapIndexed { i, t -> "$k[$i]" to t } }
+        val offenders = texts.filter { (_, v) -> needsRlm(v) }.keys
+        assertEquals("Arabic texts starting left to right: $offenders", emptySet<String>(), offenders)
+    }
+
+    private fun needsRlm(raw: String): Boolean {
+        if (raw.startsWith("\\u200F")) return false
+        val v = raw.replace(Regex("\\\\[nt\"'@?]"), " ")
+        if (v.none { it in '\u0600'..'\u06FF' }) return false
+        val first = v.firstOrNull { it.isLetter() || it == '%' } ?: return false
+        return first !in '\u0600'..'\u06FF'
+    }
+
     @Test fun noEmDash() {
         for ((k, v) in en) assertTrue("em dash in $k", !v.contains('—'))
         for ((lang, path) in translations) for ((k, v) in load(path)) assertTrue("em dash in $lang:$k", !v.contains('—'))

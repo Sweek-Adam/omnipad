@@ -15,6 +15,17 @@ class ShellTextTest {
         for (k in ShellText.keys("en")) assertNotEquals("ar falls back to English for $k", ShellText.tIn("en", k), ShellText.tIn("ar", k))
     }
 
+    /** An Arabic text starting with a Latin word or an argument would be laid out left to right: it starts with U+200F. */
+    @Test fun arabicTextsStartRightToLeft() {
+        val arabic = '\u0600'..'\u06FF'
+        for (k in ShellText.keys("ar")) {
+            val v = ShellText.tIn("ar", k)
+            if (v.startsWith('\u200F') || v.none { it in arabic }) continue
+            val first = v.first { it.isLetter() || it == '%' }
+            assertEquals("$k starts left to right", true, first in arabic)
+        }
+    }
+
     @Test fun everyLanguageSameFormatArgs() {
         val arg = Regex("%\\d\\$[sd]")
         for (lang in listOf("fr", "ar")) for (k in ShellText.keys("en")) {
