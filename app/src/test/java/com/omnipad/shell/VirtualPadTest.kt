@@ -35,6 +35,50 @@ class VirtualPadTest {
         assertTrue(sink.emitted(mouseH, Native.EV_REL, Codes.REL_X).any { it > 0 })
     }
 
+    private fun sent(h: Int, type: Int, code: Int) =
+        sink.events[h].orEmpty().filter { it[0] == type && it[1] == code }.map { it[2] }
+
+    @Test
+    fun muted_sendsNothingButLiveStateUpdates() {
+        // Test screen open: B must not act as "back" in Android, but the screen still shows it.
+        val p = pad()
+        p.setMuted(true)
+        p.update("L:jc2", PadInput(true, Btn.B))
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        assertTrue(sent(h, Native.EV_KEY, 304).none { it == 1 })
+        assertTrue(p.liveState()[0] and Btn.B != 0)
+    }
+
+    @Test
+    fun muting_releasesHeldButton() {
+        val p = pad()
+        p.update("L:jc2", PadInput(true, Btn.B))
+        p.setMuted(true)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        assertEquals(0, sent(h, Native.EV_KEY, 304).last())
+    }
+
+    @Test
+    fun muted_mouseDoesNotMove() {
+        val p = pad()
+        p.setMuted(true)
+        p.update("L:jc2", PadInput(true, Btn.SL, lx = 32767))
+        nowNs += 100_000_000L
+        p.tick()
+        val mouseH = sink.handleNamed("OmniPad Mouse")
+        assertTrue(sent(mouseH, Native.EV_REL, Codes.REL_X).none { it != 0 })
+    }
+
+    @Test
+    fun unmuting_resendsCurrentState() {
+        val p = pad()
+        p.setMuted(true)
+        p.update("L:jc2", PadInput(true, Btn.B))
+        p.setMuted(false)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        assertEquals(1, sent(h, Native.EV_KEY, 304).last())
+    }
+
     @Test
     fun playerPhys_isUsed() {
         pad(phys = "omnipad/p2")

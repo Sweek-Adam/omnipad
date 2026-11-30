@@ -286,6 +286,15 @@ class PlayerHub(
         motionPlaced.remove(key)?.let { pads[it]?.updateMotion(key, null) }
     }
 
+    /** Test screen open: every pad (current and future) sends nothing to Android. */
+    private var muted = false
+
+    @Synchronized
+    fun setMuted(on: Boolean) {
+        muted = on
+        pads.values.forEach { it.setMuted(on) }
+    }
+
     private fun padFor(slot: Int): VirtualPad? {
         pads[slot]?.let { return it }
         if (!running) return null
@@ -295,6 +304,7 @@ class PlayerHub(
         )
         pad.setPointer(speed, sensitivity)
         pad.motionAxes = motionAxes
+        pad.setMuted(muted)
         val router = RumbleRouter(rumbleTarget, clockMs = { clockNs() / 1_000_000 })
         router.setSettings(rumbleOn, rumbleIntensity)
         pad.onRumble = { strong, weak ->

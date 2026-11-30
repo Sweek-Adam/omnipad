@@ -55,6 +55,18 @@ import androidx.lifecycle.repeatOnLifecycle
  */
 @Composable
 fun TestScreen(running: Boolean, players: List<PlayerRow>, onVibrate: (Int) -> Unit, onBack: () -> Unit) {
+    // While this screen is visible the virtual pads send nothing to Android (B is not "back", A does not click...).
+    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            com.omnipad.BridgeForegroundService.setTestMode(true)
+            try {
+                kotlinx.coroutines.awaitCancellation()
+            } finally {
+                com.omnipad.BridgeForegroundService.setTestMode(false)
+            }
+        }
+    }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 6.dp) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -70,6 +82,11 @@ fun TestScreen(running: Boolean, players: List<PlayerRow>, onVibrate: (Int) -> U
                 Text(stringResource(R.string.test_start_hint), style = MaterialTheme.typography.bodyLarge)
                 return@Column
             }
+            Text(
+                stringResource(R.string.test_muted_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             val active = players.filter { it.sources.isNotEmpty() }.ifEmpty { listOf(PlayerRow(1, emptyList(), emptySet())) }
             for (p in active) PlayerTester(p, onVibrate)
         }

@@ -1,6 +1,7 @@
 package com.omnipad.shell
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayerHubTest {
@@ -184,6 +185,15 @@ class PlayerHubTest {
         h.startCalibration()
         h.update("R:jc2", PadInput(true, Btn.RS))
         assertEquals("R:jc2", h.calibrationTarget())
+    }
+
+    @Test
+    fun testMode_mutesPadsCreatedAfterwards() {
+        val h = hub()
+        h.setMuted(true)
+        h.update("L:jc2", PadInput(true, Btn.B))
+        val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
+        assertTrue(sink.events[pad1].orEmpty().none { it[0] == Native.EV_KEY && it[2] == 1 })
     }
 
     @Test

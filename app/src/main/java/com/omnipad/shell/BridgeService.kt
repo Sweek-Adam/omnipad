@@ -53,6 +53,7 @@ class BridgeService : IBridge.Stub() {
         h.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         h.players.mergeAll = c.mergeAll
         h.players.gesturesEnabled = gesturesEnabled
+        h.setMuted(testMode)
         h.setRemap(Remap.parse(c.remap))
         h.setMotionAxes(MotionAxes.parse(c.motionAxes))
         h.setStickCals(StickCals.parse(c.stickCals))
@@ -158,6 +159,13 @@ class BridgeService : IBridge.Stub() {
 
     /** Remembered so a hub created later (start) gets the current value. */
     @Volatile private var gesturesEnabled = false
+
+    @Volatile private var testMode = false
+
+    override fun setTestMode(on: Boolean) {
+        testMode = on
+        hub?.setMuted(on)
+    }
 
     override fun setGesturesEnabled(enabled: Boolean) {
         gesturesEnabled = enabled

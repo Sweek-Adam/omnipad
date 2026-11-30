@@ -450,6 +450,7 @@ class VirtualPad(
         axes[Codes.ABS_HAT0Y] = on(Btn.DOWN) - on(Btn.UP)
         live = intArrayOf(b, dlx, dly, drx, dry, lt.coerceIn(0, 255), rt.coerceIn(0, 255))
 
+        if (muted) return // liveState is up to date; nothing reaches Android
         val events = ArrayList<Int>()
         for ((code, v) in keys) if (lastKeys[code] != v) { events += listOf(Native.EV_KEY, code, v); lastKeys[code] = v }
         for ((code, v) in axes) if (lastAxes[code] != v) { events += listOf(Native.EV_ABS, code, v); lastAxes[code] = v }
@@ -458,7 +459,44 @@ class VirtualPad(
         pointerStep(clockNs())
     }
 
+    /** True while the test screen is open: the pad and the pointer send nothing, liveState still updates. */
+    private var muted = false
+
+    /**
+     * Mutes (or unmutes) everything this pad sends to Android. Muting releases what is held so nothing stays
+     * pressed; unmuting sends the current state again.
+     */
+    @Synchronized
+    fun setMuted(on: Boolean) {
+        if (muted == on) return
+        if (on) {
+            releaseAll()
+            muted = true
+        } else {
+            muted = false
+            flush(0, 0)
+        }
+    }
+
+    private fun releaseAll() {
+        if (fd >= 0) {
+            val ev = ArrayList<Int>()
+            for ((code, v) in lastKeys) if (v != 0) { ev += listOf(Native.EV_KEY, code, 0); lastKeys[code] = 0 }
+            for ((code, v) in lastAxes) if (v != 0) { ev += listOf(Native.EV_ABS, code, 0); lastAxes[code] = 0 }
+            if (ev.isNotEmpty()) sink.emit(fd, ev.toIntArray())
+        }
+        accX = 0.0; accY = 0.0; accWheel = 0.0; accHWheel = 0.0; pendingDx = 0.0; pendingDy = 0.0
+        if (mouseFd >= 0) {
+            val ev = ArrayList<Int>()
+            if (sentLeft != 0) { ev += listOf(Native.EV_KEY, Codes.BTN_LEFT, 0); sentLeft = 0 }
+            if (sentRight != 0) { ev += listOf(Native.EV_KEY, Codes.BTN_RIGHT, 0); sentRight = 0 }
+            if (ev.isNotEmpty()) sink.emit(mouseFd, ev.toIntArray())
+        }
+        if (touchFd >= 0 && touching) liftFinger()
+    }
+
     private fun pointerStep(nowNs: Long) {
+        if (muted) { lastTick = nowNs; return }
         val dt = if (lastTick == 0L) 0.0 else ((nowNs - lastTick) / 1e9).coerceIn(0.0, 0.05)
         lastTick = nowNs
         if (mouseFd >= 0) mouseStep(dt) else if (touchFd >= 0) touchStep(dt)

@@ -38,6 +38,8 @@ interface IBridge {
     int[] rawSticks(String key) = 17;
     /** SL+SR / L+R gestures on or off (on only while the OmniPad app is on screen). */
     void setGesturesEnabled(boolean enabled) = 18;
+    /** Test screen open: the virtual pads send nothing to Android (live state still updates). */
+    void setTestMode(boolean on) = 19;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }
