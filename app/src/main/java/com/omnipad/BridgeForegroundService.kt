@@ -142,6 +142,7 @@ class BridgeForegroundService : Service() {
     @Volatile private var bridge: IBridge? = null
     private var config: BridgeConfig? = null
     private var switch2: Switch2JoyCons? = null
+    private var jc1Leds: JoyCon1Leds? = null
     private val appLog = ArrayDeque<String>()
 
     private val userServiceArgs by lazy {
@@ -190,6 +191,10 @@ class BridgeForegroundService : Service() {
 
         override fun onPlayerLedBlink(side: Int, player: Int) {
             switch2?.blinkPlayerLed(side, player)
+        }
+
+        override fun onJoyCon1Led(side: Int, player: Int) {
+            main.post { jc1Leds?.set(side, player) }
         }
     }
 
@@ -253,6 +258,8 @@ class BridgeForegroundService : Service() {
         val c = intent?.getBundleExtra(EXTRA_CONFIG)?.let { BridgeConfig.fromBundle(it) } ?: ConfigStore.load(this)
         switch2?.stop()
         switch2 = null
+        jc1Leds?.close()
+        jc1Leds = if (c.switch1) JoyCon1Leds(this) else null
         config = c
         _running.value = true
 
@@ -341,6 +348,8 @@ class BridgeForegroundService : Service() {
         silenceRumble()
         switch2?.stop()
         switch2 = null
+        jc1Leds?.close()
+        jc1Leds = null
         bridge?.let { b -> Thread { runCatching { b.stop() } }.start() }
         if (bridge != null || config != null) {
             runCatching { Shizuku.unbindUserService(userServiceArgs, connection, true) }

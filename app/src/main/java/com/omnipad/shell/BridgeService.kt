@@ -60,7 +60,11 @@ class BridgeService : IBridge.Stub() {
         h.onPlayer = { key, slot ->
             when {
                 key.endsWith(":jc2") -> runCatching { callback?.onPlayerLed(if (key.startsWith("L:")) 0 else 1, slot) }
-                key.contains(":jc1:") -> reader?.setPlayerLed(key, slot)
+                key.contains(":jc1:") -> {
+                    // sysfs is often not writable from the shell (Samsung): the app sets it through Android.
+                    reader?.setPlayerLed(key, slot)
+                    runCatching { callback?.onJoyCon1Led(if (key.startsWith("L:")) 0 else 1, slot) }
+                }
             }
         }
         h.onGesture = {

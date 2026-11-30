@@ -8,4 +8,6 @@ interface IBridgeCallback {
     oneway void onPlayerLed(int side, int player);
     // Blink the player LEDs of a Joy-Con 2 briefly (gesture done).
     oneway void onPlayerLedBlink(int side, int player);
+    // Player number (1..4) to show on a Joy-Con 1 (side 0 = left, 1 = right), set by the app through Android.
+    oneway void onJoyCon1Led(int side, int player);
 }
