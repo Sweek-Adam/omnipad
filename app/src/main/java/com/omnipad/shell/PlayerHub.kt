@@ -337,10 +337,21 @@ class PlayerHub(
     /** Test screen open: every pad (current and future) sends nothing to Android. */
     private var muted = false
 
+    /** A touch layout is active: player 1's pad is muted, its logical state drives the touches (TouchInjector). */
+    private var touchMuted = false
+
+    private fun mutedFor(slot: Int) = muted || (touchMuted && slot == 1)
+
     @Synchronized
     fun setMuted(on: Boolean) {
         muted = on
-        pads.values.forEach { it.setMuted(on) }
+        pads.forEach { (slot, pad) -> pad.setMuted(mutedFor(slot)) }
+    }
+
+    @Synchronized
+    fun setTouchMuted(on: Boolean) {
+        touchMuted = on
+        pads[1]?.setMuted(mutedFor(1))
     }
 
     private fun padFor(slot: Int): VirtualPad? {
@@ -355,7 +366,7 @@ class PlayerHub(
         pad.setTurbo(turboButtons, turboRate)
         pad.setGyroAim(gyroAimMode, gyroAimSensitivity)
         pad.motionAxes = motionAxes
-        pad.setMuted(muted)
+        pad.setMuted(mutedFor(slot))
         val router = RumbleRouter(rumbleTarget, clockMs = { clockNs() / 1_000_000 })
         router.setSettings(rumbleOn, rumbleIntensity)
         pad.onRumble = { strong, weak ->

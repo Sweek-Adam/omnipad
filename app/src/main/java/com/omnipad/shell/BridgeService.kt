@@ -1,6 +1,7 @@
 package com.omnipad.shell
 
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import com.omnipad.BridgeConfig
 import com.omnipad.IBridge
 import com.omnipad.IBridgeCallback
@@ -81,6 +82,7 @@ class BridgeService : IBridge.Stub() {
         h.players.mergeAll = c.mergeAll
         h.players.gesturesEnabled = gesturesEnabled
         h.setMuted(testMode)
+        h.setTouchMuted(touchActive)
         h.setRemap(Remap.parse(c.remap))
         h.setMotionAxes(MotionAxes.parse(c.motionAxes))
         h.setStickCals(StickCals.parse(c.stickCals))
@@ -152,6 +154,49 @@ class BridgeService : IBridge.Stub() {
     }
 
     override fun foregroundPackage(): String = ForegroundApp.packageName()
+
+    /** True while a touch layout drives the touches (player 1's pad muted); kept for a hub created later. */
+    @Volatile private var touchActive = false
+
+    private val touch = TouchInjector(
+        state = { hub?.liveState(1) },
+        onActive = { on -> touchActive = on; hub?.setTouchMuted(on) },
+        log = ::log,
+    )
+
+    override fun setTouchLayouts(layouts: String) {
+        touch.setLayouts(decodeTouchLayouts(layouts))
+    }
+
+    /** Last PNG captured, for [screenshotPart] when the app's file descriptor could not be written. */
+    @Volatile private var lastScreenshot = ByteArray(0)
+
+    override fun screenshot(file: ParcelFileDescriptor): Int {
+        val rotation = DisplayGeometry.rotation().coerceAtLeast(0)
+        val png = runCatching {
+            val p = ProcessBuilder("screencap", "-p").start()
+            p.outputStream.close()
+            val bytes = p.inputStream.use { it.readBytes() }
+            p.waitFor()
+            bytes.takeIf { p.exitValue() == 0 && it.isNotEmpty() }
+        }.getOrNull()
+        if (png == null) {
+            runCatching { file.close() }
+            return -1
+        }
+        lastScreenshot = png
+        val written = runCatching {
+            ParcelFileDescriptor.AutoCloseOutputStream(file).use { it.write(png) }
+        }.isSuccess
+        if (!written) runCatching { file.close() }
+        return rotation
+    }
+
+    override fun screenshotPart(offset: Int): ByteArray {
+        val png = lastScreenshot
+        if (offset < 0 || offset >= png.size) return ByteArray(0)
+        return png.copyOfRange(offset, minOf(png.size, offset + 256 * 1024))
+    }
 
     override fun recenterGyro() {
         hub?.recenterGyro()
@@ -283,6 +328,7 @@ class BridgeService : IBridge.Stub() {
     }
 
     override fun destroy() {
+        touch.stop()
         stopInternal()
         exitProcess(0)
     }

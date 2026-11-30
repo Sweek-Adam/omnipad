@@ -1,6 +1,7 @@
 package com.omnipad;
 
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
 import com.omnipad.IBridgeCallback;
 
 interface IBridge {
@@ -44,6 +45,19 @@ interface IBridge {
     boolean testRumble(int slot) = 20;
     /** Package of the app in front (focused task), "" when unknown. */
     String foregroundPackage() = 21;
+    /**
+     * Touch layouts of the apps whose per-app rule has touch on ("package<TAB>layout" lines, shell.TouchMapping;
+     * "" = none). The shell checks the app in front itself and injects touches while one of them is there.
+     */
+    oneway void setTouchLayouts(String layouts) = 22;
+    /**
+     * Screenshot (screencap -p, PNG) written into [file] (opened for writing by the app), which is closed afterwards.
+     * Returns the display rotation (0..3), or -1 when the capture failed. The PNG is also kept in the shell: if
+     * the file is empty (the shell could not write to it), read it with screenshotPart.
+     */
+    int screenshot(in ParcelFileDescriptor file) = 23;
+    /** Up to 256 KB of the last screenshot from [offset] (empty at the end or when there is none). */
+    byte[] screenshotPart(int offset) = 24;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }
