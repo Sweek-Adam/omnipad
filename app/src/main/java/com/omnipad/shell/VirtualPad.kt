@@ -87,6 +87,10 @@ class VirtualPad(
     // Gyro aim (live adjustable): the motion of the player's controllers added to the right stick.
     private var gyroAimMode = GYRO_AIM_OFF
     private var gyroAimSensitivity = 5
+    /** When (ms, clockNs) the motion sample in [lastMotionValue] arrived; older than [AIM_MAX_AGE_MS] = not aimed. */
+    private var lastMotionAtMs = 0L
+    /** True when the last flush added gyro aim, so a tick recentres it once the sample is too old. */
+    private var aimApplied = false
 
     // Select used as a "mouse shift" on full controllers
     private class Shift(val downAt: Long, var used: Boolean = false)
@@ -230,6 +234,7 @@ class VirtualPad(
         val oriented = motionAxes.forType(MotionAxes.typeOf(key)).apply(m)
         val corrected = gyroBiases.getOrPut(key) { GyroBias() }.feed(oriented)
         lastMotionValue = corrected // also used by the DSU server, even without a motion node (Xbox profile)
+        lastMotionAtMs = clockNs() / 1_000_000
         if (gyroAimMode != GYRO_AIM_OFF) flush(0, 0) // the right stick follows the new rotation speed
         if (motionFd < 0) return
         val v = MotionEncoder.toEvents(corrected)
@@ -368,6 +373,8 @@ class VirtualPad(
     @Synchronized
     fun tick() {
         checkMotionLost()
+        // A stalled source (no new sample, no input change): what gyro aim added goes back to the centre.
+        if (aimApplied && !aimFresh()) flush(0, 0)
         if (selectPulseUntil != 0L && System.currentTimeMillis() >= selectPulseUntil) {
             selectPulseUntil = 0; flush(0, 0)
         } else if (turboSince.isNotEmpty()) {
@@ -526,7 +533,8 @@ class VirtualPad(
         // is not swallowed by the stick dead zone.
         var (drx, dry) = shapeStick(rx, ry, stickDeadzonePct, stickExponent)
         val m = lastMotionValue
-        if (aiming && m != null) {
+        aimApplied = aiming && m != null && aimFresh()
+        if (aimApplied && m != null) {
             val (gx, gy) = gyroToStick(m.gx, m.gy, gyroAimSensitivity)
             drx = (drx + gx).coerceIn(-32767, 32767)
             dry = (dry + gy).coerceIn(-32767, 32767)
@@ -547,6 +555,8 @@ class VirtualPad(
 
         pointerStep(clockNs())
     }
+
+    private fun aimFresh() = clockNs() / 1_000_000 - lastMotionAtMs <= AIM_MAX_AGE_MS
 
     /**
      * Turbo buttons held in [b] that are in their "released" half-period now. Remembers when each turbo button
@@ -745,6 +755,8 @@ class VirtualPad(
         const val CURSOR_TOUCHPAD = 1
         /** Gyro aim modes (BridgeConfig.gyroAimMode). */
         const val GYRO_AIM_OFF = 0
+        /** A motion sample older than this no longer aims (lost or stalled source). */
+        const val AIM_MAX_AGE_MS = 150L
         const val GYRO_AIM_ALWAYS = 1
         const val GYRO_AIM_ZL = 2
 

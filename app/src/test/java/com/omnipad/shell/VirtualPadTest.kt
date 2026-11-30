@@ -406,6 +406,34 @@ class VirtualPadTest {
     }
 
     @Test
+    fun gyroAim_staleSample_stopsAimingOnTheNextTick() {
+        // The source stalls (no new sample, no button change): the aim must not stay deflected.
+        val p = pad()
+        p.setStickShape(0, 1.0)
+        p.setGyroAim(VirtualPad.GYRO_AIM_ALWAYS, 5)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, 0))
+        p.updateMotion("R:jc2", jc2Gyro(0f, 50f))
+        assertTrue(sent(h, Native.EV_ABS, Codes.ABS_RX).last() < -10000)
+        nowNs += 200_000_000L
+        p.tick()
+        assertEquals(0, sent(h, Native.EV_ABS, Codes.ABS_RX).last())
+    }
+
+    @Test
+    fun gyroAim_staleSample_isNotAddedOnAnInputUpdate() {
+        val p = pad()
+        p.setStickShape(0, 1.0)
+        p.setGyroAim(VirtualPad.GYRO_AIM_ALWAYS, 5)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, 0))
+        p.updateMotion("R:jc2", jc2Gyro(0f, 50f))
+        nowNs += 200_000_000L
+        p.update("R:jc2", PadInput(true, Btn.A))
+        assertEquals(0, sent(h, Native.EV_ABS, Codes.ABS_RX).last())
+    }
+
+    @Test
     fun gyroAim_withoutMotion_rightStickUnchanged() {
         // A controller without gyroscope: no motion sample ever, the right stick is the real one.
         val p = pad()
