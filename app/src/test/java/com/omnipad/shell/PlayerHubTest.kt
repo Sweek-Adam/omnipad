@@ -176,4 +176,33 @@ class PlayerHubTest {
         h.setRemap(Remap.parse(r.serialize()))
         assertEquals(after, calls)
     }
+
+    @Test
+    fun stickClick_selectsSource() {
+        val h = hub()
+        h.update("L:jc2", PadInput(true)); h.update("R:jc2", PadInput(true))
+        h.startCalibration()
+        h.update("R:jc2", PadInput(true, Btn.RS))
+        assertEquals("R:jc2", h.calibrationTarget())
+    }
+
+    @Test
+    fun rawMotion_isBeforeOrientation() {
+        val h = PlayerHub(
+            Profile.forId(Profile.DUALSENSE), false, VirtualPad.CURSOR_MOUSE, motion = true,
+            sink = countingSink, clockNs = { nowNs }, ticker = false, rumbleTarget = noRumble,
+        ).also { it.start() }
+        h.update("R:jc2", PadInput(true))
+        h.updateMotion("R:jc2", Motion(0f, 0f, 1f, 0f, 0f, 0f))
+        assertEquals(listOf(0f, 0f, 1f, 0f, 0f, 0f), h.rawMotion("R:jc2")!!.toList())
+    }
+
+    @Test
+    fun stickCalibration_isApplied() {
+        val h = hub()
+        h.setStickCals(StickCals(mapOf("pad.L" to StickCal(2000, 0, -30000, 12000, -32767, 32767))))
+        h.update("F:pad:/dev/input/event9", PadInput(true, 0, lx = 12000))
+        val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
+        assertEquals(true, sink.emitted(pad1, Native.EV_ABS, Codes.ABS_X).last() > 32000)
+    }
 }

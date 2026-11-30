@@ -24,6 +24,10 @@ data class BridgeConfig(
     val dsu: Boolean = false,
     /** UI language ("fr", "en"…) for the shell service's texts. */
     val lang: String = "en",
+    /** Gyro orientation per controller type (shell.MotionAxes text). */
+    val motionAxes: String = "",
+    /** Stick calibrations per controller type and stick (shell.StickCals text). */
+    val stickCals: String = "",
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -32,6 +36,7 @@ data class BridgeConfig(
         "rumbleEnabled" to rumbleEnabled, "rumbleIntensity" to rumbleIntensity,
         "phoneRumbleFallback" to phoneRumbleFallback, "motionEnabled" to motionEnabled,
         "mergeAll" to mergeAll, "autoStart" to autoStart, "remap" to remap, "dsu" to dsu, "lang" to lang,
+        "motionAxes" to motionAxes, "stickCals" to stickCals,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -61,6 +66,8 @@ data class BridgeConfig(
                 str("remap", defaults.remap),
                 bool("dsu", defaults.dsu),
                 str("lang", defaults.lang),
+                str("motionAxes", defaults.motionAxes),
+                str("stickCals", defaults.stickCals),
             )
         }
 

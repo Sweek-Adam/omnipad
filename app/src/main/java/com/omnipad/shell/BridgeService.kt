@@ -53,6 +53,8 @@ class BridgeService : IBridge.Stub() {
         h.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         h.players.mergeAll = c.mergeAll
         h.setRemap(Remap.parse(c.remap))
+        h.setMotionAxes(MotionAxes.parse(c.motionAxes))
+        h.setStickCals(StickCals.parse(c.stickCals))
         h.onPlayer = { key, slot ->
             when {
                 key.endsWith(":jc2") -> runCatching { callback?.onPlayerLed(if (key.startsWith("L:")) 0 else 1, slot) }
@@ -123,6 +125,8 @@ class BridgeService : IBridge.Stub() {
         hub?.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         hub?.setMergeAll(c.mergeAll)
         hub?.setRemap(Remap.parse(c.remap))
+        hub?.setMotionAxes(MotionAxes.parse(c.motionAxes))
+        hub?.setStickCals(StickCals.parse(c.stickCals))
     }
 
     override fun setCallback(cb: IBridgeCallback?) {
@@ -144,6 +148,12 @@ class BridgeService : IBridge.Stub() {
     override fun batteries(): String = org.json.JSONObject(reader?.batteries().orEmpty() as Map<*, *>).toString()
 
     override fun liveState(slot: Int): IntArray = hub?.liveState(slot) ?: IntArray(0)
+
+    override fun startCalibration() { hub?.startCalibration() }
+    override fun stopCalibration() { hub?.stopCalibration() }
+    override fun calibrationTarget(): String = hub?.calibrationTarget() ?: ""
+    override fun rawMotion(key: String): FloatArray = hub?.rawMotion(key) ?: FloatArray(0)
+    override fun rawSticks(key: String): IntArray = hub?.rawSticks(key) ?: IntArray(0)
 
     override fun playerAction(action: String, a: Int, b: Int) {
         hub?.playerAction(action, a, b)

@@ -28,6 +28,10 @@ class PlayerHub(
     private val placed = HashMap<String, Pair<Int, String>>() // source → (slot, key used on that pad)
     private val motionPlaced = HashMap<String, Int>()
     @Volatile private var remap = Remap.IDENTITY
+    @Volatile private var stickCals = StickCals(emptyMap())
+    @Volatile private var motionAxes = MotionAxes(emptyMap())
+    @Volatile private var calibrating = false
+    @Volatile private var calibrationTarget: String? = null
     private var speed = 1500
     private var sensitivity = 5
     private var rumbleOn = true
@@ -73,6 +77,39 @@ class PlayerHub(
     fun setRumble(enabled: Boolean, intensity: Int) {
         rumbleOn = enabled; rumbleIntensity = intensity
         routers.values.forEach { it.setSettings(enabled, intensity) }
+    }
+
+    /** Calibration assistant: the next source whose stick is clicked becomes the target. */
+    @Synchronized
+    fun startCalibration() { calibrating = true; calibrationTarget = null }
+
+    @Synchronized
+    fun stopCalibration() { calibrating = false; calibrationTarget = null }
+
+    fun calibrationTarget(): String? = calibrationTarget
+
+    /** Raw motion of a source (before orientation), or null. */
+    @Synchronized
+    fun rawMotion(key: String): FloatArray? {
+        val m = motionPlaced[key]?.let { pads[it]?.rawMotion(key) } ?: return null
+        return floatArrayOf(m.ax, m.ay, m.az, m.gx, m.gy, m.gz)
+    }
+
+    /** Raw sticks of a source (before stick calibration and remap): [lx, ly, rx, ry], or null. */
+    @Synchronized
+    fun rawSticks(key: String): IntArray? = inputs[key]?.let { intArrayOf(it.lx, it.ly, it.rx, it.ry) }
+
+    @Synchronized
+    fun setStickCals(c: StickCals) {
+        if (c.serialize() == stickCals.serialize()) return
+        stickCals = c
+        rerouteAll()
+    }
+
+    @Synchronized
+    fun setMotionAxes(a: MotionAxes) {
+        motionAxes = a
+        pads.values.forEach { it.motionAxes = a }
     }
 
     /** Active remap profile; applied to every source before routing (gestures still read raw buttons). */
@@ -159,7 +196,12 @@ class PlayerHub(
             rejected.remove(key)
             onPlayer?.invoke(key, slot)
         }
+        val prevButtons = inputs[key]?.buttons ?: 0
         inputs[key] = input
+        if (calibrating && calibrationTarget == null) {
+            val clicked = input.buttons and (Btn.LS or Btn.RS) and prevButtons.inv()
+            if (clicked != 0) calibrationTarget = key
+        }
         val gesture = players.onButtons(key, input.buttons, clockNs() / 1_000_000)
         if (gesture != null) { rerouteAll(); onGesture?.invoke(gesture) } else route(key)
     }
@@ -208,13 +250,23 @@ class PlayerHub(
         val prev = placed[key]
         if (prev != null && prev != slot to padKey) pads[prev.first]?.update(prev.second, null)
         placed[key] = slot to padKey
+        val calibrated = calibrateSticks(key, input)
         // Buttons are remapped before the sideways turn; stick options after it (on the stick the game sees).
         val out = if (side) {
-            remap.applySidewaysStick(sideways(remap.applyButtons(input), kindOf(key) == SourceKind.JOYCON_LEFT))
+            remap.applySidewaysStick(sideways(remap.applyButtons(calibrated), kindOf(key) == SourceKind.JOYCON_LEFT))
         } else {
-            remap.apply(input)
+            remap.apply(calibrated)
         }
         pad.update(padKey, out)
+    }
+
+    /** Applies the saved stick calibration of this controller type ("<type>.L" / "<type>.R"). */
+    private fun calibrateSticks(key: String, input: PadInput): PadInput {
+        val type = MotionAxes.typeOf(key)
+        var out = input
+        stickCals.forKey("$type.L")?.apply(input.lx, input.ly)?.let { (x, y) -> out = out.copy(lx = x, ly = y) }
+        stickCals.forKey("$type.R")?.apply(input.rx, input.ry)?.let { (x, y) -> out = out.copy(rx = x, ry = y) }
+        return out
     }
 
     private fun unroute(key: String) {
@@ -230,6 +282,7 @@ class PlayerHub(
             ticker = ticker, motion = motion, withPointer = slot == 1,
         )
         pad.setPointer(speed, sensitivity)
+        pad.motionAxes = motionAxes
         val router = RumbleRouter(rumbleTarget, clockMs = { clockNs() / 1_000_000 })
         router.setSettings(rumbleOn, rumbleIntensity)
         pad.onRumble = { strong, weak ->

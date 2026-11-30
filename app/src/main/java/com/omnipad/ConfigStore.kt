@@ -27,6 +27,8 @@ object ConfigStore {
             remap = RemapStore.activeText(context),
             dsu = p.getBoolean("dsu", false),
             lang = context.resources.configuration.locales[0].language,
+            motionAxes = p.getString("motionAxes", "") ?: "",
+            stickCals = p.getString("stickCals", "") ?: "",
         )
     }
 }

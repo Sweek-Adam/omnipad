@@ -51,6 +51,14 @@ class VirtualPad(
     private var lastMotionKey: String? = null
     private var lastAccel = intArrayOf(0, 0, 0)
     private var lastMotionValue: Motion? = null
+    private val rawMotion = HashMap<String, Motion>()
+
+    /** Orientation per controller type (calibrated in the app); defaults match the measured Joy-Con 2. */
+    @Volatile var motionAxes = MotionAxes(emptyMap())
+
+    /** Last raw (un-oriented) motion of a source, for the calibration assistant. */
+    @Synchronized
+    fun rawMotion(key: String): Motion? = rawMotion[key]
 
     /** Last motion sample sent (oriented, drift removed), for the DSU server; gyro 0 once the source is lost. */
     @Synchronized
@@ -174,18 +182,13 @@ class VirtualPad(
     /** New motion sample from a source (null = the source went away). Only the chosen source is emitted. */
     @Synchronized
     fun updateMotion(key: String, m: Motion?) {
-        if (m == null) { motionSelector.remove(key); checkMotionLost(); return }
+        if (m == null) { motionSelector.remove(key); rawMotion.remove(key); checkMotionLost(); return }
+        rawMotion[key] = m
         motionSelector.update(key, m)
         if (motionSelector.currentKey() != key) return
         lastMotionKey = key
-        val frame = when {
-            key.startsWith("R:") && key.contains("jc2") -> MotionFrame.JOYCON2_RIGHT
-            key.startsWith("L:") && key.contains("jc2") -> MotionFrame.JOYCON2_LEFT
-            key.startsWith("R:") -> MotionFrame.JOYCON_RIGHT
-            key.startsWith("L:") -> MotionFrame.JOYCON_LEFT
-            else -> MotionFrame.DUALSENSE
-        }
-        val corrected = gyroBiases.getOrPut(key) { GyroBias() }.feed(orient(m, frame))
+        val oriented = motionAxes.forType(MotionAxes.typeOf(key)).apply(m)
+        val corrected = gyroBiases.getOrPut(key) { GyroBias() }.feed(oriented)
         lastMotionValue = corrected // also used by the DSU server, even without a motion node (Xbox profile)
         if (motionFd < 0) return
         val v = MotionEncoder.toEvents(corrected)

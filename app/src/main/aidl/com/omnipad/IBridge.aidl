@@ -29,6 +29,13 @@ interface IBridge {
     String batteries() = 11;
     // What player [slot]'s virtual pad sends: [buttons, lx, ly, rx, ry, lt, rt, ax, ay, az, gx, gy, gz] (empty if none).
     int[] liveState(int slot) = 12;
+    // Calibration assistant: the next controller whose stick is clicked becomes the target ("" = none yet).
+    void startCalibration() = 13;
+    void stopCalibration() = 14;
+    String calibrationTarget() = 15;
+    // Raw motion [ax, ay, az (g), gx, gy, gz (deg/s)] and raw sticks [lx, ly, rx, ry] of a source (empty if unknown).
+    float[] rawMotion(String key) = 16;
+    int[] rawSticks(String key) = 17;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }
