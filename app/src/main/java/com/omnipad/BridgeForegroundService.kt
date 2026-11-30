@@ -240,6 +240,18 @@ class BridgeForegroundService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /**
+     * `adb shell dumpsys activity service com.omnipad/.BridgeForegroundService`: saved calibrations and the player
+     * layout, for support (a release build cannot be inspected otherwise). No personal data.
+     */
+    override fun dump(fd: java.io.FileDescriptor?, writer: java.io.PrintWriter, args: Array<out String>?) {
+        val c = ConfigStore.load(this)
+        writer.println("OmniPad ${BuildConfig.VERSION_NAME} running=${_running.value} connected=${_connected.value}")
+        writer.println("motionAxes=${c.motionAxes}")
+        writer.println("stickCals=${c.stickCals}")
+        writer.println("players=${_players.value}")
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_NEXT_PROFILE) {
             val names = RemapStore.profiles(this).map { it.name }
