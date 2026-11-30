@@ -601,6 +601,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 CalibrationsCard(connected) { calibration.value = it }
+
+                com.omnipad.ui.LedsCard()
             }
             Spacer(Modifier.padding(8.dp))
         }

@@ -376,6 +376,11 @@
     <string name="test_battery">Battery: %1$s</string>
     <string name="main_configurations">Configurations</string>
     <string name="config_title">Configurations</string>
+    <string name="card_leds_title">Lights</string>
+    <string name="card_leds_home">Blue ring around the Home button (right Joy-Con 1)</string>
+    <string name="card_leds_hint">The player lights follow the player number. Only the right Joy-Con 1 has a Home ring; the change applies right away.</string>
+    <string name="card_leds_summary_on">Home ring on</string>
+    <string name="card_leds_summary_off">Home ring off</string>
     <string name="card_calib_title">Calibrations</string>
     <string name="card_calib_gyro">Calibrate the gyroscope</string>
     <string name="card_calib_sticks">Calibrate the sticks</string>

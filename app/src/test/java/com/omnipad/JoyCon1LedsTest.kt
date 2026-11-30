@@ -17,23 +17,29 @@ class JoyCon1LedsTest {
     @Test
     fun player2_lightsTheFirstTwoLeds() {
         assertEquals(
-            mapOf(0 to true, 1 to false, 3 to true, 4 to false),
+            mapOf(0 to true, 1 to false, 2 to false, 3 to true, 4 to false),
             jc1LedStates(2, names),
         )
     }
 
     @Test
     fun player4_lightsAllFour() {
-        assertEquals(mapOf(0 to true, 1 to true, 3 to true, 4 to true), jc1LedStates(4, names))
+        assertEquals(mapOf(0 to true, 1 to true, 2 to false, 3 to true, 4 to true), jc1LedStates(4, names))
     }
 
     @Test
-    fun homeRing_isLeftAlone() {
-        assertEquals(false, jc1LedStates(1, names).containsKey(2))
+    fun homeRing_isTurnedOff() {
+        // The driver may light the blue Home ring at connection; on a Switch it stays off.
+        assertEquals(false, jc1LedStates(1, names)[2])
     }
 
     @Test
     fun noPlayerLeds_givesNothing() {
         assertEquals(emptyMap<Int, Boolean>(), jc1LedStates(1, listOf("battery", "foo")))
+    }
+
+    @Test
+    fun homeRing_canBeTurnedOn() {
+        assertEquals(true, jc1LedStates(1, names, homeRing = true)[2])
     }
 }

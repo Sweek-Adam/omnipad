@@ -164,6 +164,14 @@ JNI(evdevName)(JNIEnv *env, jclass clazz, jint fd) {
 }
 
 JNIEXPORT jstring JNICALL
+JNI(evdevUniq)(JNIEnv *env, jclass clazz, jint fd) {
+    char uniq[256];
+    memset(uniq, 0, sizeof(uniq));
+    if (ioctl(fd, EVIOCGUNIQ(sizeof(uniq) - 1), uniq) < 0) uniq[0] = 0;
+    return (*env)->NewStringUTF(env, uniq);
+}
+
+JNIEXPORT jstring JNICALL
 JNI(evdevPhys)(JNIEnv *env, jclass clazz, jint fd) {
     char phys[256];
     memset(phys, 0, sizeof(phys));

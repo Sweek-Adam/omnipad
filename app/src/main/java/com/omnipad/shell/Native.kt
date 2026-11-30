@@ -14,6 +14,8 @@ object Native {
     @JvmStatic external fun evdevId(fd: Int): IntArray
     @JvmStatic external fun evdevName(fd: Int): String
     @JvmStatic external fun evdevPhys(fd: Int): String
+    /** Unique id of an event node (a Bluetooth controller's MAC address with hid-nintendo / hid-playstation). */
+    @JvmStatic external fun evdevUniq(fd: Int): String
     @JvmStatic external fun evdevHasCode(fd: Int, type: Int, code: Int): Boolean
     @JvmStatic external fun evdevAbsInfo(fd: Int, code: Int): IntArray
     @JvmStatic external fun evdevPoll(fds: IntArray, timeoutMs: Int, out: IntArray): Int

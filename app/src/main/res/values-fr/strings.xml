@@ -376,6 +376,11 @@
     <string name="test_battery">Batterie : %1$s</string>
     <string name="main_configurations">Configurations</string>
     <string name="config_title">Configurations</string>
+    <string name="card_leds_title">Voyants</string>
+    <string name="card_leds_home">Anneau bleu du bouton Home (Joy-Con 1 droite)</string>
+    <string name="card_leds_hint">Les voyants de joueur suivent le numéro du joueur. L\'anneau Home n\'existe que sur la Joy-Con 1 droite ; le changement s\'applique tout de suite.</string>
+    <string name="card_leds_summary_on">Anneau Home allumé</string>
+    <string name="card_leds_summary_off">Anneau Home éteint</string>
     <string name="card_calib_title">Calibrations</string>
     <string name="card_calib_gyro">Calibrer le gyroscope</string>
     <string name="card_calib_sticks">Calibrer les sticks</string>

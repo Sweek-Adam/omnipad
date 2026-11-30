@@ -21,6 +21,8 @@ class EvdevReader(
     private class Dev(val path: String, val fd: Int, val kind: Kind, val name: String, val layout: KeyLayout?) {
         /** For a motion node: the key of the button node of the same physical controller, once known. */
         var siblingKey: String? = null
+        /** Bluetooth address from the node's unique id (Joy-Con 1), or "". */
+        var uniq = ""
         var buttons = 0
         var lx = 0; var ly = 0; var rx = 0; var ry = 0
         var lt = -1; var rt = -1
@@ -243,6 +245,7 @@ class EvdevReader(
                 return motionDev(path, fd, if (left) Kind.MOTION_LEFT else Kind.MOTION_RIGHT, name)
             }
             return Dev(path, fd, if (left) Kind.JOYCON_LEFT else Kind.JOYCON_RIGHT, name, null)
+                .also { it.uniq = runCatching { Native.evdevUniq(fd) }.getOrDefault("") }
         }
         // Motion node of a real DualSense / DualShock 4 (hid-playstation / hid-sony).
         if (readGamepads && vendor == 0x054c && name.endsWith("Motion Sensors")) {
@@ -276,6 +279,12 @@ class EvdevReader(
             val n = led.name.substringAfterLast("player-", "").toIntOrNull() ?: continue
             runCatching { File(led, "brightness").writeText(if (n == player) "1" else "0") }
         }
+    }
+
+    /** Bluetooth address of a Joy-Con 1 source (its node's unique id), or null when unknown. */
+    fun btAddress(sourceKey: String): String? = synchronized(devices) {
+        devices.firstOrNull { it.key == sourceKey && !it.isMotion }?.uniq
+            ?.takeIf { it.matches(Regex("(?i)([0-9a-f]{2}:){5}[0-9a-f]{2}")) }
     }
 
     /** Battery percent per source key, from sysfs power_supply (refreshed every minute). */

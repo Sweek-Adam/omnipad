@@ -124,6 +124,12 @@ class BridgeForegroundService : Service() {
             Thread { runCatching { b.setTestMode(on) } }.start()
         }
 
+        /** Blue Home ring of right Joy-Con 1: applied right away when OmniPad runs (the setting is saved by the UI). */
+        fun setHomeRing(on: Boolean) {
+            val s = instance ?: return
+            s.main.post { s.jc1Leds?.setHomeRing(on) }
+        }
+
         /** Test screen "Vibration": rumbles player [slot]'s controllers. Blocking binder call (IO thread). */
         fun testRumble(slot: Int): Boolean = instance?.bridge?.let { b -> runCatching { b.testRumble(slot) }.getOrDefault(false) } ?: false
 

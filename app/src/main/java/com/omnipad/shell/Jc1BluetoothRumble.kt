@@ -31,12 +31,13 @@ fun jc1EnableVibrationPacket(counter: Int): String = "01%02X".format(counter and
 /**
  * Rumble for Joy-Con 1 sent straight over Bluetooth through Android's HID host, for phones whose hid-nintendo has
  * no force feedback (Samsung: the Joy-Con show no vibrator). Needs BLUETOOTH_PRIVILEGED, which the shell holds.
- * Started on the first rumble; the wanted level is re-sent every 50 ms (the Joy-Con stops otherwise), and the
- * Joy-Con are found by name ("Joy-Con (L)" / "Joy-Con (R)").
+ * Started on the first rumble; the wanted level is re-sent every 50 ms (the Joy-Con stops otherwise). Each
+ * Joy-Con is found by its Bluetooth address, or by name ("Joy-Con (L)" / "Joy-Con (R)") when the address is unknown.
  */
 class Jc1BluetoothRumble(private val log: (String) -> Unit) {
     private val lock = Object()
-    private val wanted = arrayOf(0 to 0, 0 to 0) // side (0 = left, 1 = right) → strong, weak
+    private val wanted = HashMap<String, Pair<Int, Int>>() // target (address, or "L" / "R") → strong, weak
+    private val tail = HashMap<String, Int>() // silent packets still to send after a stop
     @Volatile private var stopped = false
     @Volatile private var thread: Thread? = null
     private var proxy: BluetoothProfile? = null
@@ -44,11 +45,12 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
     private var counter = 0
     private val enabled = HashSet<String>()
 
-    /** Queues a rumble level for the left (0) or right (1) Joy-Con 1; 0/0 stops. */
-    fun rumble(side: Int, strong: Int, weak: Int): Boolean {
-        if (side !in 0..1 || stopped) return false
+    /** Queues a rumble level for the Joy-Con 1 at [address] (or any [left] / right one when null); 0/0 stops. */
+    fun rumble(address: String?, left: Boolean, strong: Int, weak: Int): Boolean {
+        if (stopped) return false
+        val target = address?.uppercase() ?: if (left) "L" else "R"
         synchronized(lock) {
-            wanted[side] = strong to weak
+            wanted[target] = strong to weak
             lock.notifyAll()
         }
         if (thread == null) synchronized(this) {
@@ -64,18 +66,18 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
 
     private fun run() {
         if (!connect()) return
-        val tail = IntArray(2) // silent packets still to send after a stop
         while (!stopped) {
-            val snap = synchronized(lock) { wanted.copyOf() }
+            val snap = synchronized(lock) { HashMap(wanted) }
             val joyCons = connectedJoyCons()
-            for (side in 0..1) {
-                val (s, w) = snap[side]
+            for ((target, level) in snap) {
+                val (s, w) = level
                 val active = s > 0 || w > 0
-                if (active) tail[side] = 3 else if (tail[side] > 0) tail[side]-- else continue
-                joyCons[side]?.forEach { send(it, if (active) s else 0, if (active) w else 0) }
+                val left = tail[target] ?: 0
+                if (active) tail[target] = 3 else if (left > 0) tail[target] = left - 1 else continue
+                joyCons.filter { matches(it, target) }.forEach { send(it.first, if (active) s else 0, if (active) w else 0) }
             }
             synchronized(lock) {
-                val idle = wanted.all { it.first <= 0 && it.second <= 0 } && tail.all { it == 0 }
+                val idle = wanted.values.all { it.first <= 0 && it.second <= 0 } && tail.values.all { it == 0 }
                 if (!stopped) lock.wait(if (idle) 0 else 50)
             }
         }
@@ -91,16 +93,18 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
         }
     }
 
-    /** Connected Joy-Con 1 by side; a Joy-Con that disconnects must be enabled again when it comes back. */
+    /** Connected HID devices with their names; a Joy-Con that disconnects must be enabled again when it comes back. */
     @android.annotation.SuppressLint("MissingPermission")
-    private fun connectedJoyCons(): Array<List<BluetoothDevice>?> {
+    private fun connectedJoyCons(): List<Pair<BluetoothDevice, String>> {
         val all = runCatching { proxy?.connectedDevices.orEmpty() }.getOrDefault(emptyList())
-        val names = all.associateWith { runCatching { it.name }.getOrNull().orEmpty() }
         enabled.retainAll(all.map { it.address }.toSet())
-        return arrayOf(
-            all.filter { names[it]!!.contains("Joy-Con (L)") },
-            all.filter { names[it]!!.contains("Joy-Con (R)") },
-        )
+        return all.map { it to runCatching { it.name }.getOrNull().orEmpty() }
+    }
+
+    private fun matches(device: Pair<BluetoothDevice, String>, target: String): Boolean = when (target) {
+        "L" -> device.second.contains("Joy-Con (L)")
+        "R" -> device.second.contains("Joy-Con (R)")
+        else -> device.first.address.equals(target, ignoreCase = true)
     }
 
     /**

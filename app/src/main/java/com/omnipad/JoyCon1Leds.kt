@@ -11,14 +11,14 @@ import android.os.Looper
 private val PLAYER_LED = Regex(":player-(\\d+)$")
 
 /**
- * Which of a Joy-Con 1's lights to turn on for [player]: index in [lightNames] → on/off. Only the four
- * "…:player-1..4" LEDs count (the blue "player-5" Home ring is left alone). Switch 1 style: player N
- * lights LEDs 1 to N.
+ * Which of a Joy-Con 1's lights to turn on for [player]: index in [lightNames] → on/off. The four
+ * "…:player-1..4" LEDs follow the Switch 1 style (player N lights LEDs 1 to N); the blue "player-5" Home ring of a
+ * right Joy-Con follows [homeRing] (off by default: the driver may light it at connection; on a Switch it stays off).
  */
-fun jc1LedStates(player: Int, lightNames: List<String>): Map<Int, Boolean> = buildMap {
+fun jc1LedStates(player: Int, lightNames: List<String>, homeRing: Boolean = false): Map<Int, Boolean> = buildMap {
     lightNames.forEachIndexed { i, name ->
         val n = PLAYER_LED.find(name)?.groupValues?.get(1)?.toIntOrNull() ?: return@forEachIndexed
-        if (n in 1..4) put(i, n <= player)
+        if (n in 1..4) put(i, n <= player) else if (n == 5) put(i, homeRing)
     }
 }
 
@@ -33,6 +33,9 @@ class JoyCon1Leds(context: Context) : InputManager.InputDeviceListener {
     private val sessions = HashMap<Int, LightsManager.LightsSession>()
     private val wanted = IntArray(2) // side (0 = left, 1 = right) → player, 0 = unknown
 
+    /** Blue ring around the Home button of a right Joy-Con 1 (setting "homeRing", off by default). */
+    private var homeRing = context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean(HOME_RING, false)
+
     init {
         input.registerInputDeviceListener(this, main)
     }
@@ -42,6 +45,12 @@ class JoyCon1Leds(context: Context) : InputManager.InputDeviceListener {
         if (side !in 0..1) return
         wanted[side] = player
         apply(side)
+    }
+
+    /** Lights or turns off the Home ring right away. Main thread. */
+    fun setHomeRing(on: Boolean) {
+        homeRing = on
+        apply(1)
     }
 
     private fun apply(side: Int) {
@@ -54,7 +63,7 @@ class JoyCon1Leds(context: Context) : InputManager.InputDeviceListener {
             runCatching {
                 val manager = dev.lightsManager
                 val lights = manager.lights
-                val states = jc1LedStates(player, lights.map { it.name })
+                val states = jc1LedStates(player, lights.map { it.name }, homeRing)
                 if (states.isEmpty()) return@runCatching
                 val request = LightsRequest.Builder()
                 for ((i, lit) in states) {
@@ -77,9 +86,11 @@ class JoyCon1Leds(context: Context) : InputManager.InputDeviceListener {
         sessions.clear()
     }
 
-    private companion object {
+    companion object {
+        const val HOME_RING = "homeRing"
+
         // Mono LEDs: Android writes the colour's alpha as the brightness (clamped to max_brightness = 1).
-        const val ON = 0xFF000000.toInt()
-        const val OFF = 0
+        private const val ON = 0xFF000000.toInt()
+        private const val OFF = 0
     }
 }
