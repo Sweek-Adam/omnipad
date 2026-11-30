@@ -202,8 +202,8 @@ class BridgeForegroundService : Service() {
             switch2?.blinkPlayerLed(side, player)
         }
 
-        override fun onJoyCon1Led(side: Int, player: Int) {
-            main.post { jc1Leds?.set(side, player) }
+        override fun onJoyCon1Led(side: Int, player: Int, deviceId: Int) {
+            main.post { jc1Leds?.set(side, player, deviceId) }
         }
     }
 

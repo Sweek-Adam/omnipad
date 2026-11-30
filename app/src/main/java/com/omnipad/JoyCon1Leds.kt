@@ -25,13 +25,15 @@ fun jc1LedStates(player: Int, lightNames: List<String>, homeRing: Boolean = fals
 /**
  * Player LEDs of Joy-Con 1 (Bluetooth, hid-nintendo). The shell cannot write their sysfs files on some phones
  * (Samsung), but Android exposes them as input-device lights that an app may drive through [LightsManager].
- * Joy-Con are matched by side from their name; the request is re-applied when a Joy-Con (re)appears.
+ * Each Joy-Con is matched by its Android input device (or by side as a fallback); requests are re-applied when a
+ * Joy-Con (re)appears.
  */
 class JoyCon1Leds(context: Context) : InputManager.InputDeviceListener {
     private val input = context.getSystemService(InputManager::class.java)
     private val main = Handler(Looper.getMainLooper())
     private val sessions = HashMap<Int, LightsManager.LightsSession>()
-    private val wanted = IntArray(2) // side (0 = left, 1 = right) → player, 0 = unknown
+    private val byDevice = HashMap<Int, Int>() // Android input device id → player
+    private val bySide = IntArray(2) // fallback when the device is unknown: side (0 = left, 1 = right) → player
 
     /** Blue ring around the Home button of a right Joy-Con 1 (setting "homeRing", off by default). */
     private var homeRing = context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean(HOME_RING, false)
@@ -40,44 +42,56 @@ class JoyCon1Leds(context: Context) : InputManager.InputDeviceListener {
         input.registerInputDeviceListener(this, main)
     }
 
-    /** Shows [player] (1..4) on the left (side 0) or right (side 1) Joy-Con 1. Main thread. */
-    fun set(side: Int, player: Int) {
-        if (side !in 0..1) return
-        wanted[side] = player
-        apply(side)
+    /**
+     * Shows [player] (1..4) on the Joy-Con 1 whose Android input device is [deviceId] (found by the shell from its
+     * Bluetooth address), or, when that is unknown (-1), on every left (side 0) / right (side 1) Joy-Con 1. Main thread.
+     */
+    fun set(side: Int, player: Int, deviceId: Int = -1) {
+        if (deviceId >= 0) byDevice[deviceId] = player else if (side in 0..1) bySide[side] = player
+        applyAll()
     }
 
     /** Lights or turns off the Home ring right away. Main thread. */
     fun setHomeRing(on: Boolean) {
         homeRing = on
-        apply(1)
+        applyAll()
     }
 
-    private fun apply(side: Int) {
-        val player = wanted[side]
-        if (player <= 0) return
-        val marker = if (side == 0) "Left Joy-Con" else "Right Joy-Con"
+    private fun applyAll() {
         for (id in input.inputDeviceIds) {
             val dev = input.getInputDevice(id) ?: continue
-            if (!dev.name.contains(marker) || dev.name.contains("IMU")) continue
-            runCatching {
-                val manager = dev.lightsManager
-                val lights = manager.lights
-                val states = jc1LedStates(player, lights.map { it.name }, homeRing)
-                if (states.isEmpty()) return@runCatching
-                val request = LightsRequest.Builder()
-                for ((i, lit) in states) {
-                    request.addLight(lights[i], LightState.Builder().setColor(if (lit) ON else OFF).build())
-                }
-                sessions.getOrPut(id) { manager.openSession() }.requestLights(request.build())
-            }
+            val player = byDevice[id] ?: sideOf(dev.name)?.let { bySide[it] } ?: continue
+            if (player > 0) applyTo(id, dev, player)
         }
     }
 
-    override fun onInputDeviceAdded(deviceId: Int) { apply(0); apply(1) }
+    /** Side of a Joy-Con 1 button node from its name, for devices the shell could not identify. */
+    private fun sideOf(name: String): Int? = when {
+        name.contains("IMU") -> null
+        name.contains("Left Joy-Con") -> 0
+        name.contains("Right Joy-Con") -> 1
+        else -> null
+    }
+
+    private fun applyTo(id: Int, dev: android.view.InputDevice, player: Int) {
+        runCatching {
+            val manager = dev.lightsManager
+            val lights = manager.lights
+            val states = jc1LedStates(player, lights.map { it.name }, homeRing)
+            if (states.isEmpty()) return@runCatching
+            val request = LightsRequest.Builder()
+            for ((i, lit) in states) {
+                request.addLight(lights[i], LightState.Builder().setColor(if (lit) ON else OFF).build())
+            }
+            sessions.getOrPut(id) { manager.openSession() }.requestLights(request.build())
+        }
+    }
+
+    override fun onInputDeviceAdded(deviceId: Int) = applyAll()
     override fun onInputDeviceChanged(deviceId: Int) {}
     override fun onInputDeviceRemoved(deviceId: Int) {
         sessions.remove(deviceId)?.let { runCatching { it.close() } }
+        byDevice.remove(deviceId)
     }
 
     fun close() {

@@ -71,7 +71,8 @@ class BridgeService : IBridge.Stub() {
                 key.contains(":jc1:") -> {
                     // sysfs is often not writable from the shell (Samsung): the app sets it through Android.
                     reader?.setPlayerLed(key, slot)
-                    runCatching { callback?.onJoyCon1Led(if (key.startsWith("L:")) 0 else 1, slot) }
+                    val deviceId = reader?.btAddress(key)?.let { AndroidInputIds.forAddress(it) } ?: -1
+                    runCatching { callback?.onJoyCon1Led(if (key.startsWith("L:")) 0 else 1, slot, deviceId) }
                 }
             }
         }
