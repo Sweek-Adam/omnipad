@@ -212,10 +212,11 @@ class BridgeService : IBridge.Stub() {
 
     override fun testRumble(slot: Int): Boolean {
         val h = hub ?: return false
-        if (!h.testRumble(slot, true)) return false
+        if (!h.testRumble(slot)) return false
+        // The pad holds the rumble for 500 ms then stops it; this explicit stop is a safety net.
         Thread {
-            Thread.sleep(500)
-            h.testRumble(slot, false)
+            Thread.sleep(600)
+            h.endTestRumble(slot)
         }.start()
         return true
     }

@@ -269,6 +269,23 @@ class VirtualPad(
         }, "virtual-pad-rumble").apply { isDaemon = true; start() }
     }
 
+    /** End (ms, same clock) of a test-screen rumble, which the polls report instead of the game's rumble. */
+    @Volatile private var testUntilMs = 0L
+
+    /** Test screen "Vibration": full rumble for [ms], held against the 10 ms polls, then back to the game's level. */
+    fun testRumble(ms: Long) {
+        testUntilMs = clockNs() / 1_000_000 + ms
+        onRumble?.invoke(0xFFFF, 0xFFFF)
+    }
+
+    /** Ends the test rumble now and reports the game's level again (safety net when no poll runs). */
+    fun endTestRumble() {
+        testUntilMs = 0
+        if (closed) return
+        val (strong, weak) = rumbleMixer.current(clockNs() / 1_000_000)
+        onRumble?.invoke(strong, weak)
+    }
+
     /** One poll of the force-feedback requests; reports the current rumble unless the pad is closed. */
     fun rumbleStep(handle: Int) {
         val n = sink.pollFf(handle, 10, ffOut)
@@ -283,7 +300,7 @@ class VirtualPad(
             }
         }
         if (closed) return
-        val (strong, weak) = rumbleMixer.current(now)
+        val (strong, weak) = if (now < testUntilMs) 0xFFFF to 0xFFFF else rumbleMixer.current(now)
         onRumble?.invoke(strong, weak)
     }
 

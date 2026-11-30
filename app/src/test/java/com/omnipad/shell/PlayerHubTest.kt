@@ -203,14 +203,14 @@ class PlayerHubTest {
         h.update("F:pad:/dev/input/event1", PadInput(true))
         h.update("F:pad:/dev/input/event2", PadInput(true))
         h.update("F:pad:/dev/input/event3", PadInput(true))
-        assertTrue(h.testRumble(3, true))
+        assertTrue(h.testRumble(3))
         assertTrue(calls.any { it.startsWith("F:pad:/dev/input/event3:") && !it.endsWith(":0") })
         assertTrue(calls.none { it.startsWith("F:pad:/dev/input/event1:") })
     }
 
     @Test
     fun testRumble_unknownPlayer_isFalse() {
-        assertEquals(false, hub().testRumble(4, true))
+        assertEquals(false, hub().testRumble(4))
     }
 
     @Test

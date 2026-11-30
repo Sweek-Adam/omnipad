@@ -287,15 +287,20 @@ class PlayerHub(
     }
 
     /**
-     * Test screen "Vibration" button: rumbles (or stops) player [slot]'s real controllers through the same path as
-     * a game. False when that player has no pad.
+     * Test screen "Vibration" button: player [slot]'s real controllers rumble for half a second, through the same
+     * path as a game (held by the pad against its force-feedback polls). False when that player has no pad.
      */
     @Synchronized
-    fun testRumble(slot: Int, on: Boolean): Boolean {
+    fun testRumble(slot: Int): Boolean {
         val pad = pads[slot] ?: return false
-        val level = if (on) 0xFFFF else 0
-        pad.onRumble?.invoke(level, level) ?: return false
+        pad.testRumble(500)
         return true
+    }
+
+    /** Explicit end of a test rumble (safety net: a Joy-Con 1 over Bluetooth vibrates until told to stop). */
+    @Synchronized
+    fun endTestRumble(slot: Int) {
+        pads[slot]?.endTestRumble()
     }
 
     /** Test screen open: every pad (current and future) sends nothing to Android. */

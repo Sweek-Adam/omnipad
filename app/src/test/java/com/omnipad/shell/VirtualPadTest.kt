@@ -101,6 +101,33 @@ class VirtualPadTest {
     }
 
     @Test
+    fun testRumble_holdsAgainstThePollsThenStops() {
+        // Test screen button: the 10 ms polls (no game rumble) must not cut it before its 500 ms.
+        val p = pad()
+        val got = mutableListOf<Pair<Int, Int>>()
+        p.onRumble = { s, w -> got += s to w }
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.testRumble(500)
+        p.rumbleStep(h)
+        nowNs += 400_000_000L
+        p.rumbleStep(h)
+        nowNs += 200_000_000L
+        p.rumbleStep(h)
+        assertEquals(listOf(65535 to 65535, 65535 to 65535, 65535 to 65535, 0 to 0), got)
+    }
+
+    @Test
+    fun endTestRumble_stopsEvenWithoutPolls() {
+        // Safety net (Joy-Con 1 over Bluetooth keeps vibrating until told to stop): explicit end of the test.
+        val p = pad()
+        val got = mutableListOf<Pair<Int, Int>>()
+        p.onRumble = { s, w -> got += s to w }
+        p.testRumble(500)
+        p.endTestRumble()
+        assertEquals(listOf(65535 to 65535, 0 to 0), got)
+    }
+
+    @Test
     fun closedPad_reportsNoRumble() {
         val p = pad()
         val got = mutableListOf<Pair<Int, Int>>()
