@@ -203,6 +203,13 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshShizuku()
+        // SL+SR / L+R only while OmniPad is on screen: in a game, L+R together must not re-pair Joy-Cons.
+        BridgeForegroundService.setGesturesEnabled(true)
+    }
+
+    override fun onPause() {
+        BridgeForegroundService.setGesturesEnabled(false)
+        super.onPause()
     }
 
     override fun onDestroy() {

@@ -52,6 +52,7 @@ class BridgeService : IBridge.Stub() {
         h.setPointer(c.speed, c.sensitivity)
         h.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         h.players.mergeAll = c.mergeAll
+        h.players.gesturesEnabled = gesturesEnabled
         h.setRemap(Remap.parse(c.remap))
         h.setMotionAxes(MotionAxes.parse(c.motionAxes))
         h.setStickCals(StickCals.parse(c.stickCals))
@@ -154,6 +155,14 @@ class BridgeService : IBridge.Stub() {
     override fun calibrationTarget(): String = hub?.calibrationTarget() ?: ""
     override fun rawMotion(key: String): FloatArray = hub?.rawMotion(key) ?: FloatArray(0)
     override fun rawSticks(key: String): IntArray = hub?.rawSticks(key) ?: IntArray(0)
+
+    /** Remembered so a hub created later (start) gets the current value. */
+    @Volatile private var gesturesEnabled = false
+
+    override fun setGesturesEnabled(enabled: Boolean) {
+        gesturesEnabled = enabled
+        hub?.players?.gesturesEnabled = enabled
+    }
 
     override fun playerAction(action: String, a: Int, b: Int) {
         hub?.playerAction(action, a, b)

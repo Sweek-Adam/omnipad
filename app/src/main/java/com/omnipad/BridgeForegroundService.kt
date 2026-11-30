@@ -112,6 +112,15 @@ class BridgeForegroundService : Service() {
 
         @Volatile private var instance: BridgeForegroundService? = null
 
+        /** Gestures wanted by the app (true while it is on screen); re-sent whenever the shell service (re)starts. */
+        @Volatile private var gesturesWanted = false
+
+        fun setGesturesEnabled(enabled: Boolean) {
+            gesturesWanted = enabled
+            val b = instance?.bridge ?: return
+            Thread { runCatching { b.setGesturesEnabled(enabled) } }.start()
+        }
+
         /** Time given to Shizuku to start the shell service before retrying (its own starter gives up after 5 s). */
         private const val BIND_TIMEOUT_MS = 12_000L
 
@@ -153,6 +162,7 @@ class BridgeForegroundService : Service() {
     }
 
     private fun startPad(b: IBridge, c: BridgeConfig) = Thread {
+        runCatching { b.setGesturesEnabled(gesturesWanted) }
         val result = runCatching { b.start(c.toBundle()) }
             .getOrElse { getString(R.string.notif_error, it.message.toString()) }
         log(if (result == "OK") getString(R.string.notif_virtual_pad_ready) else result)

@@ -40,10 +40,23 @@ class PlayerManager(private val maxSlots: Int = 4) {
      * SL+SR held [SPLIT_HOLD_MS] on a paired half splits the pair; L on a sideways left half and
      * R on a sideways right half held together [PAIR_HOLD_MS] pair them.
      */
+    /**
+     * Gestures (SL+SR, L+R) only work while OmniPad is on screen: in a game, two players pressing L and R
+     * together must not re-pair their Joy-Cons. Turning them off forgets any hold in progress.
+     */
+    @Volatile var gesturesEnabled = true
+        set(value) {
+            synchronized(this) {
+                field = value
+                if (!value) { slSrSince.clear(); shoulderSince.clear() }
+            }
+        }
+
     @Synchronized
     fun onButtons(key: String, rawButtons: Int, nowMs: Long): GestureEvent? {
         if (kindOf(key) == SourceKind.FULL) return null
         raw[key] = rawButtons
+        if (!gesturesEnabled) return null
         val slSr = rawButtons and (Btn.SL or Btn.SR) == (Btn.SL or Btn.SR)
         if (slSr && key !in sideways) slSrSince.putIfAbsent(key, nowMs) else slSrSince.remove(key)
         val shoulder = if (kindOf(key) == SourceKind.JOYCON_LEFT) Btn.L else Btn.R

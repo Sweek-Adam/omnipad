@@ -152,7 +152,7 @@
     <string name="players_sideways">Sideways</string>
     <string name="players_single_hint">Single Joy-Con - hold SL+SR to turn it sideways</string>
     <string name="players_pair">Pair</string>
-    <string name="players_gestures_hint">On the controllers: hold SL+SR to split a pair · hold L+R on two sideways Joy-Con to pair them.</string>
+    <string name="players_gestures_hint">With OmniPad on screen: hold SL+SR to split a pair · hold L+R on two sideways Joy-Con to pair them. In a game these gestures are ignored.</string>
     <string name="test_back">Back</string>
     <string name="test_title">Controller test</string>
     <string name="test_start_hint">Start OmniPad to test the controllers.</string>
@@ -293,6 +293,7 @@
         <item>A full controller = one player; a left Joy-Con + a right one = one player.</item>
         <item>Two players with a single pair: hold SL+SR for 1.5 s on a Joy-Con, each one becomes a small sideways controller.</item>
         <item>To join them again: hold L+R together for 1 s on both sideways Joy-Con.</item>
+        <item>The SL+SR and L+R gestures only work while OmniPad is on screen: in a game, pressing L and R together re-pairs nothing.</item>
         <item>The \"Players\" card also lets you split, pair, turn sideways and change the order.</item>
         <item>\"Everything on player 1\" merges all controllers into one, as before.</item>
         <item>The Joy-Con lights show the player number.</item>

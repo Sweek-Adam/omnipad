@@ -107,4 +107,35 @@ class PlayerManagerTest {
         assertEquals(false, pm.isSideways("L:jc2"))
         assertEquals(1, pm.slotOf("L:jc2"))
     }
+
+    @Test
+    fun gesturesDisabled_lrHoldDoesNotPair() {
+        // Two players with sideways halves press L and R together in a game: nothing must change.
+        pm.connect("L:jc2"); pm.connect("R:jc2")
+        pm.split(1)
+        pm.gesturesEnabled = false
+        pm.onButtons("L:jc2", Btn.L, 0)
+        pm.onButtons("R:jc2", Btn.R, 0)
+        assertEquals(null, pm.tick(5_000))
+        assertEquals(true, pm.isSideways("L:jc2"))
+        assertEquals(true, pm.isSideways("R:jc2"))
+    }
+
+    @Test
+    fun gesturesDisabled_slSrHoldDoesNotSplit() {
+        pm.connect("L:jc2"); pm.connect("R:jc2")
+        pm.gesturesEnabled = false
+        pm.onButtons("L:jc2", Btn.SL or Btn.SR, 0)
+        assertEquals(null, pm.tick(5_000))
+        assertEquals(listOf("L:jc2", "R:jc2"), pm.slots()[0])
+    }
+
+    @Test
+    fun gesturesReenabled_needAFreshHold() {
+        pm.connect("L:jc2"); pm.connect("R:jc2")
+        pm.gesturesEnabled = false
+        pm.onButtons("L:jc2", Btn.SL or Btn.SR, 0)
+        pm.gesturesEnabled = true
+        assertEquals(null, pm.tick(5_000)) // the hold started while disabled does not count
+    }
 }
