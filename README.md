@@ -12,7 +12,7 @@ Une manette pour tous vos jeux. OmniPad prend vos manettes et les expose à Andr
 ## Prérequis
 
 - Android 13+
-- [Shizuku](https://shizuku.rikka.app/) : l'app contient un **guide pas à pas** (bouton « Manuel »)
+- [Shizuku](https://shizuku.rikka.app/) : l'app contient un **guide pas à pas** (bouton « Manuel », dans « Configurations »)
   avec un bouton pour chaque étape (installer, mode développeur, Wi-Fi, débogage sans fil,
   appairage, démarrage, autorisation). Les étapes se cochent automatiquement.
   Shizuku est à relancer après chaque redémarrage si le téléphone n'est pas rooté.
@@ -33,7 +33,13 @@ Une manette pour tous vos jeux. OmniPad prend vos manettes et les expose à Andr
 - **Démarrage automatique** (option) quand une manette Bluetooth se connecte ; si Android le refuse,
   une notification « Manette détectée » permet de démarrer en un appui.
 - **Batterie** de chaque manette dans la carte Joueurs et la notification ; alerte sous 15 %.
+- **Menu « Configurations »** (bouton en haut de l'écran principal) : curseur, vibrations, gyroscope, remappage,
+  mises à jour, calibrations, et les boutons « Tester » et « Manuel ». L'écran principal garde Shizuku, le type
+  émulé, les manettes sources et les joueurs.
 - **Écran « Tester »** : boutons, sticks et gâchettes de chaque manette virtuelle en direct, et test de vibration.
+- **Calibrations** (carte du menu Configurations, OmniPad démarré) : on choisit la manette en cliquant son stick.
+  Gyroscope : 3 poses immobiles de 10 s + un tour vers la gauche, l'orientation est enregistrée par type de manette.
+  Sticks : relâchés puis grands cercles, centre et amplitude corrigés. Appliqué à chaud ; boutons « Réinitialiser ».
 
 ### Gyroscope dans les émulateurs (DSU)
 
@@ -151,7 +157,7 @@ One controller for all your games. OmniPad takes your controllers and exposes th
 ## Requirements
 
 - Android 13+
-- [Shizuku](https://shizuku.rikka.app/): the app includes a **step-by-step guide** ("Manual" button) with a button
+- [Shizuku](https://shizuku.rikka.app/): the app includes a **step-by-step guide** ("Manual" button, in "Configurations") with a button
   for each step (install, developer options, Wi-Fi, wireless debugging, pairing, start, permission); steps are
   ticked automatically. Shizuku must be started again after each reboot unless the phone is rooted.
 
@@ -179,6 +185,11 @@ One controller for all your games. OmniPad takes your controllers and exposes th
 - **Remapping** profiles: any button can send another button or nothing; sticks can be swapped or inverted; applied live.
 - **Shortcuts**: Quick Settings tile, optional auto-start when a Bluetooth controller connects, battery levels with a
   low-battery alert, live "Test" screen.
+- **Configurations menu** (button at the top of the main screen): cursor, vibration, gyroscope, remapping, updates,
+  calibrations, plus the "Test" and "Manual" buttons; the main screen keeps Shizuku, controller type, sources and players.
+- **Calibrations** (while OmniPad runs): pick the controller by clicking its stick. Gyroscope: three still poses of
+  10 s and one left turn give the sensor orientation, saved per controller type. Sticks: rest then big circles fix
+  the centre and range. Applied live; reset buttons restore the defaults.
 - **In-app updates**: the GitHub repository is private, so paste a fine-grained token (this repository only,
   "Contents: read-only") in the "Updates" card; it is encrypted with the Android Keystore. The manual explains how
   to create it.

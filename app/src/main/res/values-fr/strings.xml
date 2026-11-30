@@ -38,7 +38,7 @@
     <string name="card_players_count">%1$d joueurs</string>
     <string name="card_cursor_mouse">Souris</string>
     <string name="card_cursor_touchpad">Pavé tactile PS5</string>
-    <string name="card_cursor_title">4. Curseur / souris</string>
+    <string name="card_cursor_title">Curseur / souris</string>
     <string name="card_cursor_summary">%1$s · %2$d px/s · sensibilité %3$d/10</string>
     <string name="card_cursor_touchpad_hint">Émule le pavé tactile de la DualSense (pour les jeux qui le lisent). Toucher brièvement = clic.</string>
     <string name="card_cursor_mouse_hint">Curseur fluide, fonctionne avec tous les types de manette.</string>
@@ -46,7 +46,7 @@
     <string name="card_cursor_sensitivity">Sensibilité : %1$d / 10 \u0020(bas = précis près du centre, haut = réactif)</string>
     <string name="card_cursor_live">Les réglages s\'appliquent en direct.</string>
     <string name="card_cursor_controls">Commandes par manette (touchez un nom pour l\'ouvrir) :</string>
-    <string name="card_rumble_title">5. Vibrations</string>
+    <string name="card_rumble_title">Vibrations</string>
     <string name="card_rumble_on_summary">Activées · %1$d %%</string>
     <string name="card_rumble_off_summary">Désactivées</string>
     <string name="card_rumble_toggle">Vibrations</string>
@@ -54,13 +54,13 @@
     <string name="card_rumble_phone_fallback">Faire vibrer le téléphone si la manette ne peut pas</string>
     <string name="card_rumble_test">Tester la vibration</string>
     <string name="card_rumble_test_hint">Le test fait vibrer la manette virtuelle comme le ferait un jeu.</string>
-    <string name="card_remap_title">7. Remappage</string>
+    <string name="card_remap_title">Remappage</string>
     <string name="card_remap_edit">Modifier</string>
     <string name="card_remap_new">Nouveau</string>
     <string name="card_remap_delete">Supprimer</string>
     <string name="card_remap_new_profile">Profil %1$d</string>
     <string name="card_remap_hint">Le profil actif s\'applique à toutes les manettes, même pendant le jeu.</string>
-    <string name="card_motion_title">6. Gyroscope</string>
+    <string name="card_motion_title">Gyroscope</string>
     <string name="card_motion_unavailable_summary">Indisponible (Xbox)</string>
     <string name="card_motion_on_summary">Activé</string>
     <string name="card_motion_off_summary">Désactivé</string>
@@ -73,7 +73,7 @@
     <string name="card_motion_searching">Recherche des capteurs…</string>
     <string name="card_motion_readout">Accél. (m/s²) : %1$s \u0020%2$s \u0020%3$s\nGyro (rad/s) : %4$s \u0020%5$s \u0020%6$s</string>
     <string name="card_motion_no_sensors">Android ne voit pas encore les capteurs de la manette virtuelle.</string>
-    <string name="card_updates_title">8. Mises à jour</string>
+    <string name="card_updates_title">Mises à jour</string>
     <string name="card_updates_available_summary">Version %1$s disponible</string>
     <string name="card_updates_version_summary">Version %1$s</string>
     <string name="main_status_active">● Actif - manette %1$s · %2$s</string>
@@ -277,7 +277,7 @@
         <item>Tuile OmniPad : tirez le volet du haut, touchez le crayon et ajoutez la tuile « OmniPad ». Un appui démarre ou arrête OmniPad avec vos derniers réglages.</item>
         <item>Démarrage automatique : activez l\'option dans « Manettes sources ». OmniPad démarre quand une manette Bluetooth se connecte (pas les Joy-Con 2, qui se connectent via OmniPad).</item>
         <item>Batterie : affichée dans la carte « Joueurs » et la notification. Une alerte prévient sous 15 %.</item>
-        <item>Bouton « Tester » : montre en direct ce que reçoit chaque manette virtuelle et permet de tester la vibration.</item>
+        <item>Bouton « Configurations » (en haut de l\'écran principal) : les réglages (curseur, vibrations, gyroscope, remappage, mises à jour, calibrations) et les boutons « Tester » et « Manuel ». « Tester » montre en direct ce que reçoit chaque manette virtuelle et permet de tester la vibration.</item>
     </string-array>
     <string name="guide_remap_title">Remappage des boutons</string>
     <string-array name="guide_remap_lines">
@@ -379,4 +379,56 @@
     <string name="common_leave">Quitter</string>
     <string name="test_gyro">Gyroscope</string>
     <string name="test_battery">Batterie : %1$s</string>
+    <string name="main_configurations">Configurations</string>
+    <string name="config_title">Configurations</string>
+    <string name="card_calib_title">Calibrations</string>
+    <string name="card_calib_gyro">Calibrer le gyroscope</string>
+    <string name="card_calib_sticks">Calibrer les sticks</string>
+    <string name="card_calib_hint">Un assistant vous guide pas à pas. Vous choisissez la manette en cliquant son stick.</string>
+    <string name="card_calib_need_running">Démarrez d\'abord OmniPad (bouton Démarrer de l\'écran principal), puis connectez la manette à calibrer.</string>
+    <string name="card_calib_reset_gyro">Réinitialiser la calibration du gyroscope</string>
+    <string name="card_calib_reset_sticks">Réinitialiser la calibration des sticks</string>
+    <string name="card_calib_summary">Gyroscope : %1$s · Sticks : %2$s</string>
+    <string name="card_calib_none">par défaut</string>
+    <string name="calib_type_pad">Manettes</string>
+    <string name="calib_title">Calibration</string>
+    <string name="calib_gyro_heading">Calibration du gyroscope</string>
+    <string name="calib_sticks_heading">Calibration des sticks</string>
+    <string name="calib_need_running">OmniPad n\'est pas démarré. Revenez en arrière, démarrez-le, puis rouvrez la calibration.</string>
+    <string name="calib_click_stick">Cliquez le stick de la manette à calibrer</string>
+    <string name="calib_target">Manette : %1$s</string>
+    <string name="calib_target_type">Le résultat s\'applique à toutes les manettes de ce type : %1$s</string>
+    <string name="calib_step_count">Étape %1$d sur %2$d</string>
+    <string name="calib_gyro_step_flat">Posez la manette à plat, boutons vers le plafond, haut de la manette loin de vous</string>
+    <string name="calib_gyro_step_standing">Tenez la manette debout devant vous, boutons vers vous, haut de la manette en haut</string>
+    <string name="calib_gyro_step_side">Posez la manette sur le côté, son côté DROIT vers le plafond</string>
+    <string name="calib_gyro_step_side_hint">Joy-Con gauche : le côté du rail en haut. Joy-Con droite : le côté opposé au rail en haut.</string>
+    <string name="calib_gyro_step_turn">Posez-la à plat et faites-lui faire lentement un tour complet vers la gauche</string>
+    <string name="calib_gyro_step_turn_hint">Sens inverse des aiguilles d\'une montre vu de dessus, à plat sur la table, pendant tout le compte à rebours.</string>
+    <string name="calib_keep_still">Gardez la manette immobile. Cette étape recommence.</string>
+    <string name="calib_gyro_ok">Gyroscope calibré : %1$s</string>
+    <string name="calib_gyro_ok_detail">Axes (X, Y, Z DualSense) : %1$s</string>
+    <string name="calib_err_same_axis">Deux positions ont donné le même résultat. Suivez bien chaque position (à plat, debout, sur le côté) et réessayez.</string>
+    <string name="calib_err_mirror">Le résultat est une image miroir : à l\'étape 3, le mauvais côté était vers le plafond. Mettez le côté DROIT en haut et réessayez.</string>
+    <string name="calib_err_unclear">Une position n\'était pas nette. Tenez la manette exactement comme indiqué, sans bouger, et réessayez.</string>
+    <string name="calib_err_no_rotation">Aucun tour vers la gauche net à la dernière étape. Tournez un peu plus vite, un tour complet vers la gauche, et réessayez.</string>
+    <string name="calib_err_no_motion">Cette manette n\'envoie aucune donnée de mouvement : elle n\'a pas de capteurs de mouvement, ou Android ne les expose pas.</string>
+    <string name="calib_err_no_sticks">Cette manette n\'envoie aucune donnée de stick. Vérifiez qu\'elle est connectée et réessayez.</string>
+    <string name="calib_err_sticks_not_moved">Stick pas assez bougé, réessayez : poussez chaque stick à fond en grands cercles.</string>
+    <string name="calib_sticks_step_rest">Lâchez les sticks</string>
+    <string name="calib_sticks_step_circle">Faites de grands cercles avec chaque stick</string>
+    <string name="calib_stick_left">stick gauche</string>
+    <string name="calib_stick_right">stick droit</string>
+    <string name="calib_sticks_ok">Calibré : %1$s (%2$s)</string>
+    <string name="calib_done">Terminé</string>
+    <string name="calib_retry">Réessayer</string>
+    <string name="guide_calib_title">Calibrations</string>
+    <string-array name="guide_calib_lines">
+        <item>Les deux assistants sont dans Configurations, carte « Calibrations ». Démarrez d\'abord OmniPad et connectez la manette.</item>
+        <item>Choisissez la manette en cliquant un de ses sticks (l\'enfoncer). Le résultat est enregistré pour toutes les manettes du même type (Joy-Con 2 gauche ou droite, Joy-Con 1 gauche ou droite, autres manettes).</item>
+        <item>Gyroscope : quatre étapes de 10 secondes, annoncées par une courte vibration du téléphone. 1. À plat, boutons vers le plafond, haut loin de vous. 2. Debout devant vous, boutons vers vous, haut en haut. 3. Sur le côté, côté DROIT vers le plafond (Joy-Con gauche : côté du rail ; Joy-Con droite : côté opposé au rail). 4. À plat, un tour complet lent vers la gauche.</item>
+        <item>Gardez la manette immobile pendant les trois premières étapes : si elle bouge, l\'étape recommence. Une longue vibration annonce la fin.</item>
+        <item>Sticks : lâchez les sticks 3 secondes, puis faites de grands cercles avec chaque stick pendant 10 secondes. Le centre et l\'amplitude sont corrigés.</item>
+        <item>La calibration s\'applique immédiatement, même en pleine partie. « Réinitialiser la calibration du gyroscope » et « Réinitialiser la calibration des sticks » reviennent aux réglages par défaut.</item>
+    </string-array>
 </resources>

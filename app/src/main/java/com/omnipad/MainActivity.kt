@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -54,6 +53,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
 import com.omnipad.shell.Profile
+import com.omnipad.ui.BackTopBar
+import com.omnipad.ui.CalibrationMode
+import com.omnipad.ui.CalibrationPrefs
+import com.omnipad.ui.CalibrationScreen
+import com.omnipad.ui.CalibrationsCard
 import com.omnipad.ui.CollapsibleCard
 import com.omnipad.ui.FamilyColors
 import com.omnipad.ui.GuideScreen
@@ -98,6 +102,8 @@ class MainActivity : ComponentActivity() {
     private val setup = mutableStateOf<SetupState?>(null)
     private val showGuide = mutableStateOf(false)
     private val showTest = mutableStateOf(false)
+    private val showConfig = mutableStateOf(false)
+    private val calibration = mutableStateOf<CalibrationMode?>(null)
     private val editing = mutableStateOf<RemapProfile?>(null)
     private val remapVersion = androidx.compose.runtime.mutableIntStateOf(0)
 
@@ -139,6 +145,11 @@ class MainActivity : ComponentActivity() {
                             BridgeForegroundService.update(this, ConfigStore.load(this))
                             editing.value = null
                         }) { editing.value = null }
+                        return@Surface
+                    }
+                    calibration.value?.let { mode ->
+                        BackHandler { calibration.value = null }
+                        CalibrationScreen(mode) { calibration.value = null }
                         return@Surface
                     }
                     if (showTest.value) {
@@ -243,6 +254,7 @@ class MainActivity : ComponentActivity() {
         var dsuOn by remember { mutableStateOf(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("dsu", false)) }
         var autoStart by remember { mutableStateOf(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("autoStart", false)) }
         val playersJson by BridgeForegroundService.players.collectAsState()
+        val settings = getSharedPreferences("settings", MODE_PRIVATE)
         fun currentConfig() = BridgeConfig(
             profileId = profile, nintendoLayout = layout, switch1 = s1, switch2 = s2, gamepads = pads,
             cursorMode = if (profile == Profile.DUALSENSE) cursor else 0,
@@ -250,6 +262,9 @@ class MainActivity : ComponentActivity() {
             rumbleEnabled = rumbleOn, rumbleIntensity = rumbleIntensity.toInt(), phoneRumbleFallback = phoneRumble,
             motionEnabled = motionOn, mergeAll = mergeAll, remap = RemapStore.activeText(this@MainActivity),
             dsu = dsuOn, lang = resources.configuration.locales[0].language,
+            // Saved calibrations, so that starting or a live update never drops them.
+            motionAxes = settings.getString(CalibrationPrefs.MOTION_AXES, "") ?: "",
+            stickCals = settings.getString(CalibrationPrefs.STICK_CALS, "") ?: "",
         )
         fun pushRumble() {
             onSaveRumble(rumbleOn, rumbleIntensity.toInt(), phoneRumble)
@@ -271,347 +286,360 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(Unit) { while (true) { refreshShizuku(); delay(2000) } }
         LaunchedEffect(Unit) { com.omnipad.update.UpdateManager.checkIfDue(this@MainActivity) }
 
+        val config = showConfig.value
+        BackHandler(enabled = config) { showConfig.value = false }
+        val mainScroll = rememberScrollState()
+        val configScroll = rememberScrollState()
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        if (config) BackTopBar(stringResource(R.string.config_title)) { showConfig.value = false }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.weight(1f).verticalScroll(if (config) configScroll else mainScroll).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-                OutlinedButton(onClick = { showTest.value = true }) { Text(stringResource(R.string.main_test)) }
-                Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { showGuide.value = true }) { Text(stringResource(R.string.main_manual)) }
-            }
-            Text(
-                stringResource(R.string.main_tagline),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                stringResource(R.string.main_credits, BuildConfig.VERSION_NAME),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            CollapsibleCard(
-                "card_shizuku", stringResource(R.string.card_shizuku_title),
-                summary = if (shizuku == 2) stringResource(R.string.card_shizuku_ready_summary) else stringResource(R.string.card_shizuku_todo_summary),
-            ) {
-                when (shizuku) {
-                    0 -> {
-                        Text(
-                            if (state.shizukuInstalled) stringResource(R.string.card_shizuku_installed_not_started)
-                            else stringResource(R.string.card_shizuku_not_installed),
-                        )
-                        Button(onClick = { showGuide.value = true }) { Text(stringResource(R.string.card_shizuku_install_steps)) }
-                        if (state.shizukuInstalled) {
-                            OutlinedButton(onClick = {
-                                packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let { startActivity(it) }
-                            }) { Text(stringResource(R.string.card_shizuku_open)) }
-                        }
-                    }
-                    1 -> Button(onClick = { Shizuku.requestPermission(1) }) { Text(stringResource(R.string.card_shizuku_grant)) }
-                    else -> Text(stringResource(R.string.card_shizuku_ready))
-                }
-            }
-
-            val profileLabels = listOf("Xbox", "PS5", "Switch Pro")
-            val profileColors = listOf(FamilyColors.Xbox, FamilyColors.PlayStation, FamilyColors.JoyCon)
-            CollapsibleCard("card_profile", stringResource(R.string.card_profile_title), summary = profileLabels[profile]) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    profileLabels.forEachIndexed { i, label ->
-                        val c = profileColors[i]
-                        SegmentedButton(
-                            selected = profile == i,
-                            onClick = { profile = i },
-                            shape = SegmentedButtonDefaults.itemShape(i, profileLabels.size),
-                            enabled = !running,
-                            colors = SegmentedButtonDefaults.colors(
-                                activeContainerColor = c,
-                                activeContentColor = Color.White,
-                                inactiveContainerColor = c.copy(alpha = 0.15f),
-                                inactiveContentColor = MaterialTheme.colorScheme.onSurface,
-                                disabledActiveContainerColor = c.copy(alpha = 0.6f),
-                                disabledActiveContentColor = Color.White,
-                                disabledInactiveContainerColor = c.copy(alpha = 0.08f),
-                            ),
-                        ) { Text(label) }
-                    }
-                }
-                ToggleRow(stringResource(R.string.card_profile_nintendo_layout), layout, !running) { layout = it }
-                Text(
-                    if (layout) stringResource(R.string.card_profile_layout_label)
-                    else stringResource(R.string.card_profile_layout_position),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-
-            val sourceSummary = listOfNotNull(
-                stringResource(R.string.card_sources_joycon1).takeIf { s1 }, stringResource(R.string.card_sources_joycon2).takeIf { s2 },
-                stringResource(R.string.card_sources_others).takeIf { pads },
-            ).joinToString(" · ").ifEmpty { stringResource(R.string.card_sources_none) }
-            CollapsibleCard("card_sources", stringResource(R.string.card_sources_title), summary = sourceSummary) {
-                TintedBlock(color = FamilyColors.JoyCon) {
-                    ToggleRow(stringResource(R.string.card_sources_switch1), s1, !running) { s1 = it }
-                    Text(
-                        stringResource(R.string.card_sources_switch1_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    OutlinedButton(onClick = { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }) {
-                        Text(stringResource(R.string.card_sources_open_bluetooth))
-                    }
-                }
-                TintedBlock(color = FamilyColors.JoyCon) {
-                    ToggleRow(stringResource(R.string.card_sources_switch2), s2, !running) { s2 = it }
-                    Text(
-                        stringResource(R.string.card_sources_switch2_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                ToggleRow(stringResource(R.string.card_sources_autostart), autoStart, true) {
-                    autoStart = it
-                    getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("autoStart", it).apply()
-                }
-                TintedBlock(brush = FamilyColors.gamepadsBrush) {
-                    ToggleRow(stringResource(R.string.card_sources_gamepads), pads, !running) { pads = it }
-                    Text(
-                        stringResource(R.string.card_sources_gamepads_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-
-            val playerRows = com.omnipad.ui.parsePlayers(playersJson)
-            val activePlayers = playerRows.count { it.sources.isNotEmpty() }
-            CollapsibleCard(
-                "card_players", stringResource(R.string.card_players_title),
-                summary = if (mergeAll) stringResource(R.string.card_players_merge_all)
-                else if (activePlayers <= 1) stringResource(R.string.card_players_one)
-                else stringResource(R.string.card_players_count, activePlayers),
-            ) {
-                ToggleRow(stringResource(R.string.card_players_merge_all), mergeAll, true) {
-                    mergeAll = it; onSaveMergeAll(it)
-                    BridgeForegroundService.update(this@MainActivity, currentConfig())
-                }
-                val batteries by BridgeForegroundService.batteries.collectAsState()
-                com.omnipad.ui.PlayersContent(playerRows, running, batteries) { action, a, b ->
-                    BridgeForegroundService.playerAction(this@MainActivity, action, a, b)
-                }
-            }
-
-            val cursorLabels = listOf(stringResource(R.string.card_cursor_mouse), stringResource(R.string.card_cursor_touchpad))
-            CollapsibleCard(
-                "card_cursor", stringResource(R.string.card_cursor_title),
-                summary = stringResource(
-                    R.string.card_cursor_summary,
-                    cursorLabels[if (profile == Profile.DUALSENSE) cursor else 0], speed.toInt(), sens.toInt(),
-                ),
-            ) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    cursorLabels.forEachIndexed { i, label ->
-                        SegmentedButton(
-                            selected = cursor == i,
-                            onClick = { cursor = i; pushPointer() },
-                            shape = SegmentedButtonDefaults.itemShape(i, cursorLabels.size),
-                            enabled = !running && (i == 0 || profile == Profile.DUALSENSE),
-                        ) { Text(label) }
-                    }
+            if (!config) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                    OutlinedButton(onClick = { showConfig.value = true }) { Text(stringResource(R.string.main_configurations)) }
                 }
                 Text(
-                    if (cursor == 1 && profile == Profile.DUALSENSE)
-                        stringResource(R.string.card_cursor_touchpad_hint)
-                    else stringResource(R.string.card_cursor_mouse_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Text(stringResource(R.string.card_cursor_speed, speed.toInt()), style = MaterialTheme.typography.bodyMedium)
-                Slider(
-                    value = speed, onValueChange = { speed = it }, onValueChangeFinished = { pushPointer() },
-                    valueRange = 300f..4000f, steps = 36,
-                )
-                Text(
-                    stringResource(R.string.card_cursor_sensitivity, sens.toInt()),
+                    stringResource(R.string.main_tagline),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Slider(
-                    value = sens, onValueChange = { sens = it }, onValueChangeFinished = { pushPointer() },
-                    valueRange = 1f..10f, steps = 8,
-                )
-                if (running) {
-                    Text(stringResource(R.string.card_cursor_live), style = MaterialTheme.typography.bodySmall)
-                }
-                Text(stringResource(R.string.card_cursor_controls), style = MaterialTheme.typography.bodyMedium)
-                PointerHelp()
-            }
-
-            CollapsibleCard(
-                "card_rumble", stringResource(R.string.card_rumble_title),
-                summary = if (rumbleOn) stringResource(R.string.card_rumble_on_summary, rumbleIntensity.toInt())
-                else stringResource(R.string.card_rumble_off_summary),
-            ) {
-                ToggleRow(stringResource(R.string.card_rumble_toggle), rumbleOn, true) { rumbleOn = it; pushRumble() }
-                Text(stringResource(R.string.card_rumble_intensity, rumbleIntensity.toInt()), style = MaterialTheme.typography.bodyMedium)
-                Slider(
-                    value = rumbleIntensity, onValueChange = { rumbleIntensity = it },
-                    onValueChangeFinished = { pushRumble() }, valueRange = 0f..100f, steps = 9, enabled = rumbleOn,
-                )
-                ToggleRow(stringResource(R.string.card_rumble_phone_fallback), phoneRumble, rumbleOn) {
-                    phoneRumble = it; pushRumble()
-                }
-                OutlinedButton(onClick = { testRumble(profile) }, enabled = running && rumbleOn) {
-                    Text(stringResource(R.string.card_rumble_test))
-                }
                 Text(
-                    stringResource(R.string.card_rumble_test_hint),
+                    stringResource(R.string.main_credits, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
 
-            val hasGyro = profile != Profile.XBOX
-            CollapsibleCard(
-                "card_motion", stringResource(R.string.card_motion_title),
-                summary = when {
-                    !hasGyro -> stringResource(R.string.card_motion_unavailable_summary)
-                    motionOn -> stringResource(R.string.card_motion_on_summary)
-                    else -> stringResource(R.string.card_motion_off_summary)
-                },
-            ) {
-                ToggleRow(stringResource(R.string.card_motion_toggle), motionOn && hasGyro, !running && hasGyro) { motionOn = it; onSaveMotion(it) }
-                if (!hasGyro) {
-                    Text(stringResource(R.string.card_motion_no_gyro), style = MaterialTheme.typography.bodySmall)
-                } else {
-                    Text(
-                        stringResource(R.string.card_motion_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    OutlinedButton(
-                        onClick = { BridgeForegroundService.recenterGyro(this@MainActivity) },
-                        enabled = running && motionOn,
-                    ) { Text(stringResource(R.string.card_motion_recenter)) }
-                    if (running && motionOn) MotionReadout(profile)
-                }
-                // DSU works with every profile (it is the only gyro path for the Xbox profile).
-                ToggleRow(stringResource(R.string.card_motion_dsu), dsuOn, !running) {
-                    dsuOn = it
-                    getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("dsu", it).apply()
-                }
-                Text(
-                    stringResource(R.string.card_motion_dsu_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-
-            @Suppress("UNUSED_VARIABLE") val rv = remapVersion.intValue // recompose after edits
-            val profiles = RemapStore.profiles(this@MainActivity)
-            val active = RemapStore.activeName(this@MainActivity)
-            CollapsibleCard("card_remap", stringResource(R.string.card_remap_title), summary = RemapStore.displayName(this@MainActivity, active)) {
-                for (prof in profiles) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.RadioButton(selected = prof.name == active, onClick = {
-                            RemapStore.setActive(this@MainActivity, prof.name)
-                            remapVersion.intValue++
-                            BridgeForegroundService.update(this@MainActivity, currentConfig())
-                        })
-                        Text(RemapStore.displayName(this@MainActivity, prof.name), Modifier.weight(1f))
+                CollapsibleCard(
+                    "card_shizuku", stringResource(R.string.card_shizuku_title),
+                    summary = if (shizuku == 2) stringResource(R.string.card_shizuku_ready_summary) else stringResource(R.string.card_shizuku_todo_summary),
+                ) {
+                    when (shizuku) {
+                        0 -> {
+                            Text(
+                                if (state.shizukuInstalled) stringResource(R.string.card_shizuku_installed_not_started)
+                                else stringResource(R.string.card_shizuku_not_installed),
+                            )
+                            Button(onClick = { showGuide.value = true }) { Text(stringResource(R.string.card_shizuku_install_steps)) }
+                            if (state.shizukuInstalled) {
+                                OutlinedButton(onClick = {
+                                    packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let { startActivity(it) }
+                                }) { Text(stringResource(R.string.card_shizuku_open)) }
+                            }
+                        }
+                        1 -> Button(onClick = { Shizuku.requestPermission(1) }) { Text(stringResource(R.string.card_shizuku_grant)) }
+                        else -> Text(stringResource(R.string.card_shizuku_ready))
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { editing.value = profiles.firstOrNull { it.name == active } },
-                        enabled = active != DEFAULT_PROFILE,
-                    ) { Text(stringResource(R.string.card_remap_edit)) }
-                    OutlinedButton(onClick = {
-                        var n = profiles.size
-                        while (profiles.any { it.name == getString(R.string.card_remap_new_profile, n) }) n++
-                        editing.value = RemapProfile(getString(R.string.card_remap_new_profile, n), "")
-                    }) { Text(stringResource(R.string.card_remap_new)) }
-                    OutlinedButton(
-                        onClick = { confirmDelete = true },
-                        enabled = active != DEFAULT_PROFILE,
-                    ) { Text(stringResource(R.string.card_remap_delete)) }
-                }
-                Text(stringResource(R.string.card_remap_hint), style = MaterialTheme.typography.bodySmall)
-            }
 
-            if (confirmDelete) {
-                androidx.compose.material3.AlertDialog(
-                    onDismissRequest = { confirmDelete = false },
-                    title = { Text(stringResource(R.string.remap_delete_confirm, RemapStore.displayName(this@MainActivity, active))) },
-                    confirmButton = {
-                        androidx.compose.material3.TextButton(onClick = {
-                            confirmDelete = false
-                            RemapStore.saveProfiles(this@MainActivity, profiles.filter { it.name != active })
-                            RemapStore.setActive(this@MainActivity, DEFAULT_PROFILE)
-                            remapVersion.intValue++
-                            BridgeForegroundService.update(this@MainActivity, currentConfig())
-                        }) { Text(stringResource(R.string.common_delete)) }
-                    },
-                    dismissButton = {
-                        androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.common_cancel)) }
-                    },
-                )
-            }
-            val updateAvailable by com.omnipad.update.UpdateManager.available.collectAsState()
-            CollapsibleCard(
-                "card_updates", stringResource(R.string.card_updates_title),
-                summary = updateAvailable?.let { stringResource(R.string.card_updates_available_summary, it.tag) }
-                    ?: stringResource(R.string.card_updates_version_summary, BuildConfig.VERSION_NAME),
-            ) {
-                com.omnipad.ui.UpdatesContent(this@MainActivity)
-            }
-
-            if (status.isNotBlank()) {
-                Card(Modifier.fillMaxWidth()) {
+                val profileLabels = listOf("Xbox", "PS5", "Switch Pro")
+                val profileColors = listOf(FamilyColors.Xbox, FamilyColors.PlayStation, FamilyColors.JoyCon)
+                CollapsibleCard("card_profile", stringResource(R.string.card_profile_title), summary = profileLabels[profile]) {
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        profileLabels.forEachIndexed { i, label ->
+                            val c = profileColors[i]
+                            SegmentedButton(
+                                selected = profile == i,
+                                onClick = { profile = i },
+                                shape = SegmentedButtonDefaults.itemShape(i, profileLabels.size),
+                                enabled = !running,
+                                colors = SegmentedButtonDefaults.colors(
+                                    activeContainerColor = c,
+                                    activeContentColor = Color.White,
+                                    inactiveContainerColor = c.copy(alpha = 0.15f),
+                                    inactiveContentColor = MaterialTheme.colorScheme.onSurface,
+                                    disabledActiveContainerColor = c.copy(alpha = 0.6f),
+                                    disabledActiveContentColor = Color.White,
+                                    disabledInactiveContainerColor = c.copy(alpha = 0.08f),
+                                ),
+                            ) { Text(label) }
+                        }
+                    }
+                    ToggleRow(stringResource(R.string.card_profile_nintendo_layout), layout, !running) { layout = it }
                     Text(
-                        status,
-                        Modifier.padding(16.dp),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
+                        if (layout) stringResource(R.string.card_profile_layout_label)
+                        else stringResource(R.string.card_profile_layout_position),
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
+
+                val sourceSummary = listOfNotNull(
+                    stringResource(R.string.card_sources_joycon1).takeIf { s1 }, stringResource(R.string.card_sources_joycon2).takeIf { s2 },
+                    stringResource(R.string.card_sources_others).takeIf { pads },
+                ).joinToString(" · ").ifEmpty { stringResource(R.string.card_sources_none) }
+                CollapsibleCard("card_sources", stringResource(R.string.card_sources_title), summary = sourceSummary) {
+                    TintedBlock(color = FamilyColors.JoyCon) {
+                        ToggleRow(stringResource(R.string.card_sources_switch1), s1, !running) { s1 = it }
+                        Text(
+                            stringResource(R.string.card_sources_switch1_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        OutlinedButton(onClick = { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }) {
+                            Text(stringResource(R.string.card_sources_open_bluetooth))
+                        }
+                    }
+                    TintedBlock(color = FamilyColors.JoyCon) {
+                        ToggleRow(stringResource(R.string.card_sources_switch2), s2, !running) { s2 = it }
+                        Text(
+                            stringResource(R.string.card_sources_switch2_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    ToggleRow(stringResource(R.string.card_sources_autostart), autoStart, true) {
+                        autoStart = it
+                        getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("autoStart", it).apply()
+                    }
+                    TintedBlock(brush = FamilyColors.gamepadsBrush) {
+                        ToggleRow(stringResource(R.string.card_sources_gamepads), pads, !running) { pads = it }
+                        Text(
+                            stringResource(R.string.card_sources_gamepads_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+
+                val playerRows = com.omnipad.ui.parsePlayers(playersJson)
+                val activePlayers = playerRows.count { it.sources.isNotEmpty() }
+                CollapsibleCard(
+                    "card_players", stringResource(R.string.card_players_title),
+                    summary = if (mergeAll) stringResource(R.string.card_players_merge_all)
+                    else if (activePlayers <= 1) stringResource(R.string.card_players_one)
+                    else stringResource(R.string.card_players_count, activePlayers),
+                ) {
+                    ToggleRow(stringResource(R.string.card_players_merge_all), mergeAll, true) {
+                        mergeAll = it; onSaveMergeAll(it)
+                        BridgeForegroundService.update(this@MainActivity, currentConfig())
+                    }
+                    val batteries by BridgeForegroundService.batteries.collectAsState()
+                    com.omnipad.ui.PlayersContent(playerRows, running, batteries) { action, a, b ->
+                        BridgeForegroundService.playerAction(this@MainActivity, action, a, b)
+                    }
+                }
+
+                if (status.isNotBlank()) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Text(
+                            status,
+                            Modifier.padding(16.dp),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { showTest.value = true }) { Text(stringResource(R.string.main_test)) }
+                    OutlinedButton(onClick = { showGuide.value = true }) { Text(stringResource(R.string.main_manual)) }
+                }
+                val cursorLabels = listOf(stringResource(R.string.card_cursor_mouse), stringResource(R.string.card_cursor_touchpad))
+                CollapsibleCard(
+                    "card_cursor", stringResource(R.string.card_cursor_title),
+                    summary = stringResource(
+                        R.string.card_cursor_summary,
+                        cursorLabels[if (profile == Profile.DUALSENSE) cursor else 0], speed.toInt(), sens.toInt(),
+                    ),
+                ) {
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        cursorLabels.forEachIndexed { i, label ->
+                            SegmentedButton(
+                                selected = cursor == i,
+                                onClick = { cursor = i; pushPointer() },
+                                shape = SegmentedButtonDefaults.itemShape(i, cursorLabels.size),
+                                enabled = !running && (i == 0 || profile == Profile.DUALSENSE),
+                            ) { Text(label) }
+                        }
+                    }
+                    Text(
+                        if (cursor == 1 && profile == Profile.DUALSENSE)
+                            stringResource(R.string.card_cursor_touchpad_hint)
+                        else stringResource(R.string.card_cursor_mouse_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(stringResource(R.string.card_cursor_speed, speed.toInt()), style = MaterialTheme.typography.bodyMedium)
+                    Slider(
+                        value = speed, onValueChange = { speed = it }, onValueChangeFinished = { pushPointer() },
+                        valueRange = 300f..4000f, steps = 36,
+                    )
+                    Text(
+                        stringResource(R.string.card_cursor_sensitivity, sens.toInt()),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Slider(
+                        value = sens, onValueChange = { sens = it }, onValueChangeFinished = { pushPointer() },
+                        valueRange = 1f..10f, steps = 8,
+                    )
+                    if (running) {
+                        Text(stringResource(R.string.card_cursor_live), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(stringResource(R.string.card_cursor_controls), style = MaterialTheme.typography.bodyMedium)
+                    PointerHelp()
+                }
+
+                CollapsibleCard(
+                    "card_rumble", stringResource(R.string.card_rumble_title),
+                    summary = if (rumbleOn) stringResource(R.string.card_rumble_on_summary, rumbleIntensity.toInt())
+                    else stringResource(R.string.card_rumble_off_summary),
+                ) {
+                    ToggleRow(stringResource(R.string.card_rumble_toggle), rumbleOn, true) { rumbleOn = it; pushRumble() }
+                    Text(stringResource(R.string.card_rumble_intensity, rumbleIntensity.toInt()), style = MaterialTheme.typography.bodyMedium)
+                    Slider(
+                        value = rumbleIntensity, onValueChange = { rumbleIntensity = it },
+                        onValueChangeFinished = { pushRumble() }, valueRange = 0f..100f, steps = 9, enabled = rumbleOn,
+                    )
+                    ToggleRow(stringResource(R.string.card_rumble_phone_fallback), phoneRumble, rumbleOn) {
+                        phoneRumble = it; pushRumble()
+                    }
+                    OutlinedButton(onClick = { testRumble(profile) }, enabled = running && rumbleOn) {
+                        Text(stringResource(R.string.card_rumble_test))
+                    }
+                    Text(
+                        stringResource(R.string.card_rumble_test_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+
+                val hasGyro = profile != Profile.XBOX
+                CollapsibleCard(
+                    "card_motion", stringResource(R.string.card_motion_title),
+                    summary = when {
+                        !hasGyro -> stringResource(R.string.card_motion_unavailable_summary)
+                        motionOn -> stringResource(R.string.card_motion_on_summary)
+                        else -> stringResource(R.string.card_motion_off_summary)
+                    },
+                ) {
+                    ToggleRow(stringResource(R.string.card_motion_toggle), motionOn && hasGyro, !running && hasGyro) { motionOn = it; onSaveMotion(it) }
+                    if (!hasGyro) {
+                        Text(stringResource(R.string.card_motion_no_gyro), style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        Text(
+                            stringResource(R.string.card_motion_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        OutlinedButton(
+                            onClick = { BridgeForegroundService.recenterGyro(this@MainActivity) },
+                            enabled = running && motionOn,
+                        ) { Text(stringResource(R.string.card_motion_recenter)) }
+                        if (running && motionOn) MotionReadout(profile)
+                    }
+                    // DSU works with every profile (it is the only gyro path for the Xbox profile).
+                    ToggleRow(stringResource(R.string.card_motion_dsu), dsuOn, !running) {
+                        dsuOn = it
+                        getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("dsu", it).apply()
+                    }
+                    Text(
+                        stringResource(R.string.card_motion_dsu_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+
+                @Suppress("UNUSED_VARIABLE") val rv = remapVersion.intValue // recompose after edits
+                val profiles = RemapStore.profiles(this@MainActivity)
+                val active = RemapStore.activeName(this@MainActivity)
+                CollapsibleCard("card_remap", stringResource(R.string.card_remap_title), summary = RemapStore.displayName(this@MainActivity, active)) {
+                    for (prof in profiles) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.RadioButton(selected = prof.name == active, onClick = {
+                                RemapStore.setActive(this@MainActivity, prof.name)
+                                remapVersion.intValue++
+                                BridgeForegroundService.update(this@MainActivity, currentConfig())
+                            })
+                            Text(RemapStore.displayName(this@MainActivity, prof.name), Modifier.weight(1f))
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { editing.value = profiles.firstOrNull { it.name == active } },
+                            enabled = active != DEFAULT_PROFILE,
+                        ) { Text(stringResource(R.string.card_remap_edit)) }
+                        OutlinedButton(onClick = {
+                            var n = profiles.size
+                            while (profiles.any { it.name == getString(R.string.card_remap_new_profile, n) }) n++
+                            editing.value = RemapProfile(getString(R.string.card_remap_new_profile, n), "")
+                        }) { Text(stringResource(R.string.card_remap_new)) }
+                        OutlinedButton(
+                            onClick = { confirmDelete = true },
+                            enabled = active != DEFAULT_PROFILE,
+                        ) { Text(stringResource(R.string.card_remap_delete)) }
+                    }
+                    Text(stringResource(R.string.card_remap_hint), style = MaterialTheme.typography.bodySmall)
+                }
+
+                if (confirmDelete) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { confirmDelete = false },
+                        title = { Text(stringResource(R.string.remap_delete_confirm, RemapStore.displayName(this@MainActivity, active))) },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(onClick = {
+                                confirmDelete = false
+                                RemapStore.saveProfiles(this@MainActivity, profiles.filter { it.name != active })
+                                RemapStore.setActive(this@MainActivity, DEFAULT_PROFILE)
+                                remapVersion.intValue++
+                                BridgeForegroundService.update(this@MainActivity, currentConfig())
+                            }) { Text(stringResource(R.string.common_delete)) }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.common_cancel)) }
+                        },
+                    )
+                }
+                val updateAvailable by com.omnipad.update.UpdateManager.available.collectAsState()
+                CollapsibleCard(
+                    "card_updates", stringResource(R.string.card_updates_title),
+                    summary = updateAvailable?.let { stringResource(R.string.card_updates_available_summary, it.tag) }
+                        ?: stringResource(R.string.card_updates_version_summary, BuildConfig.VERSION_NAME),
+                ) {
+                    com.omnipad.ui.UpdatesContent(this@MainActivity)
+                }
+
+                CalibrationsCard(running) { calibration.value = it }
             }
             Spacer(Modifier.padding(8.dp))
         }
 
-        // Start / Stop bar, always visible at the bottom of the screen.
-        Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 8.dp) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    when {
-                        running -> stringResource(
-                            R.string.main_status_active, listOf("Xbox", "PS5", "Switch Pro")[profile],
-                            if (profile == Profile.DUALSENSE && cursor == 1) stringResource(R.string.main_status_touchpad)
-                            else stringResource(R.string.main_status_mouse),
-                        )
-                        shizuku != 2 -> stringResource(R.string.main_status_need_shizuku)
-                        !(s1 || s2 || pads) -> stringResource(R.string.main_status_need_source)
-                        else -> stringResource(R.string.main_status_ready)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (running) FamilyColors.Xbox else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (!running) {
-                    Button(
-                        onClick = {
-                            val c = currentConfig()
-                            onSave(c)
-                            if (missingPermissions().isEmpty()) {
-                                BridgeForegroundService.start(this@MainActivity, c)
-                            } else {
-                                pendingStart = c
-                                requestRuntimePermissions()
-                            }
+        if (!config) {
+            // Start / Stop bar, always visible at the bottom of the screen.
+            Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 8.dp) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        when {
+                            running -> stringResource(
+                                R.string.main_status_active, listOf("Xbox", "PS5", "Switch Pro")[profile],
+                                if (profile == Profile.DUALSENSE && cursor == 1) stringResource(R.string.main_status_touchpad)
+                                else stringResource(R.string.main_status_mouse),
+                            )
+                            shizuku != 2 -> stringResource(R.string.main_status_need_shizuku)
+                            !(s1 || s2 || pads) -> stringResource(R.string.main_status_need_source)
+                            else -> stringResource(R.string.main_status_ready)
                         },
-                        enabled = shizuku == 2 && (s1 || s2 || pads),
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                    ) { Text(stringResource(R.string.main_start), style = MaterialTheme.typography.titleMedium) }
-                } else {
-                    Button(
-                        onClick = { BridgeForegroundService.stop(this@MainActivity) },
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        ),
-                    ) { Text(stringResource(R.string.main_stop), style = MaterialTheme.typography.titleMedium) }
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (running) FamilyColors.Xbox else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (!running) {
+                        Button(
+                            onClick = {
+                                val c = currentConfig()
+                                onSave(c)
+                                if (missingPermissions().isEmpty()) {
+                                    BridgeForegroundService.start(this@MainActivity, c)
+                                } else {
+                                    pendingStart = c
+                                    requestRuntimePermissions()
+                                }
+                            },
+                            enabled = shizuku == 2 && (s1 || s2 || pads),
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                        ) { Text(stringResource(R.string.main_start), style = MaterialTheme.typography.titleMedium) }
+                    } else {
+                        Button(
+                            onClick = { BridgeForegroundService.stop(this@MainActivity) },
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError,
+                            ),
+                        ) { Text(stringResource(R.string.main_stop), style = MaterialTheme.typography.titleMedium) }
+                    }
                 }
             }
         }

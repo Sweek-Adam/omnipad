@@ -82,6 +82,31 @@ class BridgeForegroundService : Service() {
             runCatching { b.liveState(slot) }.getOrNull()?.takeIf { it.size >= 13 }
         }
 
+        /** Calibration assistant: the next controller whose stick is clicked becomes the target. Blocking binder call. */
+        fun startCalibration() {
+            instance?.bridge?.let { b -> runCatching { b.startCalibration() } }
+        }
+
+        /** Leaves the stick-click selection mode. Blocking binder call. */
+        fun stopCalibration() {
+            instance?.bridge?.let { b -> runCatching { b.stopCalibration() } }
+        }
+
+        /** Source key of the clicked controller, null while none. Blocking binder call. */
+        fun calibrationTarget(): String? = instance?.bridge?.let { b ->
+            runCatching { b.calibrationTarget() }.getOrNull()?.takeIf { it.isNotEmpty() }
+        }
+
+        /** Raw motion [ax, ay, az (g), gx, gy, gz (deg/s)] of a source, null when unavailable. Blocking binder call. */
+        fun rawMotion(key: String): FloatArray? = instance?.bridge?.let { b ->
+            runCatching { b.rawMotion(key) }.getOrNull()?.takeIf { it.size >= 6 }
+        }
+
+        /** Raw sticks [lx, ly, rx, ry] of a source, null when unavailable. Blocking binder call. */
+        fun rawSticks(key: String): IntArray? = instance?.bridge?.let { b ->
+            runCatching { b.rawSticks(key) }.getOrNull()?.takeIf { it.size >= 4 }
+        }
+
         @Volatile private var instance: BridgeForegroundService? = null
 
         fun stop(context: Context) {

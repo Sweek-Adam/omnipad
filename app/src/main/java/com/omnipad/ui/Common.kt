@@ -16,7 +16,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -27,9 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.omnipad.R
 
 /** One colour per controller family, used everywhere in the UI. */
 object FamilyColors {
@@ -130,4 +134,18 @@ fun TintedBlock(color: Color? = null, brush: Brush? = null, content: @Composable
         else -> base
     }
     Column(bg.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+}
+
+/** Full-screen top bar: "← Back" button then [title]. */
+@Composable
+fun BackTopBar(title: String, onBack: () -> Unit) {
+    Surface(Modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 6.dp) {
+        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            FilledTonalButton(onClick = onBack) {
+                Text("←", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("  " + stringResource(R.string.test_back), style = MaterialTheme.typography.titleSmall)
+            }
+            Text(title, Modifier.padding(start = 16.dp), style = MaterialTheme.typography.titleLarge)
+        }
+    }
 }

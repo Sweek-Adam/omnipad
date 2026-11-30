@@ -266,7 +266,11 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
             )
         }
 
-        CollapsibleCard("guide_updates", stringResource(R.string.guide_updates_title), defaultExpanded = false) {
+        CollapsibleCard("guide_calib", stringResource(R.string.guide_calib_title), defaultExpanded = false) {
+            BulletList(stringArrayResource(R.array.guide_calib_lines).toList())
+        }
+
+        CollapsibleCard("guide_updates",stringResource(R.string.guide_updates_title), defaultExpanded = false) {
             Text(
                 stringResource(R.string.guide_updates_intro),
                 style = MaterialTheme.typography.bodyMedium,

@@ -38,7 +38,7 @@
     <string name="card_players_count">%1$d players</string>
     <string name="card_cursor_mouse">Mouse</string>
     <string name="card_cursor_touchpad">PS5 touchpad</string>
-    <string name="card_cursor_title">4. Cursor / mouse</string>
+    <string name="card_cursor_title">Cursor / mouse</string>
     <string name="card_cursor_summary">%1$s · %2$d px/s · sensitivity %3$d/10</string>
     <string name="card_cursor_touchpad_hint">Emulates the DualSense touchpad (for games that read it). Tap briefly = click.</string>
     <string name="card_cursor_mouse_hint">Smooth cursor, works with every controller type.</string>
@@ -46,7 +46,7 @@
     <string name="card_cursor_sensitivity">Sensitivity: %1$d / 10 \u0020(low = precise near the center, high = responsive)</string>
     <string name="card_cursor_live">Settings apply live.</string>
     <string name="card_cursor_controls">Controls per controller (tap a name to open it):</string>
-    <string name="card_rumble_title">5. Vibration</string>
+    <string name="card_rumble_title">Vibration</string>
     <string name="card_rumble_on_summary">On · %1$d %%</string>
     <string name="card_rumble_off_summary">Off</string>
     <string name="card_rumble_toggle">Vibration</string>
@@ -54,13 +54,13 @@
     <string name="card_rumble_phone_fallback">Vibrate the phone if the controller cannot</string>
     <string name="card_rumble_test">Test vibration</string>
     <string name="card_rumble_test_hint">The test vibrates the virtual controller just like a game would.</string>
-    <string name="card_remap_title">7. Remapping</string>
+    <string name="card_remap_title">Remapping</string>
     <string name="card_remap_edit">Edit</string>
     <string name="card_remap_new">New</string>
     <string name="card_remap_delete">Delete</string>
     <string name="card_remap_new_profile">Profile %1$d</string>
     <string name="card_remap_hint">The active profile applies to every controller, even during play.</string>
-    <string name="card_motion_title">6. Gyroscope</string>
+    <string name="card_motion_title">Gyroscope</string>
     <string name="card_motion_unavailable_summary">Unavailable (Xbox)</string>
     <string name="card_motion_on_summary">On</string>
     <string name="card_motion_off_summary">Off</string>
@@ -73,7 +73,7 @@
     <string name="card_motion_searching">Looking for sensors…</string>
     <string name="card_motion_readout">Accel. (m/s²): %1$s \u0020%2$s \u0020%3$s\nGyro (rad/s): %4$s \u0020%5$s \u0020%6$s</string>
     <string name="card_motion_no_sensors">Android does not see the virtual controller\'s sensors yet.</string>
-    <string name="card_updates_title">8. Updates</string>
+    <string name="card_updates_title">Updates</string>
     <string name="card_updates_available_summary">Version %1$s available</string>
     <string name="card_updates_version_summary">Version %1$s</string>
     <string name="main_status_active">● Active - %1$s controller · %2$s</string>
@@ -277,7 +277,7 @@
         <item>OmniPad tile: open the Quick Settings panel, tap the pencil and add the \"OmniPad\" tile. One tap starts or stops OmniPad with your last settings.</item>
         <item>Auto start: turn on the option in \"Source controllers\". OmniPad starts when a Bluetooth controller connects (not Joy-Con 2, which connect through OmniPad).</item>
         <item>Battery: shown in the \"Players\" card and the notification. An alert warns below 15 %.</item>
-        <item>\"Test\" button: shows live what each virtual controller receives and lets you test vibration.</item>
+        <item>\"Configurations\" button (top of the main screen): settings (cursor, vibration, gyroscope, remapping, updates, calibrations) plus the \"Test\" and \"Manual\" buttons. \"Test\" shows live what each virtual controller receives and lets you test vibration.</item>
     </string-array>
     <string name="guide_remap_title">Button remapping</string>
     <string-array name="guide_remap_lines">
@@ -379,4 +379,56 @@
     <string name="common_leave">Leave</string>
     <string name="test_gyro">Gyroscope</string>
     <string name="test_battery">Battery: %1$s</string>
+    <string name="main_configurations">Configurations</string>
+    <string name="config_title">Configurations</string>
+    <string name="card_calib_title">Calibrations</string>
+    <string name="card_calib_gyro">Calibrate the gyroscope</string>
+    <string name="card_calib_sticks">Calibrate the sticks</string>
+    <string name="card_calib_hint">An assistant guides you step by step. You choose the controller by clicking its stick.</string>
+    <string name="card_calib_need_running">Start OmniPad first (Start button on the main screen), then connect the controller to calibrate.</string>
+    <string name="card_calib_reset_gyro">Reset gyroscope calibration</string>
+    <string name="card_calib_reset_sticks">Reset stick calibration</string>
+    <string name="card_calib_summary">Gyroscope: %1$s · Sticks: %2$s</string>
+    <string name="card_calib_none">default</string>
+    <string name="calib_type_pad">Controllers</string>
+    <string name="calib_title">Calibration</string>
+    <string name="calib_gyro_heading">Gyroscope calibration</string>
+    <string name="calib_sticks_heading">Stick calibration</string>
+    <string name="calib_need_running">OmniPad is not running. Go back, start it, then open the calibration again.</string>
+    <string name="calib_click_stick">Click the stick of the controller to calibrate</string>
+    <string name="calib_target">Controller: %1$s</string>
+    <string name="calib_target_type">The result applies to every controller of this type: %1$s</string>
+    <string name="calib_step_count">Step %1$d of %2$d</string>
+    <string name="calib_gyro_step_flat">Lay the controller flat, buttons up, top of the controller away from you</string>
+    <string name="calib_gyro_step_standing">Stand the controller in front of you, buttons toward you, top up</string>
+    <string name="calib_gyro_step_side">Lay the controller on its side, its RIGHT side facing the ceiling</string>
+    <string name="calib_gyro_step_side_hint">Left Joy-Con: the rail side up. Right Joy-Con: the side opposite the rail up.</string>
+    <string name="calib_gyro_step_turn">Lay it flat and slowly turn it one full turn to the left</string>
+    <string name="calib_gyro_step_turn_hint">Counterclockwise seen from above, flat on the table, during the whole countdown.</string>
+    <string name="calib_keep_still">Keep the controller still. This step starts again.</string>
+    <string name="calib_gyro_ok">Gyroscope calibrated: %1$s</string>
+    <string name="calib_gyro_ok_detail">Axes (DualSense X, Y, Z): %1$s</string>
+    <string name="calib_err_same_axis">Two positions gave the same result. Follow each position carefully (flat, standing, on its side) and retry.</string>
+    <string name="calib_err_mirror">The result is a mirror image: in step 3 the wrong side was facing the ceiling. Put the RIGHT side up and retry.</string>
+    <string name="calib_err_unclear">A position was not clear. Hold the controller exactly as described, without moving it, and retry.</string>
+    <string name="calib_err_no_rotation">No clear left turn was detected in the last step. Turn a bit faster, one full turn to the left, and retry.</string>
+    <string name="calib_err_no_motion">This controller sends no motion data: it has no motion sensors, or Android does not expose them.</string>
+    <string name="calib_err_no_sticks">This controller sends no stick data. Check that it is connected and retry.</string>
+    <string name="calib_err_sticks_not_moved">Stick not moved enough, retry: push each stick all the way in big circles.</string>
+    <string name="calib_sticks_step_rest">Let go of the sticks</string>
+    <string name="calib_sticks_step_circle">Make big circles with each stick</string>
+    <string name="calib_stick_left">left stick</string>
+    <string name="calib_stick_right">right stick</string>
+    <string name="calib_sticks_ok">Calibrated: %1$s (%2$s)</string>
+    <string name="calib_done">Done</string>
+    <string name="calib_retry">Retry</string>
+    <string name="guide_calib_title">Calibrations</string>
+    <string-array name="guide_calib_lines">
+        <item>Both assistants are in Configurations, card \"Calibrations\". Start OmniPad first and connect the controller.</item>
+        <item>Choose the controller by clicking one of its sticks (press it in). The result is saved for every controller of the same type (left or right Joy-Con 2, left or right Joy-Con 1, other controllers).</item>
+        <item>Gyroscope: four 10 second steps, announced by a short phone vibration. 1. Flat, buttons up, top away from you. 2. Standing in front of you, buttons toward you, top up. 3. On its side, RIGHT side facing the ceiling (left Joy-Con: rail side; right Joy-Con: side opposite the rail). 4. Flat, one slow full turn to the left.</item>
+        <item>Hold the controller still in the first three steps: if it moves, the step starts again. A long vibration announces the end.</item>
+        <item>Sticks: let go of the sticks for 3 seconds, then make big circles with each stick for 10 seconds. Centre and range are corrected.</item>
+        <item>The calibration applies immediately, even mid-game. \"Reset gyroscope calibration\" and \"Reset stick calibration\" go back to the default settings.</item>
+    </string-array>
 </resources>
