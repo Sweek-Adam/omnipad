@@ -2,6 +2,8 @@ package com.omnipad.ui
 
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -22,9 +23,6 @@ import com.omnipad.R
 import com.omnipad.backupFromJson
 import com.omnipad.backupImportError
 import com.omnipad.backupToJson
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** "Backup" card: every setting to / from a JSON file chosen with Android's file picker. [onImported] refreshes the UI. */
 @Composable
@@ -33,13 +31,18 @@ fun BackupCard(onImported: () -> Unit) {
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) toast(context, exportSettings(context, uri))
     }
-    val scope = rememberCoroutineScope()
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            // File read and preferences commit off the main thread; the UI refresh and the toast back on it.
-            val error = withContext(Dispatchers.IO) { importSettings(context, uri) }
-            if (error == null) onImported()
-            toast(context, error ?: context.getString(R.string.backup_imported))
+        if (uri != null) {
+            // File read and preferences commit on a worker thread; the UI refresh and the toast back on the main
+            // thread. Not a composition scope: leaving the page mid-import must not skip the refresh after a commit.
+            val main = Handler(Looper.getMainLooper())
+            Thread {
+                val error = importSettings(context, uri)
+                main.post {
+                    if (error == null) onImported()
+                    toast(context, error ?: context.getString(R.string.backup_imported))
+                }
+            }.start()
         }
     }
     CollapsibleCard("card_backup", stringResource(R.string.card_backup_title), summary = stringResource(R.string.card_backup_summary)) {
