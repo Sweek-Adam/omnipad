@@ -88,4 +88,26 @@ class AppProfilesTest {
         assertEquals(2, restarts) // into the game, then back to normal once
         assertEquals(base, applied)
     }
+
+    @Test
+    fun touchFlag_roundTrip_andOldLinesStayOff() {
+        val rules = listOf(AppRule("com.game.touch", 0, null, touch = true), AppRule("com.game.pad", 1, "Mario Kart"))
+        assertEquals(rules, decodeAppRules(encodeAppRules(rules)))
+        assertEquals("com.game.pad\t1\tMario Kart", encodeAppRules(rules.drop(1))) // unchanged format without touch
+        assertEquals(listOf(AppRule("com.a", 1, null, false)), decodeAppRules("com.a\t1\t\t0"))
+    }
+
+    @Test
+    fun activeTouchLayouts_onlyRulesWithTouchAndALayout() {
+        val layouts = "com.on\t1|A:5000:5000\ncom.off\t1|B:5000:5000\ncom.empty\t1"
+        val rules = listOf(
+            AppRule("com.on", 0, null, touch = true),
+            AppRule("com.off", 0, null, touch = false),
+            AppRule("com.empty", 0, null, touch = true),
+            AppRule("com.nolayout", 0, null, touch = true),
+        )
+        assertEquals("com.on\t1|A:5000:5000", activeTouchLayouts(rules, layouts))
+        assertEquals("", activeTouchLayouts(rules.drop(1).take(1), layouts))
+        assertEquals("", activeTouchLayouts(emptyList(), layouts))
+    }
 }

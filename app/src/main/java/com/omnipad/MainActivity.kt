@@ -104,6 +104,8 @@ class MainActivity : ComponentActivity() {
     private val showTest = mutableStateOf(false)
     private val showConfig = mutableStateOf(false)
     private val calibration = mutableStateOf<CalibrationMode?>(null)
+    /** Touch layout editor open: the app's package, "" = a new layout (the app is picked first). */
+    private val touchEditor = mutableStateOf<String?>(null)
     private val editing = mutableStateOf<RemapProfile?>(null)
     private val remapVersion = androidx.compose.runtime.mutableIntStateOf(0)
     /** Bumped after a backup import: the main screen is rebuilt from the imported preferences. */
@@ -147,6 +149,11 @@ class MainActivity : ComponentActivity() {
                             BridgeForegroundService.update(this, ConfigStore.load(this))
                             editing.value = null
                         }) { editing.value = null }
+                        return@Surface
+                    }
+                    touchEditor.value?.let { pkg ->
+                        BackHandler { touchEditor.value = null }
+                        com.omnipad.ui.TouchLayoutScreen(pkg.ifEmpty { null }) { touchEditor.value = null }
                         return@Surface
                     }
                     calibration.value?.let { mode ->
@@ -504,7 +511,9 @@ class MainActivity : ComponentActivity() {
 
                 com.omnipad.ui.TurboCard()
 
-                com.omnipad.ui.AppProfilesCard()
+                com.omnipad.ui.AppProfilesCard { touchEditor.value = it }
+
+                com.omnipad.ui.TouchLayoutsCard { touchEditor.value = it ?: "" }
 
                 CollapsibleCard(
                     "card_rumble", stringResource(R.string.card_rumble_title),

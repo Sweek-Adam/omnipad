@@ -1,7 +1,17 @@
 package com.omnipad
 
-/** Per-app profile: while [packageName] is in front, emulate [profileId] (shell.Profile) and use remap profile [remapName] (null = keep the current one). */
-data class AppRule(val packageName: String, val profileId: Int, val remapName: String?)
+import com.omnipad.shell.decodeTouchLayouts
+import com.omnipad.shell.encodeTouchLayouts
+
+/**
+ * Per-app profile: while [packageName] is in front, emulate [profileId] (shell.Profile) and use remap profile
+ * [remapName] (null = keep the current one). [touch]: the app's touch layout (TOUCH_LAYOUTS_KEY) turns player 1's
+ * controller into touches on the screen.
+ */
+data class AppRule(val packageName: String, val profileId: Int, val remapName: String?, val touch: Boolean = false)
+
+/** Preference key (file "settings", so it is backed up) of the touch layouts by package, text of shell.encodeTouchLayouts. */
+const val TOUCH_LAYOUTS_KEY = "touchLayouts"
 
 /** Preference key (file "settings", so it is backed up) of the per-app rules, text of [encodeAppRules]. */
 const val APP_RULES_KEY = "appRules"
@@ -13,9 +23,13 @@ val PROFILE_LABELS = listOf("Xbox", "PS5", "Switch Pro")
 private val RULE_PROFILES = 0..2
 private val PACKAGE_NAME = Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*")
 
-/** One rule per line: "package<TAB>profileId<TAB>remapName" (empty remap name = keep the current one). */
+/**
+ * One rule per line: "package<TAB>profileId<TAB>remapName[<TAB>touch]" (empty remap name = keep the current one;
+ * a 4th field "1" only when touch is on, so older rules read the same).
+ */
 fun encodeAppRules(rules: List<AppRule>): String = rules.joinToString("\n") {
-    it.packageName + "\t" + it.profileId + "\t" + (it.remapName?.replace(Regex("[\\t\\n\\r]"), " ") ?: "")
+    it.packageName + "\t" + it.profileId + "\t" + (it.remapName?.replace(Regex("[\\t\\n\\r]"), " ") ?: "") +
+        (if (it.touch) "\t1" else "")
 }
 
 /** Rules read from [encodeAppRules] text; unreadable lines (and later duplicates of a package) are skipped. */
@@ -23,11 +37,11 @@ fun decodeAppRules(text: String): List<AppRule> {
     val seen = HashSet<String>()
     return text.lines().mapNotNull { line ->
         val parts = line.split('\t')
-        if (parts.size !in 2..3) return@mapNotNull null
+        if (parts.size !in 2..4) return@mapNotNull null
         val pkg = parts[0]
         val profile = parts[1].toIntOrNull()
         if (!PACKAGE_NAME.matches(pkg) || profile == null || profile !in RULE_PROFILES || !seen.add(pkg)) return@mapNotNull null
-        AppRule(pkg, profile, parts.getOrNull(2)?.takeIf { it.isNotEmpty() })
+        AppRule(pkg, profile, parts.getOrNull(2)?.takeIf { it.isNotEmpty() }, parts.getOrNull(3) == "1")
     }
 }
 
@@ -57,4 +71,14 @@ fun profileSwitch(applied: BridgeConfig?, target: BridgeConfig): ProfileSwitch =
     applied.profileId != target.profileId -> ProfileSwitch.RESTART
     applied.remap != target.remap -> ProfileSwitch.UPDATE
     else -> ProfileSwitch.NONE
+}
+
+/**
+ * What the shell gets (IBridge.setTouchLayouts): the saved layouts ([layoutsText], TOUCH_LAYOUTS_KEY) of the apps
+ * whose rule has touch on; "" when there are none (the feature is then inert).
+ */
+fun activeTouchLayouts(rules: List<AppRule>, layoutsText: String): String {
+    val on = rules.filter { it.touch }.map { it.packageName }.toSet()
+    if (on.isEmpty()) return ""
+    return encodeTouchLayouts(decodeTouchLayouts(layoutsText).filter { (pkg, l) -> pkg in on && l.points.isNotEmpty() })
 }

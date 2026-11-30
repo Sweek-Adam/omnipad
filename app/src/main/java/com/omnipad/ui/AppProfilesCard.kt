@@ -44,6 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.omnipad.APP_RULES_KEY
 import com.omnipad.AppRule
+import com.omnipad.BridgeForegroundService
+import com.omnipad.TOUCH_LAYOUTS_KEY
+import com.omnipad.shell.decodeTouchLayouts
 import com.omnipad.PROFILE_LABELS
 import com.omnipad.R
 import com.omnipad.RemapStore
@@ -53,13 +56,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** An installed app that can be launched: package, name and icon. */
-private data class LaunchableApp(val packageName: String, val label: String, val icon: ImageBitmap?)
+internal data class LaunchableApp(val packageName: String, val label: String, val icon: ImageBitmap?)
 
-private fun appIcon(context: Context, pkg: String): ImageBitmap? = runCatching {
+internal fun appIcon(context: Context, pkg: String): ImageBitmap? = runCatching {
     context.packageManager.getApplicationIcon(pkg).toBitmap(96, 96).asImageBitmap()
 }.getOrNull()
 
-private fun appLabel(context: Context, pkg: String): String = runCatching {
+internal fun appLabel(context: Context, pkg: String): String = runCatching {
     val pm = context.packageManager
     pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
 }.getOrDefault(pkg)
@@ -79,15 +82,17 @@ private fun launchableApps(context: Context): List<LaunchableApp> {
  * profile). Rules are saved in the preferences, where the running service reads them every 2 s.
  */
 @Composable
-fun AppProfilesCard() {
+fun AppProfilesCard(onEditTouch: (String) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     val rules = remember { mutableStateListOf<AppRule>().apply { addAll(decodeAppRules(prefs.getString(APP_RULES_KEY, "") ?: "")) } }
     var adding by remember { mutableStateOf(false) }
     val remapNames = RemapStore.profiles(context).map { it.name } // read again on recomposition: profiles can be edited on this screen
     val profileColors = listOf(FamilyColors.Xbox, FamilyColors.PlayStation, FamilyColors.JoyCon)
+    val touchLayouts = remember { decodeTouchLayouts(prefs.getString(TOUCH_LAYOUTS_KEY, "") ?: "") }
     fun save() {
         prefs.edit().putString(APP_RULES_KEY, encodeAppRules(rules)).apply()
+        BridgeForegroundService.pushTouchLayouts(context)
     }
     CollapsibleCard(
         "card_app_profiles", stringResource(R.string.card_app_profiles_title),
@@ -122,6 +127,23 @@ fun AppProfilesCard() {
                     }
                 }
                 RemapChoice(rule.remapName, remapNames) { rules[i] = rule.copy(remapName = it); save() }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FilterChip(
+                        selected = rule.touch,
+                        onClick = { rules[i] = rule.copy(touch = !rule.touch); save() },
+                        label = { Text(stringResource(R.string.app_profiles_touch)) },
+                    )
+                    TextButton(onClick = { onEditTouch(rule.packageName) }) {
+                        Text(stringResource(R.string.app_profiles_touch_edit))
+                    }
+                }
+                if (rule.touch && touchLayouts[rule.packageName]?.points.isNullOrEmpty()) {
+                    Text(
+                        stringResource(R.string.app_profiles_touch_missing),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         OutlinedButton(onClick = { adding = true }) { Text(stringResource(R.string.card_app_profiles_add)) }
@@ -146,7 +168,7 @@ fun AppProfilesCard() {
 }
 
 @Composable
-private fun AppIcon(icon: ImageBitmap?) {
+internal fun AppIcon(icon: ImageBitmap?) {
     if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size(36.dp))
     else Spacer(Modifier.size(36.dp))
 }
@@ -172,7 +194,7 @@ private fun RemapChoice(selected: String?, names: List<String>, onSelect: (Strin
 
 /** Installed apps that can be launched, searchable by name; [exclude] are the apps that already have a rule. */
 @Composable
-private fun AppPickerDialog(exclude: Set<String>, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+internal fun AppPickerDialog(exclude: Set<String>, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     val context = LocalContext.current
     val apps by produceState<List<LaunchableApp>?>(null) {
         value = withContext(Dispatchers.IO) { launchableApps(context) }

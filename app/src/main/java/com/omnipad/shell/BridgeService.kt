@@ -118,7 +118,10 @@ class BridgeService : IBridge.Stub() {
     }
 
     @Synchronized
-    override fun stop() = stopInternal()
+    override fun stop() {
+        touch.stop() // fingers up and touchscreen gone; the next start sends the layouts again
+        stopInternal()
+    }
 
     /** Ordered teardown: no more rumble reports, controllers silenced, readers stopped, devices destroyed. */
     private fun stopInternal() {

@@ -138,6 +138,53 @@ class BridgeForegroundService : Service() {
             runCatching { b.foregroundPackage() }.getOrNull()?.takeIf { it.isNotEmpty() }
         }
 
+        /**
+         * Sends the touch layouts of the apps whose rule has touch on to the running shell (after an edit in the
+         * Per-app profiles card or the layout editor). Also sent at every start.
+         */
+        fun pushTouchLayouts(context: Context) {
+            val b = instance?.bridge ?: return
+            val text = touchLayoutsText(context)
+            Thread { runCatching { b.setTouchLayouts(text) } }.start()
+        }
+
+        private fun touchLayoutsText(context: Context): String {
+            val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+            return activeTouchLayouts(
+                decodeAppRules(prefs.getString(APP_RULES_KEY, "") ?: ""), prefs.getString(TOUCH_LAYOUTS_KEY, "") ?: "",
+            )
+        }
+
+        /**
+         * Screenshot of the screen as it is now, taken by the shell, into [file] (PNG). Returns the display rotation
+         * (0..3), or -1 when OmniPad is not running or the capture failed. Blocking binder calls (not on the main thread).
+         */
+        fun screenshot(file: java.io.File): Int {
+            val b = instance?.bridge ?: return -1
+            val rotation = runCatching {
+                android.os.ParcelFileDescriptor.open(
+                    file,
+                    android.os.ParcelFileDescriptor.MODE_WRITE_ONLY or android.os.ParcelFileDescriptor.MODE_CREATE or
+                        android.os.ParcelFileDescriptor.MODE_TRUNCATE,
+                ).use { pfd -> b.screenshot(pfd) }
+            }.getOrDefault(-1)
+            if (rotation < 0) return -1
+            if (file.length() > 0) return rotation
+            // The shell could not write to the app's file: read the PNG it kept, in parts.
+            return runCatching {
+                file.outputStream().use { out ->
+                    var offset = 0
+                    while (true) {
+                        val part = b.screenshotPart(offset)
+                        if (part.isEmpty()) break
+                        out.write(part)
+                        offset += part.size
+                    }
+                }
+                if (file.length() > 0) rotation else -1
+            }.getOrDefault(-1)
+        }
+
         /** How often the app in front is checked for a per-app profile. */
         private const val APP_PROFILE_POLL_MS = 2000L
 
@@ -206,6 +253,7 @@ class BridgeForegroundService : Service() {
     private fun startPad(b: IBridge, c: BridgeConfig) = Thread {
         runCatching { b.setGesturesEnabled(gesturesWanted) }
         runCatching { b.setTestMode(testModeWanted) }
+        runCatching { b.setTouchLayouts(touchLayoutsText(this)) }
         val result = runCatching { b.start(c.toBundle()) }
             .getOrElse { getString(R.string.notif_error, it.message.toString()) }
         log(if (result == "OK") getString(R.string.notif_virtual_pad_ready) else result)
