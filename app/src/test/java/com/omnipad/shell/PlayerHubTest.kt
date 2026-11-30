@@ -187,6 +187,17 @@ class PlayerHubTest {
     }
 
     @Test
+    fun liveState_appendsPhysicalButtons() {
+        // A sideways left Joy-Con: L has no mini-controller equivalent, but the test screen must still show it.
+        val h = hub()
+        h.update("L:jc2", PadInput(true))
+        h.players.setSideways("L:jc2", true)
+        h.update("L:jc2", PadInput(true, Btn.L or Btn.SL))
+        val st = h.liveState(h.players.slotOf("L:jc2")!!)!!
+        assertEquals(Btn.L or Btn.SL, st[13])
+    }
+
+    @Test
     fun startCalibration_repeated_keepsTarget() {
         val h = hub()
         h.update("R:jc2", PadInput(true))

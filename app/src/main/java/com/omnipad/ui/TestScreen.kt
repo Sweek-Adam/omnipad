@@ -213,102 +213,166 @@ private fun ControllerCanvas(state: IntArray, color: Color, shape: TestShape, jo
                 pill(1.6f, 7.2f, on(Btn.SL), "SL")
                 pill(12.6f, 7.2f, on(Btn.SR), "SR")
             }
-            TestShape.LEFT, TestShape.RIGHT, TestShape.LEFT_SIDEWAYS, TestShape.RIGHT_SIDEWAYS -> {
-                val left = shape == TestShape.LEFT || shape == TestShape.LEFT_SIDEWAYS
-                val sideways = shape == TestShape.LEFT_SIDEWAYS || shape == TestShape.RIGHT_SIDEWAYS
-                val neon = if (left) Color(0xFF0AB9E6) else Color(0xFFFF3C28)
-                val shell = if (joyCon2) Color(0xFF2B2D31) else neon
-                val keyIdle = Color(0xFF1E2124)
-                val keyOn = Color.White
-                fun key(c: Offset, pressed: Boolean, t: String, r: Float) {
-                    drawCircle(if (pressed) keyOn else keyIdle, r * u, c)
-                    val m = measurer.measure(
-                        t, androidx.compose.ui.text.TextStyle(fontSize = (u * 0.4f).toSp(), color = if (pressed) Color.Black else Color.White),
-                    )
-                    drawText(m, topLeft = Offset(c.x - m.size.width / 2f, c.y - m.size.height / 2f))
-                }
-                fun jcStick(c: Offset, x: Int, y: Int, clicked: Boolean, r: Float) {
-                    if (joyCon2) drawCircle(neon, (r + 0.12f) * u, c) // Joy-Con 2: coloured ring around the stick
-                    drawCircle(if (clicked) keyOn else keyIdle, r * u, c)
-                    drawCircle(Color(0xFF5F6368), (r - 0.3f) * u, c)
-                    drawCircle(if (clicked) color else Color(0xFF9AA0A6), 0.38f * u,
-                        Offset(c.x + x / 32767f * (r - 0.45f) * u, c.y + y / 32767f * (r - 0.45f) * u))
-                }
-                // Body: rounded on the outer side, almost square on the rail side.
-                fun jcBody(x: Float, y: Float, bw: Float, bh: Float, rail: Char) {
-                    val big = androidx.compose.ui.geometry.CornerRadius(minOf(bw, bh) * 0.5f * u)
-                    val small = androidx.compose.ui.geometry.CornerRadius(0.25f * u)
-                    val tl = at(x, y)
-                    val rect = androidx.compose.ui.geometry.RoundRect(
-                        tl.x, tl.y, tl.x + bw * u, tl.y + bh * u,
-                        topLeftCornerRadius = if (rail == 'L' || rail == 'T') small else big,
-                        topRightCornerRadius = if (rail == 'R' || rail == 'T') small else big,
-                        bottomRightCornerRadius = if (rail == 'R') small else big,
-                        bottomLeftCornerRadius = if (rail == 'L') small else big,
-                    )
-                    val path = androidx.compose.ui.graphics.Path().apply { addRoundRect(rect) }
-                    drawPath(path, shell)
-                    drawPath(path, outline, style = Stroke(width = u * 0.08f))
-                    // Rail strip (coloured on a Joy-Con 2, dark on a Joy-Con 1)
-                    val railColor = if (joyCon2) neon else Color(0xFF3C4043)
-                    val t = 0.32f * u
-                    when (rail) {
-                        'R' -> drawRect(railColor, Offset(tl.x + bw * u - t, tl.y + 0.6f * u), androidx.compose.ui.geometry.Size(t, (bh - 1.2f) * u))
-                        'L' -> drawRect(railColor, Offset(tl.x, tl.y + 0.6f * u), androidx.compose.ui.geometry.Size(t, (bh - 1.2f) * u))
-                        else -> drawRect(railColor, Offset(tl.x + 0.6f * u, tl.y), androidx.compose.ui.geometry.Size((bw - 1.2f) * u, t))
-                    }
-                }
-                // Four round buttons around [c]: labels / lit bits listed top, right, bottom, left.
-                fun cross(c: Offset, labels: List<String>, bits: List<Int>, sp: Float, r: Float) {
-                    val d = listOf(Offset(0f, -sp), Offset(sp, 0f), Offset(0f, sp), Offset(-sp, 0f))
-                    for (i in 0..3) key(Offset(c.x + d[i].x * u, c.y + d[i].y * u), on(bits[i]), labels[i], r)
-                }
-                if (!sideways) {
-                    if (left) {
-                        pill(5.0f, 0f, on(Btn.ZL), "ZL", 3f, lt)
-                        pill(5.0f, 1.0f, on(Btn.L), "L", 3f)
-                        jcBody(5.6f, 2.0f, 4.4f, 7.4f, 'R')
-                        key(at(9.0f, 2.8f), on(Btn.MINUS), "−", 0.32f)
-                        jcStick(at(7.7f, 4.2f), lx, ly, on(Btn.LS), 1.05f)
-                        cross(at(7.7f, 6.9f), listOf("↑", "→", "↓", "←"), listOf(Btn.UP, Btn.RIGHT, Btn.DOWN, Btn.LEFT), 0.82f, 0.42f)
-                        key(at(8.9f, 8.6f), on(Btn.CAPTURE), "◻", 0.3f)
-                        pill(10.3f, 3.0f, on(Btn.SL), "SL")
-                        pill(10.3f, 7.0f, on(Btn.SR), "SR")
-                    } else {
-                        pill(8.0f, 0f, on(Btn.ZR), "ZR", 3f, rt)
-                        pill(8.0f, 1.0f, on(Btn.R), "R", 3f)
-                        jcBody(6.0f, 2.0f, 4.4f, 7.4f, 'L')
-                        key(at(7.0f, 2.8f), on(Btn.PLUS), "+", 0.32f)
-                        cross(at(8.3f, 4.2f), listOf("X", "A", "B", "Y"), listOf(Btn.X, Btn.A, Btn.B, Btn.Y), 0.82f, 0.42f)
-                        jcStick(at(8.3f, 6.9f), rx, ry, on(Btn.RS), 1.05f)
-                        key(at(7.1f, 8.6f), on(Btn.HOME), "⌂", 0.3f)
-                        if (joyCon2) key(at(7.1f, 7.85f), on(Btn.C), "C", 0.28f)
-                        pill(3.9f, 3.0f, on(Btn.SR), "SR")
-                        pill(3.9f, 7.0f, on(Btn.SL), "SL")
-                    }
-                } else {
-                    // Held sideways (rail on top). The pad reports mini-controller buttons; each physical
-                    // button is drawn where it really is and lit by the logical button it became (Sideways.kt).
-                    pill(3.4f, 1.0f, on(Btn.L), "SL", 2.6f)
-                    pill(10.0f, 1.0f, on(Btn.R), "SR", 2.6f)
-                    jcBody(2.6f, 2.2f, 10.8f, 5.4f, 'T')
-                    if (left) {
-                        jcStick(at(5.4f, 5.0f), lx, ly, on(Btn.LS), 1.15f)
-                        // arrows: ↑ left, → top, ↓ right, ← bottom → logical Y, X, A, B
-                        cross(at(10.6f, 5.0f), listOf("→", "↓", "←", "↑"), listOf(Btn.X, Btn.A, Btn.B, Btn.Y), 0.9f, 0.46f)
-                        key(at(3.9f, 3.1f), on(Btn.PLUS), "−", 0.32f)
-                        key(at(12.1f, 3.1f), on(Btn.HOME), "◻", 0.3f)
-                    } else {
-                        jcStick(at(10.6f, 5.0f), lx, ly, on(Btn.LS), 1.15f)
-                        // Y top, X right, A bottom, B left → logical X, A, B, Y
-                        cross(at(5.4f, 5.0f), listOf("Y", "X", "A", "B"), listOf(Btn.X, Btn.A, Btn.B, Btn.Y), 0.9f, 0.46f)
-                        key(at(12.1f, 3.1f), on(Btn.PLUS), "+", 0.32f)
-                        key(at(3.9f, 3.1f), on(Btn.HOME), "⌂", 0.3f)
-                        if (joyCon2) key(at(4.8f, 3.1f), on(Btn.C), "C", 0.28f)
-                    }
-                }
-            }
+            TestShape.LEFT, TestShape.RIGHT, TestShape.LEFT_SIDEWAYS, TestShape.RIGHT_SIDEWAYS ->
+                joyCon(shape, joyCon2, state, color, outline, measurer, ::at, ::pill, u)
         }
+    }
+}
+
+/**
+ * A lone Joy-Con, drawn from a photo of the real thing (about 3.3 times taller than wide, rounded outer side,
+ * flat rail). Vertical layout in grid units, body x 6.55..9.45, y 0.2..9.3:
+ * - left: − top near the rail, stick, arrows, square Capture lower near the rail;
+ * - right: + top near the rail, X/A/B/Y, stick, round Home lower near the rail (+ C on a Joy-Con 2).
+ * Sideways, the same layout turns a quarter (left Joy-Con anticlockwise, right one clockwise), rail on top.
+ * Buttons light from the PHYSICAL buttons (liveState index 13), so L / ZL / R / ZR show even sideways.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.joyCon(
+    shape: TestShape,
+    joyCon2: Boolean,
+    state: IntArray,
+    color: Color,
+    outline: Color,
+    measurer: androidx.compose.ui.text.TextMeasurer,
+    at: (Float, Float) -> Offset,
+    pill: (Float, Float, Boolean, String, Float, Float) -> Unit,
+    u: Float,
+) {
+    val left = shape == TestShape.LEFT || shape == TestShape.LEFT_SIDEWAYS
+    val sideways = shape == TestShape.LEFT_SIDEWAYS || shape == TestShape.RIGHT_SIDEWAYS
+    val phys = state.getOrElse(13) { state.getOrElse(0) { 0 } }
+    fun on(bit: Int) = phys and bit != 0
+    val neon = if (left) Color(0xFF0AB9E6) else Color(0xFFFF3C28)
+    val shell = if (joyCon2) Color(0xFF2B2D31) else neon
+    val keyIdle = Color(0xFF1E2124)
+
+    // Vertical coordinates → screen. Body: x 6.55..9.45, y 0.2..9.3; sideways body: x 3.45..12.55, y 3.15..6.05.
+    fun place(x: Float, y: Float): Offset = when {
+        !sideways -> at(x, y)
+        left -> at(3.45f + (y - 0.2f), 3.15f + (9.45f - x))
+        else -> at(12.55f - (y - 0.2f), 3.15f + (x - 6.55f))
+    }
+    fun label(t: String, c: Offset, pressed: Boolean, size: Float = 0.4f) {
+        val m = measurer.measure(
+            t, androidx.compose.ui.text.TextStyle(fontSize = (u * size).toSp(), color = if (pressed) Color.Black else Color.White),
+        )
+        drawText(m, topLeft = Offset(c.x - m.size.width / 2f, c.y - m.size.height / 2f))
+    }
+    fun key(x: Float, y: Float, pressed: Boolean, t: String, r: Float) {
+        val c = place(x, y)
+        drawCircle(if (pressed) Color.White else keyIdle, r * u, c)
+        label(t, c, pressed)
+    }
+    fun squareKey(x: Float, y: Float, pressed: Boolean, half: Float) {
+        val c = place(x, y)
+        drawRoundRect(
+            if (pressed) Color.White else keyIdle, Offset(c.x - half * u, c.y - half * u),
+            androidx.compose.ui.geometry.Size(2 * half * u, 2 * half * u), androidx.compose.ui.geometry.CornerRadius(half * 0.35f * u),
+        )
+    }
+    // Four buttons around a centre; physical [bits] top, right, bottom, left (vertical); [labels] as seen on screen.
+    fun cross(x: Float, y: Float, labels: List<String>, bits: List<Int>, sp: Float, r: Float) {
+        val d = listOf(0f to -sp, sp to 0f, 0f to sp, -sp to 0f)
+        for (i in 0..3) key(x + d[i].first, y + d[i].second, on(bits[i]), labels[i], r)
+    }
+    fun stick(x: Float, y: Float, sx: Int, sy: Int, clicked: Boolean) {
+        val c = place(x, y)
+        val r = 0.95f
+        if (joyCon2) drawCircle(neon, (r + 0.12f) * u, c) // Joy-Con 2: coloured ring
+        drawCircle(if (clicked) Color.White else keyIdle, r * u, c)
+        drawCircle(Color(0xFF5F6368), (r - 0.28f) * u, c)
+        drawCircle(if (clicked) color else Color(0xFF9AA0A6), 0.34f * u, Offset(c.x + sx / 32767f * 0.55f * u, c.y + sy / 32767f * 0.55f * u))
+    }
+
+    // Body
+    val tl = if (sideways) at(3.45f, 3.15f) else at(6.55f, 0.2f)
+    val bw = (if (sideways) 9.1f else 2.9f) * u
+    val bh = (if (sideways) 2.9f else 9.1f) * u
+    val big = androidx.compose.ui.geometry.CornerRadius(1.45f * u)
+    val small = androidx.compose.ui.geometry.CornerRadius(0.2f * u)
+    val railSide = when { sideways -> 'T'; left -> 'R'; else -> 'L' }
+    val rect = androidx.compose.ui.geometry.RoundRect(
+        tl.x, tl.y, tl.x + bw, tl.y + bh,
+        topLeftCornerRadius = if (railSide == 'L' || railSide == 'T') small else big,
+        topRightCornerRadius = if (railSide == 'R' || railSide == 'T') small else big,
+        bottomRightCornerRadius = if (railSide == 'R') small else big,
+        bottomLeftCornerRadius = if (railSide == 'L') small else big,
+    )
+    val path = androidx.compose.ui.graphics.Path().apply { addRoundRect(rect) }
+    drawPath(path, shell)
+    drawPath(path, outline, style = Stroke(width = u * 0.08f))
+    val railColor = if (joyCon2) neon else Color(0xFF202124)
+    val t = 0.3f * u
+    when (railSide) {
+        'R' -> drawRect(railColor, Offset(tl.x + bw - t, tl.y + 0.3f * u), androidx.compose.ui.geometry.Size(t, bh - 0.6f * u))
+        'L' -> drawRect(railColor, Offset(tl.x, tl.y + 0.3f * u), androidx.compose.ui.geometry.Size(t, bh - 0.6f * u))
+        else -> drawRect(railColor, Offset(tl.x + 0.3f * u, tl.y), androidx.compose.ui.geometry.Size(bw - 0.6f * u, t))
+    }
+
+    // Shoulders (outside the body) and rail buttons
+    val lt = maxOf(if (on(Btn.ZL)) 1f else 0f, state.getOrElse(5) { 0 } / 255f)
+    val rt = maxOf(if (on(Btn.ZR)) 1f else 0f, state.getOrElse(6) { 0 } / 255f)
+    fun fill(b: Boolean) = if (b) 1f else 0f
+    if (!sideways) {
+        if (left) {
+            pill(3.9f, 0.4f, on(Btn.ZL), "ZL", 2.4f, lt); pill(3.9f, 1.4f, on(Btn.L), "L", 2.4f, fill(on(Btn.L)))
+            pill(9.75f, 1.8f, on(Btn.SL), "SL", 1.8f, fill(on(Btn.SL))); pill(9.75f, 6.8f, on(Btn.SR), "SR", 1.8f, fill(on(Btn.SR)))
+        } else {
+            pill(9.7f, 0.4f, on(Btn.ZR), "ZR", 2.4f, rt); pill(9.7f, 1.4f, on(Btn.R), "R", 2.4f, fill(on(Btn.R)))
+            pill(4.45f, 1.8f, on(Btn.SR), "SR", 1.8f, fill(on(Btn.SR))); pill(4.45f, 6.8f, on(Btn.SL), "SL", 1.8f, fill(on(Btn.SL)))
+        }
+    } else {
+        // Rail on top: SL on the left, SR on the right; L/ZL (left Joy-Con) or R/ZR (right one) at the far end.
+        pill(4.0f, 2.1f, on(Btn.SL), "SL", 1.8f, fill(on(Btn.SL)))
+        pill(10.2f, 2.1f, on(Btn.SR), "SR", 1.8f, fill(on(Btn.SR)))
+        if (left) {
+            pill(1.2f, 3.5f, on(Btn.L), "L", 2f, fill(on(Btn.L))); pill(1.2f, 4.6f, on(Btn.ZL), "ZL", 2f, lt)
+        } else {
+            pill(12.8f, 3.5f, on(Btn.R), "R", 2f, fill(on(Btn.R))); pill(12.8f, 4.6f, on(Btn.ZR), "ZR", 2f, rt)
+        }
+    }
+
+    // Face of the controller
+    val lx = state.getOrElse(1) { 0 }; val ly = state.getOrElse(2) { 0 }
+    val rx = state.getOrElse(3) { 0 }; val ry = state.getOrElse(4) { 0 }
+    if (left) {
+        key(8.95f, 0.85f, on(Btn.MINUS), "−", 0.26f)
+        // Sideways the pad reports the turned stick as its left stick; upright it is the left stick.
+        stick(7.95f, 2.4f, lx, ly, on(Btn.LS))
+        // Arrows always point outward on screen. Sideways, the physical → button sits on top, ↓ right, ← bottom, ↑ left.
+        val arrows = listOf("↑", "→", "↓", "←")
+        if (sideways) {
+            val sp = 0.7f
+            val d = listOf(0f to -sp, sp to 0f, 0f to sp, -sp to 0f)
+            val bits = listOf(Btn.RIGHT, Btn.DOWN, Btn.LEFT, Btn.UP)
+            for (i in 0..3) {
+                val o = at(8.0f + d[i].first, 4.65f + d[i].second)
+                drawCircle(if (on(bits[i])) Color.White else keyIdle, 0.33f * u, o)
+                label(arrows[i], o, on(bits[i]))
+            }
+        } else {
+            cross(7.95f, 4.75f, arrows, listOf(Btn.UP, Btn.RIGHT, Btn.DOWN, Btn.LEFT), 0.7f, 0.33f)
+        }
+        squareKey(8.55f, 6.45f, on(Btn.CAPTURE), 0.26f)
+    } else {
+        key(7.05f, 0.85f, on(Btn.PLUS), "+", 0.26f)
+        if (sideways) {
+            // On screen: top = Y, right = X, bottom = A, left = B.
+            val sp = 0.7f
+            val d = listOf(0f to -sp, sp to 0f, 0f to sp, -sp to 0f)
+            val labels = listOf("Y", "X", "A", "B")
+            val bits = listOf(Btn.Y, Btn.X, Btn.A, Btn.B)
+            for (i in 0..3) {
+                val o = at(10.2f + d[i].first, 4.65f + d[i].second)
+                drawCircle(if (on(bits[i])) Color.White else keyIdle, 0.33f * u, o)
+                label(labels[i], o, on(bits[i]))
+            }
+        } else {
+            cross(8.05f, 2.55f, listOf("X", "A", "B", "Y"), listOf(Btn.X, Btn.A, Btn.B, Btn.Y), 0.7f, 0.33f)
+        }
+        stick(8.05f, 4.85f, if (sideways) lx else rx, if (sideways) ly else ry, on(Btn.RS))
+        key(7.4f, 6.45f, on(Btn.HOME), "⌂", 0.28f)
+        if (joyCon2) key(7.4f, 7.25f, on(Btn.C), "C", 0.24f)
     }
 }
 

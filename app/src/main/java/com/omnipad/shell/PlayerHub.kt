@@ -146,9 +146,16 @@ class PlayerHub(
         SlotInfo(i + 1, keys, keys.filter { players.isSideways(it) })
     }
 
-    /** What player [slot]'s pad currently sends (see VirtualPad.liveState), or null. */
+    /**
+     * Test screen view of player [slot]: VirtualPad.liveState() (logical output) + the physical buttons pressed
+     * on its sources (index 13), so a sideways Joy-Con still shows L / R, which have no mini-controller role.
+     */
     @Synchronized
-    fun liveState(slot: Int): IntArray? = pads[slot]?.liveState()
+    fun liveState(slot: Int): IntArray? {
+        val live = pads[slot]?.liveState() ?: return null
+        val physical = players.slots().getOrNull(slot - 1).orEmpty().fold(0) { acc, k -> acc or (inputs[k]?.buttons ?: 0) }
+        return live + physical
+    }
 
     /** DSU view of player [slot0] + 1 (slot0 = 0..3). */
     @Synchronized
