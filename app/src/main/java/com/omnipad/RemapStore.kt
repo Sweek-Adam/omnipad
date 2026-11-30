@@ -42,7 +42,7 @@ object RemapStore {
     private const val PREFS = "settings"
 
     fun profiles(context: Context): List<RemapProfile> =
-        decodeProfiles(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("remapProfiles", "") ?: "")
+        decodeProfiles(prefString(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all, "remapProfiles", ""))
 
     fun saveProfiles(context: Context, list: List<RemapProfile>) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("remapProfiles", encodeProfiles(list)).apply()
@@ -50,8 +50,8 @@ object RemapStore {
 
     /** Active profile name; falls back to the default profile if the stored one no longer exists. */
     fun activeName(context: Context): String {
-        val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("remapActive", DEFAULT_PROFILE)
-        return if (profiles(context).any { it.name == stored }) stored!! else DEFAULT_PROFILE
+        val stored = prefString(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all, "remapActive", DEFAULT_PROFILE)
+        return if (profiles(context).any { it.name == stored }) stored else DEFAULT_PROFILE
     }
 
     fun setActive(context: Context, name: String) {

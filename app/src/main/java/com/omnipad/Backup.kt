@@ -73,16 +73,26 @@ fun backupFromJson(text: String): Result<Map<String, Map<String, Any>>> = runCat
 
 /**
  * Why a decoded backup must not be applied over the [current] preferences, or null if it can be: it needs the
- * "settings" section, and a key that already exists must keep its type (reading it would crash otherwise).
+ * "settings" section; a key the app reads ([SETTINGS_SPEC]) must have its type and an allowed value, even if it
+ * does not exist yet on this phone (reading it would crash, or index a list out of range, at every launch); any
+ * other key that already exists must keep its type. Other unknown keys are kept as they are.
  */
-fun backupImportError(incoming: Map<String, Map<String, Any>>, current: Map<String, Map<String, Any?>>): String? {
-    if ("settings" !in incoming) return "no settings section"
+fun backupImportError(incoming: Map<String, Map<String, Any>>, current: Map<String, Map<String, Any?>>): BackupRefusal? {
+    if ("settings" !in incoming) return BackupRefusal(null)
     for ((file, values) in incoming) for ((k, v) in values) {
+        val spec = if (file == "settings") SETTINGS_SPEC[k] else null
+        if (spec != null) {
+            if (!spec.accepts(v)) return BackupRefusal(k)
+            continue
+        }
         val old = current[file]?.get(k) ?: continue
-        if (old.javaClass != v.javaClass) return "$file.$k has another type"
+        if (old.javaClass != v.javaClass) return BackupRefusal(k)
     }
     return null
 }
+
+/** Why a backup is refused: [key] holds a value the app cannot read, or (null) there is no settings section. */
+data class BackupRefusal(val key: String?)
 
 private fun decodeValue(v: Any?): Any {
     val o = v as? Map<*, *> ?: fail("value is not an object")

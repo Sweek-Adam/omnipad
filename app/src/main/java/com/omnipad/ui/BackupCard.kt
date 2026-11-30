@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -21,6 +22,9 @@ import com.omnipad.R
 import com.omnipad.backupFromJson
 import com.omnipad.backupImportError
 import com.omnipad.backupToJson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** "Backup" card: every setting to / from a JSON file chosen with Android's file picker. [onImported] refreshes the UI. */
 @Composable
@@ -29,9 +33,11 @@ fun BackupCard(onImported: () -> Unit) {
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) toast(context, exportSettings(context, uri))
     }
+    val scope = rememberCoroutineScope()
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val error = importSettings(context, uri)
+        if (uri != null) scope.launch {
+            // File read and preferences commit off the main thread; the UI refresh and the toast back on it.
+            val error = withContext(Dispatchers.IO) { importSettings(context, uri) }
             if (error == null) onImported()
             toast(context, error ?: context.getString(R.string.backup_imported))
         }
@@ -66,7 +72,7 @@ private fun exportSettings(context: Context, uri: Uri): String = runCatching {
 
 /**
  * Reads the backup at [uri] and, only if it is entirely valid, replaces the saved preferences with it and applies
- * them to a running bridge. Returns the error to show, null on success.
+ * them to a running bridge (settings and touch layouts). Returns the error to show, null on success. Worker thread.
  */
 private fun importSettings(context: Context, uri: Uri): String? {
     val text = runCatching {
@@ -74,8 +80,11 @@ private fun importSettings(context: Context, uri: Uri): String? {
     }.getOrElse { return context.getString(R.string.backup_read_failed, it.message ?: it.javaClass.simpleName) }
     val current = BACKUP_PREFS.associateWith { context.getSharedPreferences(it, Context.MODE_PRIVATE).all }
     val prefs = backupFromJson(text).getOrNull()?.filterKeys { it in BACKUP_PREFS }
-        ?.takeIf { backupImportError(it, current) == null }
         ?: return context.getString(R.string.backup_import_invalid)
+    backupImportError(prefs, current)?.let { refusal ->
+        return refusal.key?.let { context.getString(R.string.backup_import_bad_value, it) }
+            ?: context.getString(R.string.backup_import_invalid)
+    }
     for ((file, values) in prefs) {
         val edit = context.getSharedPreferences(file, Context.MODE_PRIVATE).edit().clear()
         for ((k, v) in values) when (v) {
@@ -85,7 +94,7 @@ private fun importSettings(context: Context, uri: Uri): String? {
             is Boolean -> edit.putBoolean(k, v)
             is String -> edit.putString(k, v)
         }
-        edit.commit()
+        if (!edit.commit()) return context.getString(R.string.backup_write_failed)
     }
     BridgeForegroundService.update(context, ConfigStore.load(context))
     return null

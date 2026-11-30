@@ -222,7 +222,7 @@ private fun sourcesSummary(app: AppState) = listOfNotNull(
 @Composable
 private fun pointerSummary(app: AppState): String {
     val labels = listOf(stringResource(R.string.card_cursor_mouse), stringResource(R.string.card_cursor_touchpad))
-    return stringResource(R.string.card_cursor_summary, labels[app.effectiveCursor], app.speed.toInt(), app.sens.toInt())
+    return stringResource(R.string.card_cursor_summary, labels.getOrElse(app.effectiveCursor) { labels[0] }, app.speed.toInt(), app.sens.toInt())
 }
 
 @Composable

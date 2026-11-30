@@ -102,4 +102,72 @@ class BackupTest {
         assertTrue(backupImportError(mapOf("settings" to mapOf("profile" to "1")), current) != null)
         assertEquals(null, backupImportError(mapOf("settings" to mapOf("profile" to 2, "new" to true)), current))
     }
+
+    // Known keys are checked against SETTINGS_SPEC even when they do not exist yet on this phone.
+
+    private fun refused(key: String, value: Any): String? =
+        backupImportError(mapOf("settings" to mapOf(key to value)), emptyMap())?.key
+
+    @Test
+    fun importCheck_refusesAKnownKeyOfAnotherType_evenWhenItDoesNotExistYet() {
+        assertEquals("profile", refused("profile", "1"))
+        assertEquals("layout", refused("layout", 1))
+        assertEquals("remapProfiles", refused("remapProfiles", 3))
+        assertEquals("speed", refused("speed", 1500L))
+    }
+
+    @Test
+    fun importCheck_refusesOutOfRangeValues() {
+        val bad = listOf(
+            "profile" to 3, "profile" to -1, "cursor" to 5, "stickCurve" to 3, "gyroAimMode" to 3,
+            "sens" to 0, "sens" to 11, "stickDeadzone" to 31, "autoStopMinutes" to 3, "turboRate" to 7,
+            "gyroAimSensitivity" to 0, "rumbleIntensity" to 101, "speed" to 99999,
+        )
+        for ((k, v) in bad) assertEquals("$k=$v", k, refused(k, v))
+    }
+
+    @Test
+    fun importCheck_acceptsEveryValueTheAppCanWrite() {
+        val ok = mutableListOf<Pair<String, Any>>()
+        (0..2).forEach { ok += "profile" to it; ok += "stickCurve" to it; ok += "gyroAimMode" to it }
+        (0..1).forEach { ok += "cursor" to it }
+        (1..10).forEach { ok += "sens" to it; ok += "gyroAimSensitivity" to it }
+        (0..30).forEach { ok += "stickDeadzone" to it }
+        (0..100 step 10).forEach { ok += "rumbleIntensity" to it }
+        (300..4000 step 100).forEach { ok += "speed" to it }
+        AUTO_STOP_CHOICES.forEach { ok += "autoStopMinutes" to it }
+        com.omnipad.shell.TURBO_RATES.forEach { ok += "turboRate" to it }
+        ok += "turboButtons" to (com.omnipad.shell.Btn.A or com.omnipad.shell.Btn.ZR)
+        listOf("layout", "s1", "s2", "pads", "rumble", "phoneRumble", "motion", "mergeAll", "autoStart", "dsu", "homeRing")
+            .forEach { ok += it to true }
+        listOf("remapProfiles", "remapActive", "motionAxes", "stickCals", "appRules", "touchLayouts")
+            .forEach { ok += it to "x" }
+        for ((k, v) in ok) assertEquals("$k=$v", null, refused(k, v))
+    }
+
+    @Test
+    fun importCheck_unknownKeysAreKeptAsTheyAre() {
+        assertEquals(null, refused("someFutureKey", "anything"))
+    }
+
+    @Test
+    fun configFromPrefs_wrongTypesAndOutOfRangeValuesReadAsDefaults() {
+        val c = configFromPrefs(
+            mapOf("profile" to "1", "layout" to 3, "speed" to 2000L, "stickCurve" to 9, "sens" to 0, "motionAxes" to 4),
+            remap = "", lang = "en",
+        )
+        val d = BridgeConfig()
+        assertEquals(d.profileId, c.profileId)
+        assertEquals(d.nintendoLayout, c.nintendoLayout)
+        assertEquals(d.speed, c.speed)
+        assertEquals(d.stickCurve, c.stickCurve)
+        assertEquals(d.sensitivity, c.sensitivity)
+        assertEquals(d.motionAxes, c.motionAxes)
+    }
+
+    @Test
+    fun configFromPrefs_cursorOutOfRange_isMouse() {
+        assertEquals(0, configFromPrefs(mapOf("profile" to 1, "cursor" to 5), "", "en").cursorMode)
+        assertEquals(1, configFromPrefs(mapOf("profile" to 1, "cursor" to 1), "", "en").cursorMode)
+    }
 }

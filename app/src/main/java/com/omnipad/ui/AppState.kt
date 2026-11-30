@@ -12,6 +12,9 @@ import com.omnipad.ConfigStore
 import com.omnipad.JoyCon1Leds
 import com.omnipad.RemapStore
 import com.omnipad.Widgets
+import com.omnipad.prefBool
+import com.omnipad.prefInt
+import com.omnipad.prefString
 import com.omnipad.shell.Profile
 
 /**
@@ -21,23 +24,25 @@ import com.omnipad.shell.Profile
  */
 class AppState(private val context: Context, private val onStartRequest: (BridgeConfig) -> Unit) {
     private val settings = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    /** Read once, tolerantly: a value of the wrong type or out of range is its default (never a crash at launch). */
+    private val saved = settings.all
 
-    var profile by mutableIntStateOf(settings.getInt("profile", Profile.XBOX))
-    var layout by mutableStateOf(settings.getBoolean("layout", false))
-    var s1 by mutableStateOf(settings.getBoolean("s1", true))
-    var s2 by mutableStateOf(settings.getBoolean("s2", true))
-    var pads by mutableStateOf(settings.getBoolean("pads", false))
-    var cursor by mutableIntStateOf(settings.getInt("cursor", 0))
-    var speed by mutableFloatStateOf(settings.getInt("speed", 1500).toFloat())
-    var sens by mutableFloatStateOf(settings.getInt("sens", 5).toFloat())
-    var rumbleOn by mutableStateOf(settings.getBoolean("rumble", true))
-    var rumbleIntensity by mutableFloatStateOf(settings.getInt("rumbleIntensity", 100).toFloat())
-    var phoneRumble by mutableStateOf(settings.getBoolean("phoneRumble", false))
-    var motionOn by mutableStateOf(settings.getBoolean("motion", true))
-    var mergeAll by mutableStateOf(settings.getBoolean("mergeAll", false))
-    var dsuOn by mutableStateOf(settings.getBoolean("dsu", false))
-    var autoStart by mutableStateOf(settings.getBoolean("autoStart", false))
-    var autoStop by mutableIntStateOf(settings.getInt(ConfigStore.AUTO_STOP_MINUTES, 0))
+    var profile by mutableIntStateOf(prefInt(saved, "profile", Profile.XBOX))
+    var layout by mutableStateOf(prefBool(saved, "layout", false))
+    var s1 by mutableStateOf(prefBool(saved, "s1", true))
+    var s2 by mutableStateOf(prefBool(saved, "s2", true))
+    var pads by mutableStateOf(prefBool(saved, "pads", false))
+    var cursor by mutableIntStateOf(prefInt(saved, "cursor", 0))
+    var speed by mutableFloatStateOf(prefInt(saved, "speed", 1500).toFloat())
+    var sens by mutableFloatStateOf(prefInt(saved, "sens", 5).toFloat())
+    var rumbleOn by mutableStateOf(prefBool(saved, "rumble", true))
+    var rumbleIntensity by mutableFloatStateOf(prefInt(saved, "rumbleIntensity", 100).toFloat())
+    var phoneRumble by mutableStateOf(prefBool(saved, "phoneRumble", false))
+    var motionOn by mutableStateOf(prefBool(saved, "motion", true))
+    var mergeAll by mutableStateOf(prefBool(saved, "mergeAll", false))
+    var dsuOn by mutableStateOf(prefBool(saved, "dsu", false))
+    var autoStart by mutableStateOf(prefBool(saved, "autoStart", false))
+    var autoStop by mutableIntStateOf(prefInt(saved, ConfigStore.AUTO_STOP_MINUTES, 0))
     /** Bumped when remap profiles change, so the screens showing them read them again. */
     var remapVersion by mutableIntStateOf(0)
 
@@ -46,7 +51,7 @@ class AppState(private val context: Context, private val onStartRequest: (Bridge
      * that starting from the app never brings back the previous one. Held here: preferences keep listeners weakly.
      */
     private val typeListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
-        if (key == "profile") profile = p.getInt("profile", profile)
+        if (key == "profile") profile = prefInt(p.all, "profile", profile)
     }
 
     init {
@@ -56,25 +61,28 @@ class AppState(private val context: Context, private val onStartRequest: (Bridge
     /** Cursor mode actually used: the touchpad exists only with the PS5 profile. */
     val effectiveCursor get() = if (profile == Profile.DUALSENSE) cursor else 0
 
-    fun currentConfig() = BridgeConfig(
-        profileId = profile, nintendoLayout = layout, switch1 = s1, switch2 = s2, gamepads = pads,
-        cursorMode = effectiveCursor,
-        speed = speed.toInt(), sensitivity = sens.toInt(),
-        rumbleEnabled = rumbleOn, rumbleIntensity = rumbleIntensity.toInt(), phoneRumbleFallback = phoneRumble,
-        motionEnabled = motionOn, mergeAll = mergeAll, remap = RemapStore.activeText(context),
-        dsu = dsuOn, lang = context.resources.configuration.locales[0].language,
-        // Saved calibrations, so that starting or a live update never drops them.
-        motionAxes = settings.getString(CalibrationPrefs.MOTION_AXES, "") ?: "",
-        stickCals = settings.getString(CalibrationPrefs.STICK_CALS, "") ?: "",
-        homeRing = settings.getBoolean(JoyCon1Leds.HOME_RING, false),
-        autoStopMinutes = autoStop,
-        stickDeadzone = settings.getInt(ConfigStore.STICK_DEADZONE, 8),
-        stickCurve = settings.getInt(ConfigStore.STICK_CURVE, 0),
-        turboButtons = settings.getInt(ConfigStore.TURBO_BUTTONS, 0),
-        turboRate = settings.getInt(ConfigStore.TURBO_RATE, 10),
-        gyroAimMode = settings.getInt(ConfigStore.GYRO_AIM_MODE, 0),
-        gyroAimSensitivity = settings.getInt(ConfigStore.GYRO_AIM_SENSITIVITY, 5),
-    )
+    fun currentConfig(): BridgeConfig {
+        val p = settings.all
+        return BridgeConfig(
+            profileId = profile, nintendoLayout = layout, switch1 = s1, switch2 = s2, gamepads = pads,
+            cursorMode = effectiveCursor,
+            speed = speed.toInt(), sensitivity = sens.toInt(),
+            rumbleEnabled = rumbleOn, rumbleIntensity = rumbleIntensity.toInt(), phoneRumbleFallback = phoneRumble,
+            motionEnabled = motionOn, mergeAll = mergeAll, remap = RemapStore.activeText(context),
+            dsu = dsuOn, lang = context.resources.configuration.locales[0].language,
+            // Saved calibrations, so that starting or a live update never drops them.
+            motionAxes = prefString(p, CalibrationPrefs.MOTION_AXES, ""),
+            stickCals = prefString(p, CalibrationPrefs.STICK_CALS, ""),
+            homeRing = prefBool(p, JoyCon1Leds.HOME_RING, false),
+            autoStopMinutes = autoStop,
+            stickDeadzone = prefInt(p, ConfigStore.STICK_DEADZONE, 8),
+            stickCurve = prefInt(p, ConfigStore.STICK_CURVE, 0),
+            turboButtons = prefInt(p, ConfigStore.TURBO_BUTTONS, 0),
+            turboRate = prefInt(p, ConfigStore.TURBO_RATE, 10),
+            gyroAimMode = prefInt(p, ConfigStore.GYRO_AIM_MODE, 0),
+            gyroAimSensitivity = prefInt(p, ConfigStore.GYRO_AIM_SENSITIVITY, 5),
+        )
+    }
 
     /** Sends the current configuration to a running bridge (no-op when stopped). */
     fun push() = BridgeForegroundService.update(context, currentConfig())
