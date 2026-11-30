@@ -161,24 +161,16 @@
     <string name="test_stick_right">Right stick</string>
     <string name="test_vibration">Test vibration</string>
     <string name="updates_installed_version">Installed version: %1$s</string>
-    <string name="updates_token_rejected">GitHub rejects this token: paste a new one.</string>
-    <string name="updates_token_needed">The GitHub repository is private: paste a GitHub token (read-only, this repository only) to check and install updates from the app. See the manual, \"Updates\" section.</string>
-    <string name="updates_new_token_label">New GitHub token</string>
-    <string name="updates_token_label">GitHub token</string>
-    <string name="updates_save">Save</string>
-    <string name="updates_view_releases">View releases</string>
-    <string name="updates_check">Check</string>
-    <string name="updates_delete_token">Delete token</string>
-    <string name="updates_install">Install %1$s</string>
+    <string name="updates_check">Check for updates</string>
+    <string name="updates_install">Download and install %1$s</string>
     <string name="updates_downloading">Downloading: %1$d %%</string>
-    <string name="error_token_rejected">Token rejected by GitHub: check it or replace it</string>
+    <string name="error_rate_limited">GitHub limits checks, try again in an hour</string>
+    <string name="error_not_found">Releases not found on GitHub</string>
     <string name="error_network">No connection to GitHub (%1$s)</string>
     <string name="error_no_release">No published version</string>
-    <string name="error_cause_rate_limited">GitHub request limit reached, try again later</string>
     <string name="error_cause_access_denied">access denied (%1$d)</string>
     <string name="error_cause_no_connection">connection failed</string>
     <string name="error_cause_unreadable">unreadable GitHub response</string>
-    <string name="error_cause_empty_redirect">empty redirect</string>
     <string name="error_unknown">Unknown error</string>
     <string name="updates_checking">Checking…</string>
     <string name="updates_published_no_apk">Version %1$s published, but without an APK</string>
@@ -321,17 +313,8 @@
         <item>Players 1 to 4 match slots 1 to 4. The server only listens on the phone itself.</item>
     </string-array>
     <string name="guide_updates_title">In-app updates</string>
-    <string name="guide_updates_intro">The OmniPad repository is private: the app needs a GitHub \"token\", a kind of password limited to reading this single repository. It is stored encrypted on the phone.</string>
-    <string-array name="guide_updates_lines">
-        <item>Tap the button below (sign in to GitHub if needed).</item>
-        <item>Name: \"OmniPad\", expiration of your choice (for example 1 year).</item>
-        <item>Repository access: \"Only select repositories\", then choose \"omnipad\".</item>
-        <item>Permissions › Repository permissions › Contents: \"Read-only\".</item>
-        <item>Tap \"Generate token\", then copy the token (it starts with \"github_pat_\").</item>
-        <item>In OmniPad, \"Updates\" card: paste it and tap \"Save\".</item>
-    </string-array>
-    <string name="guide_updates_create_token">Create the token on GitHub</string>
-    <string name="guide_updates_after">OmniPad then checks for new versions once a day; \"Check\" does it right away. If the token expires or is revoked, the app tells you: paste a new one.</string>
+    <string name="guide_updates_intro">OmniPad checks the public GitHub releases of the project automatically, at launch and at most once a day. No GitHub account or token is needed.</string>
+    <string name="guide_updates_after">In the \"Updates\" card, \"Check for updates\" checks right away. When a new version is available, \"Download and install\" downloads it and Android asks you to confirm the installation.</string>
     <string name="guide_trouble_title">Troubleshooting</string>
     <string-array name="guide_trouble_lines">
         <item>\"Shizuku is not started\": redo the \"Start Shizuku\" step.</item>

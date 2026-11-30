@@ -89,7 +89,7 @@ jeux qui le lisent.
 | Tuile, démarrage auto, batterie, écran de test | ⏳ codés, à essayer sur matériel |
 | Remappage | ⏳ codé et testé en unitaire, à essayer sur matériel |
 | Serveur DSU | ⏳ codé et testé en unitaire, à essayer avec un émulateur |
-| Mises à jour depuis l'app, signature | ✅ signature vérifiée ; ⏳ mise à jour à essayer avec un jeton |
+| Mises à jour depuis l'app, signature | ✅ signature vérifiée ; ⏳ mise à jour à essayer depuis les releases publiques |
 | Joy-Con Switch 1 | ⏳ non testé (pas de matériel) |
 | Manette Xbox / PS ré-exposée | ⏳ non testé (pas de matériel) |
 | Guide Shizuku (détection automatique des étapes) | ✅ testé |
@@ -123,9 +123,9 @@ au périphérique, ce qui permet de reprendre les vrais identifiants vendeur/pro
 
 ## Mises à jour et signature
 
-- **Mises à jour depuis l'app** : carte « Mises à jour ». Le dépôt étant privé, collez un jeton GitHub *fine-grained*
-  (dépôt `omnipad` seul, « Contents : read-only ») ; il est chiffré par le Keystore Android. Guide pas à pas dans le
-  manuel de l'app. Sans jeton : bouton « Voir les releases ».
+- **Mises à jour depuis l'app** : carte « Mises à jour ». OmniPad vérifie automatiquement les releases publiques du
+  dépôt GitHub (au lancement, au plus une fois par jour) ; « Rechercher des mises à jour » vérifie tout de suite et
+  « Télécharger et installer » installe la nouvelle version. Aucun compte ni jeton GitHub n'est nécessaire.
 - **Clé de signature** : les builds release sont signés avec une clé personnelle stockée **hors du dépôt**
   (`~/.android/omnipad-release.jks`, mots de passe dans `~/.gradle/gradle.properties`, variables `OMNIPAD_*`).
   **Sauvegardez ces deux fichiers** : sans eux, impossible de publier une mise à jour installable par-dessus.
@@ -190,9 +190,9 @@ One controller for all your games. OmniPad takes your controllers and exposes th
 - **Calibrations** (while OmniPad runs): pick the controller by clicking its stick. Gyroscope: three still poses of
   7 s (with a drawing of each position) and one left turn give the sensor orientation, saved per controller type. Sticks: rest then big circles fix
   the centre and range. Applied live; reset buttons restore the defaults.
-- **In-app updates**: the GitHub repository is private, so paste a fine-grained token (this repository only,
-  "Contents: read-only") in the "Updates" card; it is encrypted with the Android Keystore. The manual explains how
-  to create it.
+- **In-app updates**: "Updates" card. OmniPad checks the public GitHub releases automatically (at launch, at most
+  once a day); "Check for updates" checks right away and "Download and install" installs the new version. No GitHub
+  account or token is needed.
 
 ## Test status (Galaxy S25 Ultra, Android 17)
 

@@ -161,24 +161,16 @@
     <string name="test_stick_right">Stick D</string>
     <string name="test_vibration">Tester la vibration</string>
     <string name="updates_installed_version">Version installée : %1$s</string>
-    <string name="updates_token_rejected">GitHub refuse ce jeton : collez-en un nouveau.</string>
-    <string name="updates_token_needed">Le dépôt GitHub est privé : collez un jeton GitHub (lecture seule, ce dépôt uniquement) pour vérifier et installer les mises à jour depuis l\'app. Voir le manuel, section « Mises à jour ».</string>
-    <string name="updates_new_token_label">Nouveau jeton GitHub</string>
-    <string name="updates_token_label">Jeton GitHub</string>
-    <string name="updates_save">Enregistrer</string>
-    <string name="updates_view_releases">Voir les releases</string>
-    <string name="updates_check">Vérifier</string>
-    <string name="updates_delete_token">Supprimer le jeton</string>
-    <string name="updates_install">Installer %1$s</string>
+    <string name="updates_check">Rechercher des mises à jour</string>
+    <string name="updates_install">Télécharger et installer %1$s</string>
     <string name="updates_downloading">Téléchargement : %1$d %%</string>
-    <string name="error_token_rejected">Jeton refusé par GitHub : vérifiez-le ou remplacez-le</string>
+    <string name="error_rate_limited">GitHub limite les vérifications, réessayez dans une heure</string>
+    <string name="error_not_found">Versions introuvables sur GitHub</string>
     <string name="error_network">Pas de connexion à GitHub (%1$s)</string>
     <string name="error_no_release">Aucune version publiée</string>
-    <string name="error_cause_rate_limited">limite de requêtes GitHub atteinte, réessayez plus tard</string>
     <string name="error_cause_access_denied">accès refusé (%1$d)</string>
     <string name="error_cause_no_connection">connexion impossible</string>
     <string name="error_cause_unreadable">réponse GitHub illisible</string>
-    <string name="error_cause_empty_redirect">redirection vide</string>
     <string name="error_unknown">Erreur inconnue</string>
     <string name="updates_checking">Vérification…</string>
     <string name="updates_published_no_apk">Version %1$s publiée, mais sans APK</string>
@@ -321,17 +313,8 @@
         <item>Les joueurs 1 à 4 correspondent aux emplacements 1 à 4. Le serveur n\'écoute que sur le téléphone lui-même.</item>
     </string-array>
     <string name="guide_updates_title">Mises à jour depuis l\'app</string>
-    <string name="guide_updates_intro">Le dépôt d\'OmniPad est privé : l\'app a besoin d\'un « jeton » GitHub, une sorte de mot de passe limité à la lecture de ce seul dépôt. Il est stocké chiffré sur le téléphone.</string>
-    <string-array name="guide_updates_lines">
-        <item>Touchez le bouton ci-dessous (connectez-vous à GitHub si besoin).</item>
-        <item>Nom : « OmniPad », expiration au choix (par exemple 1 an).</item>
-        <item>Repository access : « Only select repositories », puis choisissez « omnipad ».</item>
-        <item>Permissions › Repository permissions › Contents : « Read-only ».</item>
-        <item>Touchez « Generate token », puis copiez le jeton (il commence par « github_pat_ »).</item>
-        <item>Dans OmniPad, carte « Mises à jour » : collez-le et touchez « Enregistrer ».</item>
-    </string-array>
-    <string name="guide_updates_create_token">Créer le jeton sur GitHub</string>
-    <string name="guide_updates_after">Ensuite, OmniPad vérifie les nouvelles versions une fois par jour ; « Vérifier » le fait tout de suite. Si le jeton expire ou est révoqué, l\'app le signale : collez-en un nouveau.</string>
+    <string name="guide_updates_intro">OmniPad vérifie automatiquement les versions publiques du projet sur GitHub, au lancement et au plus une fois par jour. Aucun compte ni jeton GitHub n\'est nécessaire.</string>
+    <string name="guide_updates_after">Dans la carte « Mises à jour », « Rechercher des mises à jour » vérifie tout de suite. Quand une nouvelle version est disponible, « Télécharger et installer » la télécharge et Android vous demande de confirmer l\'installation.</string>
     <string name="guide_trouble_title">En cas de problème</string>
     <string-array name="guide_trouble_lines">
         <item>« Shizuku n\'est pas démarré » : refaites l\'étape « Démarrer Shizuku ».</item>

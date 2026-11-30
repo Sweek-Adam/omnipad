@@ -289,13 +289,6 @@ fun GuideScreen(context: Context, state: SetupState, onBack: () -> Unit) {
                 stringResource(R.string.guide_updates_intro),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            BulletList(
-                stringArrayResource(R.array.guide_updates_lines).toList(),
-                numbered = true,
-            )
-            Button(onClick = {
-                open(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/settings/personal-access-tokens/new")))
-            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.guide_updates_create_token)) }
             Text(
                 stringResource(R.string.guide_updates_after),
                 style = MaterialTheme.typography.bodySmall,

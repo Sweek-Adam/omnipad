@@ -17,7 +17,8 @@ fun isNewer(remoteTag: String, installed: String): Boolean {
     return false
 }
 
-data class ReleaseAsset(val id: Long, val name: String, val size: Long)
+/** A release asset; [downloadUrl] is its public `browser_download_url`. */
+data class ReleaseAsset(val id: Long, val name: String, val size: Long, val downloadUrl: String)
 
 /** The APK to install: an ".apk" asset, preferring one whose name contains "OmniPad". */
 fun pickApk(assets: List<ReleaseAsset>): ReleaseAsset? {
