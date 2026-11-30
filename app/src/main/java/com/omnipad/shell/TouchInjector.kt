@@ -52,9 +52,10 @@ class TouchInjector(
             running = true
             val gen = ++generation
             Thread({
+                var delay = TICK_MS
                 while (running && generation == gen) {
-                    try { Thread.sleep(TICK_MS) } catch (_: InterruptedException) { break }
-                    if (running && generation == gen) tick()
+                    try { Thread.sleep(delay) } catch (_: InterruptedException) { break }
+                    if (running && generation == gen) delay = tick()
                 }
             }, "touch-injector").apply { isDaemon = true; start() }
         }
@@ -67,9 +68,15 @@ class TouchInjector(
         release()
     }
 
-    /** One step (~125 Hz). */
+    /**
+     * One step; returns the delay (ms) before the next one: [TICK_MS] (~125 Hz) while a touch layout applies
+     * (settling included, so activation is not late), else [POLL_MS], only to check the app in front again.
+     */
     @Synchronized
-    fun tick() {
+    fun tick(): Long = if (step()) TICK_MS else POLL_MS
+
+    /** True while the app in front has a layout that applies (touchscreen settling or active). */
+    private fun step(): Boolean {
         val now = clockNs()
         if (lastPollNs == 0L || now - lastPollNs >= POLL_MS * 1_000_000) {
             lastPollNs = now
@@ -78,18 +85,18 @@ class TouchInjector(
         }
         val layout = layouts[pkg]
         val g = geom
-        if (layout == null || g == null) { deactivate(); return }
+        if (layout == null || g == null) { deactivate(); return false }
         if (!orientationMatches(layout, g.rotation)) {
             deactivate()
             if (warnedOrientation != pkg) { warnedOrientation = pkg; log(ShellText.t("touch_orientation")) }
-            return
+            return false
         }
         if (mapper?.layout != layout) { deactivate(); mapper = TouchMapper(layout) }
-        if (!ensureDevice(g, now)) return
-        if (now - createdAtNs < SETTLE_MS * 1_000_000) return // let Android register the new device first
+        if (!ensureDevice(g, now)) return false
+        if (now - createdAtNs < SETTLE_MS * 1_000_000) return true // let Android register the new device first
         if (!active) { active = true; onActive(true) }
-        val m = mapper ?: return
-        val dev = device ?: return
+        val m = mapper ?: return true
+        val dev = device ?: return true
         val dt = if (lastStepNs == 0L) 0.0 else ((now - lastStepNs) / 1e9).coerceIn(0.0, 0.05)
         lastStepNs = now
         val st = state()
@@ -97,6 +104,7 @@ class TouchInjector(
         val events = if (st == null || st.size < 5) m.releaseAll()
         else m.step(st[0], st[1], st[2], st[3], st[4], dt, TouchGeometry(dev.naturalW, dev.naturalH, g.rotation))
         emit(events, before, m.touching)
+        return true
     }
 
     private fun ensureDevice(g: TouchGeometry, now: Long): Boolean {

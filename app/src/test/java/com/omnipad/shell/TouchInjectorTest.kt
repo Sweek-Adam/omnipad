@@ -83,4 +83,23 @@ class TouchInjectorTest {
         assertEquals(listOf(true, false), active)
         assertFalse(active.last())
     }
+
+    @Test fun noTouchAppInFront_ticksOnlyAtThePollPeriod() {
+        injector.setLayouts(mapOf("com.game" to layout))
+        fg = "com.launcher"
+        assertEquals(500L, injector.tick())
+        now += 500_000_000L
+        assertEquals(500L, injector.tick())
+    }
+
+    @Test fun touchAppInFront_ticksFast_includingWhileSettling() {
+        injector.setLayouts(mapOf("com.game" to layout))
+        assertEquals(8L, injector.tick()) // touchscreen just created, settling
+        now += 200_000_000L
+        assertEquals(8L, injector.tick())
+        assertEquals(listOf(true), active)
+        fg = "com.launcher"
+        now += 600_000_000L
+        assertEquals(500L, injector.tick())
+    }
 }
