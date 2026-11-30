@@ -42,6 +42,15 @@ object FamilyColors {
     /** Joy-Con 2 (Switch 2): a deeper crimson, to tell the generations apart. */
     val JoyCon2 = Color(0xFF880E2E)
 
+    /** Colour of a full controller family ("playstation", "xbox", "stadia", "nintendo"), brown for others. */
+    fun forFamily(family: String?): Color = when (family) {
+        "playstation" -> PlayStation
+        "xbox" -> Xbox
+        "stadia" -> Stadia
+        "nintendo" -> JoyCon
+        else -> Other
+    }
+
     /** Joy-Con colour for a set of source keys: Joy-Con 2 when they are all Joy-Con 2, else Joy-Con 1. */
     fun forJoyCons(keys: List<String>): Color =
         if (keys.isNotEmpty() && keys.all { it.contains(":jc2") }) JoyCon2 else JoyCon

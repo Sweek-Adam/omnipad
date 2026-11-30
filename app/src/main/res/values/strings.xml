@@ -143,6 +143,10 @@
     <string name="players_source_jc2_right">Right Joy-Con 2</string>
     <string name="players_source_jc1_left">Left Joy-Con 1</string>
     <string name="players_source_jc1_right">Right Joy-Con 1</string>
+    <string name="players_source_playstation">PlayStation controller</string>
+    <string name="players_source_xbox">Xbox controller</string>
+    <string name="players_source_stadia">Stadia controller</string>
+    <string name="players_source_switch_pro">Switch Pro Controller</string>
     <string name="players_source_pad">Controller</string>
     <string name="players_start_hint">Start OmniPad to see the players.</string>
     <string name="players_none_connected">No controller connected yet.</string>

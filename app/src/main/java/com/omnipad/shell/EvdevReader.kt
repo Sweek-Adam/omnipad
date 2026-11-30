@@ -23,6 +23,8 @@ class EvdevReader(
         var siblingKey: String? = null
         /** Bluetooth address from the node's unique id (Joy-Con 1), or "". */
         var uniq = ""
+        /** Family of a full controller (see padFamily), shown in the app. */
+        var family = "other"
         var buttons = 0
         var lx = 0; var ly = 0; var rx = 0; var ry = 0
         var lt = -1; var rt = -1
@@ -259,6 +261,7 @@ class EvdevReader(
         val klFile = androidKl()[path] ?: KeyLayout.resolve(vendor, product, version)
         val dev = Dev(path, fd, Kind.GAMEPAD, name, KeyLayout.load(klFile))
         dev.uniq = runCatching { Native.evdevUniq(fd) }.getOrDefault("") // links a DualSense's motion node
+        dev.family = padFamily(vendor, product)
         for (code in 0..0x11) {
             if (Native.evdevHasCode(fd, Native.EV_ABS, code)) {
                 val info = Native.evdevAbsInfo(fd, code)
@@ -280,6 +283,11 @@ class EvdevReader(
             val n = led.name.substringAfterLast("player-", "").toIntOrNull() ?: continue
             runCatching { File(led, "brightness").writeText(if (n == player) "1" else "0") }
         }
+    }
+
+    /** Family per full-controller source key ("playstation", "xbox"…), for the app's labels and colours. */
+    fun families(): Map<String, String> = synchronized(devices) {
+        devices.filter { it.kind == Kind.GAMEPAD }.associate { it.key to it.family }
     }
 
     /** Bluetooth address of a Joy-Con 1 source (its node's unique id), or null when unknown. */
@@ -352,4 +360,13 @@ fun pickSibling(motionUniq: String, motionParent: String?, buttons: List<ButtonN
     if (motionUniq.isNotEmpty()) buttons.firstOrNull { it.uniq.equals(motionUniq, ignoreCase = true) }?.let { return it.key }
     if (motionParent != null) buttons.firstOrNull { it.parent == motionParent }?.let { return it.key }
     return null
+}
+
+/** Controller family from its USB / Bluetooth ids: "playstation", "xbox", "stadia", "nintendo" (Pro) or "other". */
+fun padFamily(vendor: Int, product: Int): String = when {
+    vendor == 0x054c -> "playstation"
+    vendor == 0x045e -> "xbox"
+    vendor == 0x18d1 && product == 0x9400 -> "stadia"
+    vendor == 0x057e -> "nintendo"
+    else -> "other"
 }

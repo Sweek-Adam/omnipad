@@ -42,14 +42,27 @@ import com.omnipad.R
 import org.json.JSONArray
 
 /** One player as shown in the "Players" card. */
-data class PlayerRow(val slot: Int, val sources: List<String>, val sideways: Set<String>)
+/** One player: its sources, the sideways halves, and the family of each full controller ("playstation"…). */
+data class PlayerRow(
+    val slot: Int,
+    val sources: List<String>,
+    val sideways: Set<String>,
+    val families: Map<String, String> = emptyMap(),
+) {
+    /** Family colour of the player's card / test block. */
+    val color: Color get() =
+        if (sources.isNotEmpty() && sources.all { it.startsWith("L:") || it.startsWith("R:") }) FamilyColors.forJoyCons(sources)
+        else FamilyColors.forFamily(sources.firstNotNullOfOrNull { families[it] })
+}
 
 fun parsePlayers(json: String): List<PlayerRow> = runCatching {
     val arr = JSONArray(json)
     (0 until arr.length()).map { i ->
         val o = arr.getJSONObject(i)
         fun list(name: String) = o.getJSONArray(name).let { a -> (0 until a.length()).map { a.getString(it) } }
-        PlayerRow(o.getInt("slot"), list("sources"), list("sideways").toSet())
+        val fam = o.optJSONObject("families")
+        val families = fam?.keys()?.asSequence()?.associateWith { fam.getString(it) }.orEmpty()
+        PlayerRow(o.getInt("slot"), list("sources"), list("sideways").toSet(), families)
     }
 }.getOrDefault(emptyList())
 
@@ -65,12 +78,16 @@ fun pairCandidates(players: List<PlayerRow>): Pair<Int, Int>? {
     return l.slot to r.slot
 }
 
-fun sourceLabel(context: Context, key: String): String = context.getString(
+fun sourceLabel(context: Context, key: String, family: String? = null): String = context.getString(
     when {
         key.startsWith("L:jc2") -> R.string.players_source_jc2_left
         key.startsWith("R:jc2") -> R.string.players_source_jc2_right
         key.startsWith("L:jc1") -> R.string.players_source_jc1_left
         key.startsWith("R:jc1") -> R.string.players_source_jc1_right
+        family == "playstation" -> R.string.players_source_playstation
+        family == "xbox" -> R.string.players_source_xbox
+        family == "stadia" -> R.string.players_source_stadia
+        family == "nintendo" -> R.string.players_source_switch_pro
         else -> R.string.players_source_pad
     },
 )
@@ -119,8 +136,7 @@ fun PlayersContent(
     }
     for (p in shown) {
         if (p.sources.isEmpty()) continue
-        val isJoycon = p.sources.all { it.startsWith("L:") || it.startsWith("R:") }
-        val color = if (isJoycon) FamilyColors.forJoyCons(p.sources) else FamilyColors.Other
+        val color = p.color
         val isDragged = dragged == p.slot
         TintedBlock(
             color = color,
@@ -163,7 +179,7 @@ fun PlayersContent(
                     for (s in p.sources) {
                         val battery = batteries[s]?.let { "  ·  $it %" } ?: ""
                         Text(
-                            sourceLabel(context, s) + (if (s in p.sideways) " " + stringResource(R.string.players_sideways_suffix) else "") + battery,
+                            sourceLabel(context, s, p.families[s]) + (if (s in p.sideways) " " + stringResource(R.string.players_sideways_suffix) else "") + battery,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }

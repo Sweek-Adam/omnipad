@@ -143,6 +143,10 @@
     <string name="players_source_jc2_right">Joy-Con 2 droite</string>
     <string name="players_source_jc1_left">Joy-Con 1 gauche</string>
     <string name="players_source_jc1_right">Joy-Con 1 droite</string>
+    <string name="players_source_playstation">Manette PlayStation</string>
+    <string name="players_source_xbox">Manette Xbox</string>
+    <string name="players_source_stadia">Manette Stadia</string>
+    <string name="players_source_switch_pro">Manette Switch Pro</string>
     <string name="players_source_pad">Manette</string>
     <string name="players_start_hint">Démarrez OmniPad pour voir les joueurs.</string>
     <string name="players_none_connected">Aucune manette connectée pour l\'instant.</string>

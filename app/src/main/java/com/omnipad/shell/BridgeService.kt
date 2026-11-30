@@ -165,11 +165,15 @@ class BridgeService : IBridge.Stub() {
 
     override fun players(): String {
         val arr = org.json.JSONArray()
+        val families = reader?.families().orEmpty()
         for (info in hub?.snapshot().orEmpty()) {
+            val fam = org.json.JSONObject()
+            for (k in info.sources) families[k]?.let { fam.put(k, it) }
             arr.put(
                 org.json.JSONObject().put("slot", info.slot)
                     .put("sources", org.json.JSONArray(info.sources))
-                    .put("sideways", org.json.JSONArray(info.sideways)),
+                    .put("sideways", org.json.JSONArray(info.sideways))
+                    .put("families", fam),
             )
         }
         return arr.toString()
