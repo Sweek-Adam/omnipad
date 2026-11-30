@@ -82,7 +82,7 @@ object ShellText {
         "max_players" to "لا يوجد مكان للاعب: تم تجاهل وحدة التحكم",
         "player_pad_failed" to "تعذّر إنشاء وحدة تحكم اللاعب %1\$d",
         "player_new_pad" to "اللاعب %1\$d: وحدة تحكم افتراضية جديدة",
-        "touch_created" to "تم إنشاء شاشة اللمس: %1\$d x %2\$d (الدوران %3\$d)",
+        "touch_created" to "تم إنشاء شاشة اللمس: \u2066%1\$d x %2\$d\u2069 (الدوران %3\$d)",
         "touch_create_failed" to "تعذّر إنشاء شاشة اللمس (الخطأ %1\$d)",
         "touch_orientation" to "تخطيط اللمس مصنوع للاتجاه الآخر (رأسي / أفقي): اللمسات متوقفة مؤقتًا",
         "dsu_port_busy" to "خادم DSU: المنفذ %1\$d غير متاح (%2\$s)",
@@ -98,7 +98,7 @@ object ShellText {
         "label_pad" to "وحدة التحكم",
         "label_left" to "يسار",
         "label_right" to "يمين",
-        "player_line" to "ل%1\$d [%2\$s] %3\$s  العصا %4\$d,%5\$d",
+        "player_line" to "ل%1\$d [%2\$s] %3\$s  العصا \u2066%4\$d,%5\$d\u2069",
     )
 
     private fun table(lang: String) = when {

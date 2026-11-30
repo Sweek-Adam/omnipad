@@ -22,7 +22,7 @@ class PairingGuideTest {
 
     private fun nameOf(cls: Class<*>, id: Int) = cls.fields.first { it.getInt(null) == id }.name
 
-    private val files = listOf("src/main/res/values/strings.xml", "src/main/res/values-fr/strings.xml")
+    private val files = listOf("src/main/res/values/strings.xml", "src/main/res/values-fr/strings.xml", "src/main/res/values-ar/strings.xml")
 
     @Test fun everyKindHasStepsInEveryLanguage() {
         for (f in files) {

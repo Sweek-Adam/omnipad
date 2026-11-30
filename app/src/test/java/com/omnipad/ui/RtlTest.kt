@@ -28,7 +28,7 @@ class RtlTest {
 
     /** Widgets are laid out from the locale: no absolute left/right attributes in their layouts. */
     @Test fun widgetLayoutsUseStartEnd() {
-        val absolute = Regex("""(layout_)?(margin|padding|gravity|toLeftOf|toRightOf|alignParent|drawable)(Left|Right)|gravity="[^"]*\b(left|right)\b""")
+        val absolute = Regex("""(margin|padding|alignParent|drawable)(Left|Right)|to(Left|Right)Of|gravity="[^"]*\b(left|right)\b""")
         val offenders = File("src/main/res/layout").listFiles()!!.filter { it.name.startsWith("widget_") }
             .flatMap { f -> f.readLines().mapIndexedNotNull { i, l -> if (absolute.containsMatchIn(l)) "${f.name}:${i + 1}" else null } }
         assertEquals(emptyList<String>(), offenders)

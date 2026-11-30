@@ -64,6 +64,8 @@ class StringsParityTest {
             for (k in en.keys) {
                 assertEquals("format arguments differ for $lang:$k", arg.findAll(en[k]!!).map { it.value }.toSet(), arg.findAll(tr[k] ?: "").map { it.value }.toSet())
                 if (lang == "ar") assertEquals("%% count differs for $lang:$k", pct.findAll(en[k]!!).count(), pct.findAll(tr[k] ?: "").count())
+                // Doubled spaces collapse in resources: the English \u0020 escapes must survive translation.
+                if (lang == "ar") assertEquals("\\u0020 count differs for $lang:$k", en[k]!!.split("\\u0020").size, (tr[k] ?: "").split("\\u0020").size)
             }
         }
     }

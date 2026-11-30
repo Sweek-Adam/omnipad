@@ -30,7 +30,7 @@
     <string name="card_cursor_touchpad_hint">يحاكي لوحة لمس DualSense (للألعاب التي تقرؤها). نقرة قصيرة = نقر.</string>
     <string name="card_cursor_mouse_hint">مؤشر سلس يعمل مع كل أنواع وحدات التحكم.</string>
     <string name="card_cursor_speed">السرعة: %1$d بكسل/ث</string>
-    <string name="card_cursor_sensitivity">الحساسية: %1$d / 10  (منخفضة = دقة قرب المركز، مرتفعة = استجابة سريعة)</string>
+    <string name="card_cursor_sensitivity">الحساسية: %1$d / 10 \u0020(منخفضة = دقة قرب المركز، مرتفعة = استجابة سريعة)</string>
     <string name="card_cursor_live">تُطبَّق الإعدادات فورًا.</string>
     <string name="card_cursor_controls">التحكم حسب وحدة التحكم (انقر على اسم لفتحه):</string>
     <string name="card_rumble_title">الاهتزاز</string>
@@ -56,7 +56,7 @@
     <string name="card_motion_dsu">خادم DSU للمحاكيات</string>
     <string name="card_motion_dsu_hint">للمحاكيات التي تقرأ الجيروسكوب عبر \"DSU / Cemuhook\": العنوان 127.0.0.1، المنفذ 26760. اللاعبون 1 إلى 4 = الخانات 1 إلى 4.</string>
     <string name="card_motion_searching">جارٍ البحث عن المستشعرات…</string>
-    <string name="card_motion_readout">التسارع (م/ث²): %1$s  %2$s  %3$s\nالجيروسكوب (راد/ث): %4$s  %5$s  %6$s</string>
+    <string name="card_motion_readout">التسارع (م/ث²): \u2066%1$s \u0020%2$s \u0020%3$s\u2069\nالجيروسكوب (راد/ث): \u2066%4$s \u0020%5$s \u0020%6$s\u2069</string>
     <string name="card_motion_no_sensors">لا يرى Android مستشعرات وحدة التحكم الافتراضية بعد.</string>
     <string name="card_updates_title">التحديثات</string>
     <string name="card_updates_available_summary">الإصدار %1$s متاح</string>
@@ -312,7 +312,7 @@
     <string name="notif_searching_joycon2">جارٍ البحث عن Joy-Con 2: اضغط مطولًا على زر SYNC</string>
     <string name="notif_shizuku_not_allowed">لم يسمح Shizuku لـ OmniPad بعد: افتح التطبيق</string>
     <string name="notif_bridge_retry">لم يستجب Shizuku، جارٍ إعادة المحاولة…</string>
-    <string name="notif_bridge_no_answer">لم يشغّل Shizuku تطبيق OmniPad: الهاتف يضع تطبيق Shizuku في وضع السكون غالبًا. الإعدادات > التطبيقات > Shizuku > البطارية: \"غير مقيّدة\"، افتح Shizuku، ثم Stop وStart.</string>
+    <string name="notif_bridge_no_answer">لم يشغّل Shizuku تطبيق OmniPad: الهاتف يضع تطبيق Shizuku في وضع السكون غالبًا. الإعدادات > التطبيقات > Shizuku > البطارية: \"غير مقيّدة\"، افتح Shizuku، ثم \"إيقاف\" و\"تشغيل\".</string>
     <string name="notif_started_app">بدأ من التطبيق</string>
     <string name="notif_started_tile">بدأ من مربع الإعدادات السريعة</string>
     <string name="notif_started_auto">بدأ تلقائيًا: تم توصيل %1$s</string>
@@ -390,7 +390,7 @@
     <string name="calib_gyro_step_turn_hint">عكس اتجاه عقارب الساعة عند النظر من الأعلى، مسطحة على الطاولة، طوال العد التنازلي.</string>
     <string name="calib_keep_still">أبقِ وحدة التحكم ثابتة. ستبدأ هذه الخطوة من جديد.</string>
     <string name="calib_gyro_ok">تمت معايرة الجيروسكوب: %1$s</string>
-    <string name="calib_gyro_ok_detail">المحاور (DualSense X وY وZ): %1$s</string>
+    <string name="calib_gyro_ok_detail">المحاور (DualSense X وY وZ): \u2066%1$s\u2069</string>
     <string name="calib_err_same_axis">أعطى وضعان النتيجة نفسها. اتبع كل وضع بدقة (مسطحة، واقفة، على جانبها) وأعد المحاولة.</string>
     <string name="calib_err_unsteady">ظلت وحدة التحكم تتحرك. ضعها على سطح مستوٍ، واتركها أثناء العد التنازلي وأعد المحاولة.</string>
     <string name="calib_err_mirror">النتيجة صورة معكوسة: أحد الأوضاع الثلاثة كان مقلوبًا (رأسًا على عقب أو على الجانب الخطأ). انظر إلى الرسومات وأعد كل الخطوات.</string>
