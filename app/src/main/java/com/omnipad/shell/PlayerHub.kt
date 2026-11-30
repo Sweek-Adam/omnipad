@@ -79,9 +79,14 @@ class PlayerHub(
         routers.values.forEach { it.setSettings(enabled, intensity) }
     }
 
-    /** Calibration assistant: the next source whose stick is clicked becomes the target. */
+    /**
+     * Calibration assistant: the next source whose stick is clicked becomes the target.
+     * Repeating it keeps an already picked target (the app re-asserts selection mode while polling).
+     */
     @Synchronized
-    fun startCalibration() { calibrating = true; calibrationTarget = null }
+    fun startCalibration() {
+        if (!calibrating) { calibrating = true; calibrationTarget = null }
+    }
 
     @Synchronized
     fun stopCalibration() { calibrating = false; calibrationTarget = null }

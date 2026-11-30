@@ -187,6 +187,16 @@ class PlayerHubTest {
     }
 
     @Test
+    fun startCalibration_repeated_keepsTarget() {
+        val h = hub()
+        h.update("R:jc2", PadInput(true))
+        h.startCalibration()
+        h.update("R:jc2", PadInput(true, Btn.RS))
+        h.startCalibration() // the app re-asserts selection mode on every poll
+        assertEquals("R:jc2", h.calibrationTarget())
+    }
+
+    @Test
     fun rawMotion_isBeforeOrientation() {
         val h = PlayerHub(
             Profile.forId(Profile.DUALSENSE), false, VirtualPad.CURSOR_MOUSE, motion = true,

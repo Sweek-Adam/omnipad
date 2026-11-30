@@ -45,6 +45,7 @@ import com.omnipad.shell.StickCal
 import com.omnipad.shell.StickCals
 import com.omnipad.shell.calibrateAxes
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -104,18 +105,29 @@ internal fun isSteady(s: List<Motion>, tolerance: Float = 0.1f): Boolean {
     return s.all { abs(it.ax - m.ax) < tolerance && abs(it.ay - m.ay) < tolerance && abs(it.az - m.az) < tolerance }
 }
 
-private class GyroStep(val text: Int, val hint: Int?, val still: Boolean)
+private class GyroStep(val text: Int, val hint: Int?, val pose: Pose, val caption: Int, val still: Boolean)
 
 private val GYRO_STEPS = listOf(
-    GyroStep(R.string.calib_gyro_step_flat, null, still = true),
-    GyroStep(R.string.calib_gyro_step_standing, null, still = true),
-    GyroStep(R.string.calib_gyro_step_side, R.string.calib_gyro_step_side_hint, still = true),
-    GyroStep(R.string.calib_gyro_step_turn, R.string.calib_gyro_step_turn_hint, still = false),
+    GyroStep(R.string.calib_gyro_step_flat, null, Pose.FLAT, R.string.calib_pic_flat, still = true),
+    GyroStep(R.string.calib_gyro_step_standing, null, Pose.STANDING, R.string.calib_pic_standing, still = true),
+    GyroStep(R.string.calib_gyro_step_side, R.string.calib_gyro_step_side_hint, Pose.SIDE, R.string.calib_pic_side, still = true),
+    GyroStep(R.string.calib_gyro_step_turn, R.string.calib_gyro_step_turn_hint, Pose.TURN, R.string.calib_pic_turn, still = false),
 )
 
-private const val STEP_SECONDS = 10
-private const val STILL_WINDOW_MS = 6000L
+private const val STEP_SECONDS = 7
+/** Still poses are averaged over the end of the step; the first seconds are for putting the controller in place. */
+private const val STILL_WINDOW_MS = 4000L
+
+/** The step-3 hint matching the detected side. */
+private fun sideHint(left: Boolean?): Int = when (left) {
+    true -> R.string.calib_gyro_step_side_hint_left
+    false -> R.string.calib_gyro_step_side_hint_right
+    null -> R.string.calib_gyro_step_side_hint
+}
+
 private const val MIN_SAMPLES = 10
+/** A still pose that moved this many times in a row ends the assistant with an explanation. */
+private const val MAX_TRIES = 3
 
 /** What the assistant shows; written by the calibration coroutine. */
 private class CalibUi {
@@ -124,12 +136,22 @@ private class CalibUi {
     var stepCount by mutableIntStateOf(0)
     var stepText by mutableStateOf<Int?>(null)
     var stepHint by mutableStateOf<Int?>(null)
+    var stepPose by mutableStateOf<Pose?>(null)
+    var stepCaption by mutableStateOf<Int?>(null)
+    /** Detected side of a Joy-Con (true = left), null for other controllers: picks the drawing and the step-3 hint. */
+    var left by mutableStateOf<Boolean?>(null)
     var countdown by mutableIntStateOf(0)
     var warning by mutableStateOf<Int?>(null)
     var outcome by mutableStateOf<Outcome?>(null)
 
-    fun step(index: Int, count: Int, text: Int, hint: Int?) {
-        stepIndex = index; stepCount = count; stepText = text; stepHint = hint
+    fun step(index: Int, count: Int, text: Int, hint: Int?, pose: Pose? = null, caption: Int? = null) {
+        stepIndex = index; stepCount = count; stepText = text; stepHint = hint; stepPose = pose; stepCaption = caption
+    }
+
+    val shape: PadShape get() = when (left) {
+        true -> PadShape.JOYCON_LEFT
+        false -> PadShape.JOYCON_RIGHT
+        null -> PadShape.PAD
     }
 }
 
@@ -158,15 +180,12 @@ fun CalibrationScreen(mode: CalibrationMode, onBack: () -> Unit) {
     }
     LaunchedEffect(attempt) {
         ui.outcome = null
-        ui.warning = null
-        val target = ui.target ?: waitForTarget(lifecycle).also { ui.target = it }
-        val outcome = when (mode) {
-            CalibrationMode.GYRO -> runGyro(context, target, ui)
-            CalibrationMode.STICKS -> runSticks(context, target, ui)
+        // Runs only while the app is visible: leaving it stops the steps (and the vibrations); coming back restarts them.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            if (ui.outcome != null) return@repeatOnLifecycle
+            ui.warning = null
+            runAssistant(context, mode, lifecycle, ui)
         }
-        withContext(Dispatchers.IO) { BridgeForegroundService.stopCalibration() }
-        vibrate(context, long = true)
-        ui.outcome = outcome
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -221,6 +240,10 @@ private fun StepView(ui: CalibUi) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     BigText(stringResource(text))
+    ui.stepPose?.let { PoseImage(it, ui.shape) }
+    ui.stepCaption?.let {
+        Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
+    }
     ui.stepHint?.let {
         Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
     }
@@ -251,12 +274,33 @@ private fun OutcomeView(outcome: Outcome, onRetry: () -> Unit, onBack: () -> Uni
     }
 }
 
+/** Picks the controller (stick click), runs the steps, then shows the outcome. */
+private suspend fun runAssistant(context: Context, mode: CalibrationMode, lifecycle: Lifecycle, ui: CalibUi) {
+    val target = ui.target ?: waitForTarget(lifecycle).also { ui.target = it }
+    ui.left = when {
+        target.startsWith("L:") -> true
+        target.startsWith("R:") -> false
+        else -> null
+    }
+    val outcome = when (mode) {
+        CalibrationMode.GYRO -> runGyro(context, target, ui)
+        CalibrationMode.STICKS -> runSticks(context, target, ui)
+    }
+    withContext(Dispatchers.IO) { BridgeForegroundService.stopCalibration() }
+    vibrate(context, long = true)
+    ui.outcome = outcome
+}
+
 /** Enters the stick-click selection mode and waits for a controller to be picked (no polling in background). */
 private suspend fun waitForTarget(lifecycle: Lifecycle): String {
-    withContext(Dispatchers.IO) { BridgeForegroundService.startCalibration() }
     while (true) {
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            withContext(Dispatchers.IO) { BridgeForegroundService.calibrationTarget() }?.let { return it }
+            // Re-asserted on every poll: the bridge may have (re)started after the screen opened.
+            val target = withContext(Dispatchers.IO) {
+                BridgeForegroundService.startCalibration()
+                BridgeForegroundService.calibrationTarget()
+            }
+            target?.let { return it }
         }
         delay(200)
     }
@@ -291,8 +335,11 @@ private suspend fun runGyro(context: Context, target: String, ui: CalibUi): Outc
     if (!hasData { BridgeForegroundService.rawMotion(target) }) return failure(context, R.string.calib_err_no_motion)
     val poses = ArrayList<Motion>()
     for ((i, step) in GYRO_STEPS.withIndex()) {
-        ui.step(i, GYRO_STEPS.size, step.text, step.hint)
+        val hint = if (step.pose == Pose.SIDE) sideHint(ui.left) else step.hint
+        ui.step(i, GYRO_STEPS.size, step.text, hint, step.pose, step.caption)
+        var tries = 0
         while (true) {
+            if (++tries > MAX_TRIES) return failure(context, R.string.calib_err_unsteady)
             vibrate(context, long = false)
             val samples = sampleFor(STEP_SECONDS, ui) { BridgeForegroundService.rawMotion(target) }
                 .map { (t, v) -> t to Motion(v[0], v[1], v[2], v[3], v[4], v[5]) }
@@ -330,11 +377,11 @@ private suspend fun runGyro(context: Context, target: String, ui: CalibUi): Outc
 
 private suspend fun runSticks(context: Context, target: String, ui: CalibUi): Outcome {
     if (!hasData { BridgeForegroundService.rawSticks(target) }) return failure(context, R.string.calib_err_no_sticks)
-    ui.step(0, 2, R.string.calib_sticks_step_rest, null)
+    ui.step(0, 2, R.string.calib_sticks_step_rest, null, Pose.STICK_REST)
     vibrate(context, long = false)
     // The first second is skipped: the stick may still be moving after the click that picked the controller.
     val rest = sampleFor(3, ui) { BridgeForegroundService.rawSticks(target) }.filter { it.first >= 1000 }.map { it.second }
-    ui.step(1, 2, R.string.calib_sticks_step_circle, null)
+    ui.step(1, 2, R.string.calib_sticks_step_circle, null, Pose.STICK_CIRCLE)
     vibrate(context, long = false)
     val circle = sampleFor(STEP_SECONDS, ui) { BridgeForegroundService.rawSticks(target) }.map { it.second }
     if (rest.isEmpty() || circle.isEmpty()) return failure(context, R.string.calib_err_no_sticks)

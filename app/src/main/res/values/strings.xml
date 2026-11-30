@@ -409,7 +409,8 @@
     <string name="calib_gyro_ok">Gyroscope calibrated: %1$s</string>
     <string name="calib_gyro_ok_detail">Axes (DualSense X, Y, Z): %1$s</string>
     <string name="calib_err_same_axis">Two positions gave the same result. Follow each position carefully (flat, standing, on its side) and retry.</string>
-    <string name="calib_err_mirror">The result is a mirror image: in step 3 the wrong side was facing the ceiling. Put the RIGHT side up and retry.</string>
+    <string name="calib_err_unsteady">The controller kept moving. Put it down on a flat surface, let go of it during the countdown and retry.</string>
+    <string name="calib_err_mirror">The result is a mirror image: one of the three positions was reversed (upside down or the wrong side). Look at the drawings and redo all the steps.</string>
     <string name="calib_err_unclear">A position was not clear. Hold the controller exactly as described, without moving it, and retry.</string>
     <string name="calib_err_no_rotation">No clear left turn was detected in the last step. Turn a bit faster, one full turn to the left, and retry.</string>
     <string name="calib_err_no_motion">This controller sends no motion data: it has no motion sensors, or Android does not expose them.</string>
@@ -423,12 +424,18 @@
     <string name="calib_done">Done</string>
     <string name="calib_retry">Retry</string>
     <string name="guide_calib_title">Calibrations</string>
+    <string name="calib_pic_flat">Seen from above: lying flat on the table, buttons up, the top of the controller away from you (top of the picture).</string>
+    <string name="calib_pic_standing">Seen from the front: standing on the table, buttons facing you.</string>
+    <string name="calib_pic_side">Seen from the front: lying on its side, the yellow edge facing the ceiling.</string>
+    <string name="calib_pic_turn">Seen from above: flat, turn it slowly to the left (anticlockwise).</string>
+    <string name="calib_gyro_step_side_hint_left">Left Joy-Con: the rail (the side with SL and SR) faces the ceiling.</string>
+    <string name="calib_gyro_step_side_hint_right">Right Joy-Con: the rounded side, opposite the rail, faces the ceiling.</string>
     <string-array name="guide_calib_lines">
         <item>Both assistants are in Configurations, card \"Calibrations\". Start OmniPad first and connect the controller.</item>
-        <item>Choose the controller by clicking one of its sticks (press it in). The result is saved for every controller of the same type (left or right Joy-Con 2, left or right Joy-Con 1, other controllers).</item>
-        <item>Gyroscope: four 10 second steps, announced by a short phone vibration. 1. Flat, buttons up, top away from you. 2. Standing in front of you, buttons toward you, top up. 3. On its side, RIGHT side facing the ceiling (left Joy-Con: rail side; right Joy-Con: side opposite the rail). 4. Flat, one slow full turn to the left.</item>
+        <item>Choose the controller by clicking one of its sticks (press it in). Each step\'s drawing shows the detected controller (left Joy-Con, right Joy-Con or controller). The result is saved for every controller of the same type (left or right Joy-Con 2, left or right Joy-Con 1, other controllers).</item>
+        <item>Gyroscope: four 7 second steps, each with a drawing of the expected position, announced by a short phone vibration. 1. Flat, buttons up, top away from you. 2. Standing in front of you, buttons toward you, top up. 3. On its side, RIGHT side facing the ceiling (left Joy-Con: rail side; right Joy-Con: side opposite the rail). 4. Flat, one slow full turn to the left.</item>
         <item>Hold the controller still in the first three steps: if it moves, the step starts again. A long vibration announces the end.</item>
-        <item>Sticks: let go of the sticks for 3 seconds, then make big circles with each stick for 10 seconds. Centre and range are corrected.</item>
+        <item>Sticks: let go of the sticks for 3 seconds, then make big circles with each stick for 7 seconds. Centre and range are corrected.</item>
         <item>The calibration applies immediately, even mid-game. \"Reset gyroscope calibration\" and \"Reset stick calibration\" go back to the default settings.</item>
     </string-array>
 </resources>

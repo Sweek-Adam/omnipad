@@ -38,7 +38,7 @@ Une manette pour tous vos jeux. OmniPad prend vos manettes et les expose à Andr
   émulé, les manettes sources et les joueurs.
 - **Écran « Tester »** : boutons, sticks et gâchettes de chaque manette virtuelle en direct, et test de vibration.
 - **Calibrations** (carte du menu Configurations, OmniPad démarré) : on choisit la manette en cliquant son stick.
-  Gyroscope : 3 poses immobiles de 10 s + un tour vers la gauche, l'orientation est enregistrée par type de manette.
+  Gyroscope : 3 poses immobiles de 7 s (avec un dessin de chaque position) + un tour vers la gauche, l'orientation est enregistrée par type de manette.
   Sticks : relâchés puis grands cercles, centre et amplitude corrigés. Appliqué à chaud ; boutons « Réinitialiser ».
 
 ### Gyroscope dans les émulateurs (DSU)
@@ -188,7 +188,7 @@ One controller for all your games. OmniPad takes your controllers and exposes th
 - **Configurations menu** (button at the top of the main screen): cursor, vibration, gyroscope, remapping, updates,
   calibrations, plus the "Test" and "Manual" buttons; the main screen keeps Shizuku, controller type, sources and players.
 - **Calibrations** (while OmniPad runs): pick the controller by clicking its stick. Gyroscope: three still poses of
-  10 s and one left turn give the sensor orientation, saved per controller type. Sticks: rest then big circles fix
+  7 s (with a drawing of each position) and one left turn give the sensor orientation, saved per controller type. Sticks: rest then big circles fix
   the centre and range. Applied live; reset buttons restore the defaults.
 - **In-app updates**: the GitHub repository is private, so paste a fine-grained token (this repository only,
   "Contents: read-only") in the "Updates" card; it is encrypted with the Android Keystore. The manual explains how
