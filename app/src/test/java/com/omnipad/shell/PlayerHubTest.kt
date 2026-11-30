@@ -84,7 +84,8 @@ class PlayerHubTest {
         h.update("R:jc1:/dev/input/event6", PadInput(true))
         h.updateMotion("R:jc1:/dev/input/event7", Motion(0f, 0f, 1f, 0f, 0f, 0f)) // IMU node of the right Joy-Con
         val node = sink.specs.entries.first { it.value.name.endsWith("Motion Sensors") }.key
-        assertEquals(listOf(8192), sink.emitted(node, Native.EV_ABS, Codes.ABS_Z))
+        // Joy-Con 1 default orientation "-y,+z,-x": raw +Z (lying flat) is the DualSense +Y.
+        assertEquals(listOf(8192), sink.emitted(node, Native.EV_ABS, Codes.ABS_Y))
     }
 
     @Test

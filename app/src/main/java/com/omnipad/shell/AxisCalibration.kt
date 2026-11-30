@@ -24,6 +24,8 @@ class AxisMap(private val index: IntArray, private val sign: IntArray, private v
         val IDENTITY = AxisMap(intArrayOf(0, 1, 2), intArrayOf(1, 1, 1))
         /** Measured on hardware for the right Joy-Con 2 (flat = raw +Z, standing = raw +Y, right side up = raw +X). */
         val JOYCON2 = AxisMap(intArrayOf(0, 2, 1), intArrayOf(1, 1, -1))
+        /** Calibrated in the app (2026-11-30) on Adam's Joy-Con 1, left and right alike: "-y,+z,-x". */
+        val JOYCON1 = AxisMap(intArrayOf(1, 2, 0), intArrayOf(-1, 1, -1))
 
         /** "+x,+z,-y[,g-]" → map, or null when invalid (unknown token or an axis used twice). */
         fun parse(text: String): AxisMap? {
@@ -89,6 +91,7 @@ fun calibrateAxes(flat: Motion, standing: Motion, rightSideUp: Motion, turnLeft:
 class MotionAxes(val maps: Map<String, AxisMap>) {
     fun forType(type: String): AxisMap = maps[type] ?: when (type) {
         "jc2R", "jc2L" -> AxisMap.JOYCON2
+        "jc1R", "jc1L" -> AxisMap.JOYCON1
         else -> AxisMap.IDENTITY
     }
 
