@@ -76,10 +76,9 @@ fun SettingsScreen(
     val context = LocalContext.current
     val running by BridgeForegroundService.running.collectAsState()
     val update by UpdateManager.available.collectAsState()
-    // Saved values shown in the rows, read once rather than at every recomposition. Pages that change them are
-    // separate screens: coming back composes this tab again. Remap profiles can also change from the
-    // notification while it is shown, hence the remap version key (a backup import rebuilds everything).
-    val saved = remember(app.remapVersion) { SavedSummary.read(context) }
+    // Saved values shown in the rows, read once rather than at every recomposition: read again when a setting
+    // is saved (prefsVersion, also for the notification's actions) or a remap profile edited.
+    val saved = remember(app.remapVersion, app.prefsVersion) { SavedSummary.read(context) }
     Column(
         Modifier.fillMaxSize().padding(padding).verticalScroll(scroll).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

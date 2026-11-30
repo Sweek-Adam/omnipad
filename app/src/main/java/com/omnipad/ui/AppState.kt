@@ -45,6 +45,8 @@ class AppState(private val context: Context, private val onStartRequest: (Bridge
     var autoStop by mutableIntStateOf(prefInt(saved, ConfigStore.AUTO_STOP_MINUTES, 0))
     /** Bumped when remap profiles change, so the screens showing them read them again. */
     var remapVersion by mutableIntStateOf(0)
+    /** Bumped at every change of the saved settings (also from the notification or a widget), for saved summaries. */
+    var prefsVersion by mutableIntStateOf(0)
 
     /**
      * The notification's "Type" action and the type widget change the saved type outside the app: follow them, so
@@ -52,6 +54,7 @@ class AppState(private val context: Context, private val onStartRequest: (Bridge
      */
     private val typeListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
         if (key == "profile") profile = prefInt(p.all, "profile", profile)
+        prefsVersion++
     }
 
     init {

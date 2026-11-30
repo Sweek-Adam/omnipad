@@ -406,7 +406,8 @@ class BridgeForegroundService : Service() {
         val remapText = { name: String -> remaps.firstOrNull { it.name == name }?.text }
         val rule = rules.firstOrNull { it.packageName == pkg }
         // Only the per-app fields first: nothing else is read while what runs is already right.
-        val activeRemap = remaps.firstOrNull { it.name == RemapStore.activeName(this) }?.text ?: ""
+        val activeName = RemapStore.activeName(this)
+        val activeRemap = remaps.firstOrNull { it.name == activeName }?.text ?: ""
         val perApp = configFor(BridgeConfig(profileId = prefs.getInt("profile", 0), remap = activeRemap), rules, pkg, remapText)
         if (profileSwitch(applied, perApp) == ProfileSwitch.NONE && rule?.packageName == appRulePackage) return
         val base = ConfigStore.load(this)
