@@ -386,7 +386,7 @@ class VirtualPad(
     fun update(key: String, state: PadInput?) {
         val prev = sources[key]
         if (state == null || !state.connected) sources.remove(key) else sources[key] = state
-        if (withPointer && key.startsWith("F:") && !key.startsWith("F:side:")) trackShift(key, prev, state)
+        if (pointerModifiers() && key.startsWith("F:") && !key.startsWith("F:side:")) trackShift(key, prev, state)
         flush(state?.touchDx ?: 0, state?.touchDy ?: 0)
     }
 
@@ -449,8 +449,8 @@ class VirtualPad(
         if (System.currentTimeMillis() < selectPulseUntil) b = b or Btn.MINUS
 
         // Joy-Con mouse modifiers
-        val leftMod = withPointer && b and (Btn.C or Btn.SL) != 0
-        val rightMod = withPointer && b and Btn.SR != 0
+        val leftMod = pointerModifiers() && b and (Btn.C or Btn.SL) != 0
+        val rightMod = pointerModifiers() && b and Btn.SR != 0
         var cx = sCx; var cy = sCy; var scx = sSx; var scy = sSy
         if (leftMod) {
             if (mag(lx, ly) > mag(cx, cy)) { cx = lx; cy = ly }
@@ -553,6 +553,23 @@ class VirtualPad(
             if (!turboPressed(now - since, turboRate)) off = off or bit
         }
         return off
+    }
+
+    /**
+     * A touch layout drives the screen from this pad's logical state: the pointer modifiers (Select, C, SL, SR) are
+     * off, so Select / minus stays a plain held button and the sticks are never taken over by the cursor.
+     */
+    private var touchMode = false
+
+    private fun pointerModifiers() = withPointer && !touchMode
+
+    @Synchronized
+    fun setTouchMode(on: Boolean) {
+        if (touchMode == on) return
+        touchMode = on
+        shifts.clear()
+        selectPulseUntil = 0
+        flush(0, 0)
     }
 
     /** True while the test screen is open: the pad and the pointer send nothing, liveState still updates. */

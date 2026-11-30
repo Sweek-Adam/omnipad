@@ -108,6 +108,7 @@ class BridgeService : IBridge.Stub() {
         val fd = h.start()
         if (fd < 0) return ShellText.t("pad_create_failed")
         hub = h
+        h.setTouchMuted(touchActive) // again: the injector may have changed it while the hub was being built
         profileLabel = profile.label
         log(ShellText.t("pad_created", profile.deviceName))
         if (c.switch1 || c.gamepads) {
@@ -191,7 +192,7 @@ class BridgeService : IBridge.Stub() {
         val written = runCatching {
             ParcelFileDescriptor.AutoCloseOutputStream(file).use { it.write(png) }
         }.isSuccess
-        if (!written) runCatching { file.close() }
+        if (written) lastScreenshot = ByteArray(0) else runCatching { file.close() } // kept only for screenshotPart
         return rotation
     }
 

@@ -451,4 +451,19 @@ class VirtualPadTest {
         p.updateMotion("R:jc2", jc2Gyro(0f, 50f))
         assertTrue(sent(h, Native.EV_ABS, Codes.ABS_RX).all { it == 0 })
     }
+
+    @Test
+    fun touchMode_selectAndSlStayPlainButtons_sticksKept() {
+        val p = pad()
+        p.setMuted(true)
+        p.update("F:pad:/dev/input/event9", PadInput(true, Btn.MINUS, lx = 20000))
+        assertEquals(0, p.liveState()[0] and Btn.MINUS) // pointer modifier: Select is swallowed, the stick too
+        assertEquals(0, p.liveState()[1])
+        p.setTouchMode(true)
+        p.update("F:pad:/dev/input/event9", PadInput(true, Btn.MINUS, lx = 20000))
+        assertEquals(Btn.MINUS, p.liveState()[0] and Btn.MINUS)
+        assertTrue(p.liveState()[1] > 0)
+        p.update("L:jc2", PadInput(true, Btn.SL, lx = 20000))
+        assertEquals(Btn.SL, p.liveState()[0] and Btn.SL)
+    }
 }

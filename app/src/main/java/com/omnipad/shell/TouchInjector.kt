@@ -37,6 +37,8 @@ class TouchInjector(
     private var active = false
     private var warnedOrientation: String? = null
     @Volatile private var running = false
+    /** Bumped for each ticker thread, so a thread from before a stop never ticks alongside a new one. */
+    @Volatile private var generation = 0
 
     @Synchronized
     fun setLayouts(map: Map<String, TouchLayout>) {
@@ -48,10 +50,11 @@ class TouchInjector(
             running = false
         } else if (ticker && !running) {
             running = true
+            val gen = ++generation
             Thread({
-                while (running) {
+                while (running && generation == gen) {
                     try { Thread.sleep(TICK_MS) } catch (_: InterruptedException) { break }
-                    if (running) tick()
+                    if (running && generation == gen) tick()
                 }
             }, "touch-injector").apply { isDaemon = true; start() }
         }

@@ -509,11 +509,12 @@
     <string name="app_profiles_touch_missing">Pas encore de disposition tactile pour cette application.</string>
     <string name="touch_editor_title">Disposition tactile</string>
     <string name="touch_editor_shot">Prendre une capture</string>
-    <string name="touch_editor_shot_help">Touchez le bouton, puis ouvrez le jeu dans les 5 secondes. OmniPad capture l\'écran ; revenez ensuite ici.</string>
-    <string name="touch_editor_countdown">Ouvrez le jeu maintenant : capture dans %1$d s</string>
+    <string name="touch_editor_shot_help">Ouvrez d\'abord le jeu et attendez que ses commandes soient à l\'écran. Revenez ensuite ici, touchez le bouton et retournez dans le jeu dans les 5 secondes : OmniPad capture l\'écran (le téléphone vibre), puis revenez ici.</string>
+    <string name="touch_editor_countdown">Passez au jeu maintenant : capture dans %1$d s</string>
     <string name="touch_editor_capturing">Capture en cours…</string>
     <string name="touch_editor_shot_done">Capture prise.</string>
     <string name="touch_editor_shot_failed">La capture a échoué.</string>
+    <string name="touch_editor_wrong_app">Le jeu n\'était pas au premier plan après le compte à rebours : rien n\'a été capturé. Réessayez.</string>
     <string name="touch_editor_need_running">Démarrez OmniPad pour prendre une capture.</string>
     <string name="touch_editor_no_shot">Pas encore de capture : prenez-en une avec le jeu à l\'écran.</string>
     <string name="touch_editor_add">Ajouter une commande :</string>

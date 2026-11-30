@@ -509,11 +509,12 @@
     <string name="app_profiles_touch_missing">No touch layout yet for this app.</string>
     <string name="touch_editor_title">Touch layout</string>
     <string name="touch_editor_shot">Take screenshot</string>
-    <string name="touch_editor_shot_help">Tap the button, then open the game within 5 seconds. OmniPad captures the screen; then come back here.</string>
-    <string name="touch_editor_countdown">Open the game now: capture in %1$d s</string>
+    <string name="touch_editor_shot_help">Open the game first and wait until its controls are on screen. Then come back here, tap the button and switch back to the game within 5 seconds: OmniPad captures the screen (the phone vibrates), then return here.</string>
+    <string name="touch_editor_countdown">Switch to the game now: capture in %1$d s</string>
     <string name="touch_editor_capturing">Capturing…</string>
     <string name="touch_editor_shot_done">Screenshot taken.</string>
     <string name="touch_editor_shot_failed">The screenshot failed.</string>
+    <string name="touch_editor_wrong_app">The game was not in front after the countdown: nothing captured. Try again.</string>
     <string name="touch_editor_need_running">Start OmniPad to take a screenshot.</string>
     <string name="touch_editor_no_shot">No screenshot yet: take one with the game on screen.</string>
     <string name="touch_editor_add">Add a control:</string>

@@ -351,6 +351,7 @@ class PlayerHub(
     @Synchronized
     fun setTouchMuted(on: Boolean) {
         touchMuted = on
+        pads[1]?.setTouchMode(on)
         pads[1]?.setMuted(mutedFor(1))
     }
 
@@ -366,6 +367,7 @@ class PlayerHub(
         pad.setTurbo(turboButtons, turboRate)
         pad.setGyroAim(gyroAimMode, gyroAimSensitivity)
         pad.motionAxes = motionAxes
+        if (slot == 1) pad.setTouchMode(touchMuted)
         pad.setMuted(mutedFor(slot))
         val router = RumbleRouter(rumbleTarget, clockMs = { clockNs() / 1_000_000 })
         router.setSettings(rumbleOn, rumbleIntensity)

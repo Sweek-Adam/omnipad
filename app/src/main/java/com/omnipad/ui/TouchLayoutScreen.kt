@@ -85,9 +85,15 @@ object TouchCapture {
         /** [version] changes with every capture, so the editor reloads the image. */
         data class Done(val pkg: String, val rotation: Int, val version: Long) : State()
         data object Failed : State()
+        /** After the countdown another app than the game was in front: nothing captured. */
+        data object WrongApp : State()
     }
 
     private val _state = MutableStateFlow<State>(State.Idle)
+    private val rotations = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /** Rotation of the last screenshot of [pkg] taken in this process, null if none. */
+    fun rotationOf(pkg: String): Int? = rotations[pkg]
     val state: StateFlow<State> = _state
 
     fun start(context: Context, pkg: String) {
@@ -101,15 +107,17 @@ object TouchCapture {
                 Thread.sleep(1000)
             }
             _state.value = State.Capturing
+            // Not the game (still OmniPad, the launcher…): a screenshot of it would only mislead.
+            val front = BridgeForegroundService.foregroundPackage()
+            if (front != null && front != pkg) {
+                _state.value = State.WrongApp
+                return@Thread
+            }
             val rotation = BridgeForegroundService.screenshot(file)
+            if (rotation >= 0) rotations[pkg] = rotation
             _state.value = if (rotation >= 0) State.Done(pkg, rotation, System.nanoTime()) else State.Failed
             if (rotation >= 0) buzz(app)
         }.start()
-    }
-
-    fun reset() {
-        val s = _state.value
-        if (s !is State.Counting && s !is State.Capturing) _state.value = State.Idle
     }
 
     /** A short vibration: the screenshot is taken, the user can come back. */
@@ -170,7 +178,7 @@ fun TouchLayoutScreen(initialPkg: String?, onBack: () -> Unit) {
     var pkg by remember { mutableStateOf(initialPkg) }
     val saved = remember(pkg) { pkg?.let { TouchLayoutStore.all(context)[it] } }
     val points = remember(pkg) { mutableStateListOf<TouchPoint>().apply { saved?.let { addAll(it.points) } } }
-    var rotation by remember(pkg) { mutableIntStateOf(saved?.rotation ?: -1) }
+    var rotation by remember(pkg) { mutableIntStateOf(saved?.rotation ?: pkg?.let { TouchCapture.rotationOf(it) } ?: -1) }
     var selected by remember(pkg) { mutableStateOf<TouchControl?>(null) }
     var imageVersion by remember { mutableStateOf(0L) }
 
@@ -188,7 +196,7 @@ fun TouchLayoutScreen(initialPkg: String?, onBack: () -> Unit) {
     }
 
     if (pkg == null) {
-        AppPickerDialog(exclude = emptySet(), onDismiss = onBack, onPick = { pkg = it; TouchCapture.reset() })
+        AppPickerDialog(exclude = emptySet(), onDismiss = onBack, onPick = { pkg = it })
         return
     }
     val app = pkg!!
@@ -225,6 +233,7 @@ fun TouchLayoutScreen(initialPkg: String?, onBack: () -> Unit) {
                 is TouchCapture.State.Capturing -> stringResource(R.string.touch_editor_capturing)
                 is TouchCapture.State.Done -> if (s.pkg == app) stringResource(R.string.touch_editor_shot_done) else null
                 is TouchCapture.State.Failed -> stringResource(R.string.touch_editor_shot_failed)
+                is TouchCapture.State.WrongApp -> stringResource(R.string.touch_editor_wrong_app)
                 else -> null
             } ?: if (!connected) stringResource(R.string.touch_editor_need_running) else null
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
