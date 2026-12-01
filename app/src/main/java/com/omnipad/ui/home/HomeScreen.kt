@@ -146,7 +146,11 @@ fun HomeScreen(
             players.isEmpty() -> EmptyControllers(
                 stringResource(R.string.players_none_connected), stringResource(R.string.home_empty_hint), onPairing,
             )
-            else -> for (p in players) ControllerRow(p, batteries)
+            else -> for (p in players) {
+                // The type this player's virtual pad really has (C6), as the shell reports it.
+                val type = p.emulated.takeIf { it in PROFILE_LABELS.indices } ?: app.typeOf(p.slot)
+                ControllerRow(p, batteries, PROFILE_LABELS[type])
+            }
         }
         PlayTimeCard()
         Details(status)
@@ -364,7 +368,7 @@ private fun QuickAction(icon: LineIcon, label: String, modifier: Modifier, onCli
 }
 
 @Composable
-private fun ControllerRow(p: PlayerRow, batteries: Map<String, Int>) {
+private fun ControllerRow(p: PlayerRow, batteries: Map<String, Int>, emulated: String) {
     val context = LocalContext.current
     val estimates by BridgeForegroundService.batteryEstimates.collectAsState()
     val clones = p.clones(context)
@@ -380,7 +384,7 @@ private fun ControllerRow(p: PlayerRow, batteries: Map<String, Int>) {
             Text(playerTitle(context, p, clones), style = MaterialTheme.typography.titleSmall)
             Text(
                 listOfNotNull(
-                    stringResource(R.string.test_player, p.slot), batteryText(context, p, batteries),
+                    stringResource(R.string.test_player, p.slot), emulated, batteryText(context, p, batteries),
                     com.omnipad.ui.playerRemaining(p, estimates)?.let { com.omnipad.ui.remainingText(context, it) },
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
