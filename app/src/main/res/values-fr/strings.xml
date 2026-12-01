@@ -461,6 +461,11 @@
     <string name="card_hold_buttons">Boutons verrouillés par un appui</string>
     <string name="card_hold_turbo_wins">Aussi en turbo : %1$s. Le turbo l\'emporte, ces boutons ne sont pas maintenus.</string>
     <string name="card_hold_hint">Un appui : le jeu garde le bouton enfoncé. Un nouvel appui : il est relâché. Pratique pour accélérer ou viser sans tenir le bouton. Le changement s\'applique tout de suite.</string>
+    <string name="card_one_hand_title">Mode une main</string>
+    <string name="card_one_hand_left">Joy-Con gauche seul</string>
+    <string name="card_one_hand_right">Joy-Con droit seul</string>
+    <string name="card_one_hand_both">Les deux Joy-Con, chacun seul</string>
+    <string name="card_one_hand_hint">Pour un Joy-Con seul dans son joueur, tenu droit. Tant que vous maintenez sa gâchette (ZL ou ZR), le stick devient l\'autre stick, les quatre boutons deviennent l\'autre groupe (croix et A B X Y) et L ou R l\'autre bouton d\'épaule. Un appui bref sur la gâchette seule l\'envoie quand même au jeu.</string>
     <string name="gyro_aim_title">Visée gyroscopique (gyroscope comme stick droit)</string>
     <string name="gyro_aim_off">Désactivée</string>
     <string name="gyro_aim_always">Toujours</string>

@@ -461,6 +461,11 @@
     <string name="card_hold_buttons">الأزرار التي تُقفل بضغطة واحدة</string>
     <string name="card_hold_turbo_wins">مفعّل أيضًا في Turbo: %1$s. الأولوية لـ Turbo، فلا تبقى هذه الأزرار مضغوطة.</string>
     <string name="card_hold_hint">ضغطة واحدة: تُبقي اللعبة الزر مضغوطًا. ضغطة ثانية: يُحرَّر. مفيد للتسارع أو التصويب دون إبقاء الإصبع على الزر. يُطبَّق التغيير فورًا.</string>
+    <string name="card_one_hand_title">وضع اليد الواحدة</string>
+    <string name="card_one_hand_left">\u200FJoy-Con الأيسر وحده</string>
+    <string name="card_one_hand_right">\u200FJoy-Con الأيمن وحده</string>
+    <string name="card_one_hand_both">كلا جهازي Joy-Con، كلٌّ على حدة</string>
+    <string name="card_one_hand_hint">لجهاز Joy-Con وحده لدى لاعبه، ممسوك عموديًا. طالما تضغط على زناده (ZL أو ZR)، يصبح العصا العصا الأخرى، وتصبح الأزرار الأربعة المجموعة الأخرى (الأسهم و A B X Y) ويصبح L أو R زر الكتف الآخر. الضغطة القصيرة على الزناد وحده تُرسله إلى اللعبة رغم ذلك.</string>
     <string name="gyro_aim_title">التصويب بالجيروسكوب (الجيروسكوب كعصا يمنى)</string>
     <string name="gyro_aim_off">متوقف</string>
     <string name="gyro_aim_always">دائمًا</string>

@@ -120,7 +120,7 @@ class BackupTest {
     fun importCheck_refusesOutOfRangeValues() {
         val bad = listOf(
             "profile" to 3, "profile" to -1, "cursor" to 5, "stickCurve" to 3, "gyroAimMode" to 3,
-            "sens" to 0, "sens" to 11, "stickDeadzone" to 31, "autoStopMinutes" to 3, "turboRate" to 7,
+            "sens" to 0, "sens" to 11, "stickDeadzone" to 31, "autoStopMinutes" to 3, "turboRate" to 7, "oneHand" to 4,
             "gyroAimSensitivity" to 0, "rumbleIntensity" to 101, "speed" to 99999,
         )
         for ((k, v) in bad) assertEquals("$k=$v", k, refused(k, v))
@@ -131,6 +131,7 @@ class BackupTest {
         val ok = mutableListOf<Pair<String, Any>>()
         (0..2).forEach { ok += "profile" to it; ok += "stickCurve" to it; ok += "gyroAimMode" to it }
         (0..1).forEach { ok += "cursor" to it }
+        (0..3).forEach { ok += "oneHand" to it }
         (1..10).forEach { ok += "sens" to it; ok += "gyroAimSensitivity" to it }
         (0..30).forEach { ok += "stickDeadzone" to it }
         (0..100 step 10).forEach { ok += "rumbleIntensity" to it }

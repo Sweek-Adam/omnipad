@@ -461,6 +461,11 @@
     <string name="card_hold_buttons">Buttons locked by one press</string>
     <string name="card_hold_turbo_wins">Also on turbo: %1$s. Turbo wins, these buttons are not held.</string>
     <string name="card_hold_hint">Press once: the game keeps the button pressed. Press again: it is released. Handy for accelerating or aiming without holding. The change applies right away.</string>
+    <string name="card_one_hand_title">One-hand mode</string>
+    <string name="card_one_hand_left">Left Joy-Con alone</string>
+    <string name="card_one_hand_right">Right Joy-Con alone</string>
+    <string name="card_one_hand_both">Both Joy-Con, each alone</string>
+    <string name="card_one_hand_hint">For a Joy-Con alone in its player, held upright. While you hold its trigger (ZL or ZR), the stick becomes the other stick, the four buttons become the other group (cross and A B X Y) and L or R the other shoulder. A short press of the trigger alone still sends it to the game.</string>
     <string name="gyro_aim_title">Gyro aim (gyroscope as right stick)</string>
     <string name="gyro_aim_off">Off</string>
     <string name="gyro_aim_always">Always</string>

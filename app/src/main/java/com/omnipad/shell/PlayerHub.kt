@@ -45,6 +45,9 @@ class PlayerHub(
     private var turboButtons = 0
     private var turboRate = 10
     private var holdButtons = 0
+    /** One-hand mode: bit 1 left Joy-Con, bit 2 right Joy-Con (alone in its player, upright). */
+    private var oneHandMask = 0
+    private val oneHandShifts = HashMap<String, OneHandShift>()
     private var gyroAimMode = 0
     private var gyroAimSensitivity = 5
     private var rumbleOn = true
@@ -106,6 +109,14 @@ class PlayerHub(
     fun setTurbo(buttons: Int, rate: Int) {
         turboButtons = buttons; turboRate = rate
         pads.values.forEach { it.setTurbo(buttons, rate) }
+    }
+
+    /** One-hand mode ([ONE_HAND_LEFT] / [ONE_HAND_RIGHT] bits) for a Joy-Con alone in its player. */
+    @Synchronized
+    fun setOneHand(mask: Int) {
+        if (mask == oneHandMask) return
+        oneHandMask = mask
+        rerouteAll()
     }
 
     /** Auto-hold buttons ([Btn] bits), on every pad. */
@@ -291,6 +302,7 @@ class PlayerHub(
         if (input == null || !input.connected) {
             inputs.remove(key)
             rejected.remove(key)
+            oneHandShifts.remove(key)
             unroute(key)
             players.disconnect(key)
             return
@@ -339,6 +351,8 @@ class PlayerHub(
     /** Completes held gestures (ticker, ~20 Hz). */
     @Synchronized
     fun tick() {
+        // One-hand mode: a short trigger tap is sent briefly, then released here.
+        for (k in oneHandShifts.filterValues { it.pending }.keys) route(k)
         val gesture = players.tick(clockNs() / 1_000_000) ?: return
         rerouteAll()
         onGesture?.invoke(gesture)
@@ -364,9 +378,24 @@ class PlayerHub(
         val out = if (side) {
             remap.applySidewaysStick(sideways(remap.applyButtons(calibrated), kindOf(key) == SourceKind.JOYCON_LEFT))
         } else {
-            remap.apply(calibrated)
+            oneHandFor(key, slot, remap.apply(calibrated))
         }
         pad.update(padKey, out, receivedNs)
+    }
+
+    /** One-hand mode (after the remap) for a Joy-Con whose side is on and which is alone in its player. */
+    private fun oneHandFor(key: String, slot: Int, input: PadInput): PadInput {
+        val kind = kindOf(key)
+        val bit = when (kind) {
+            SourceKind.JOYCON_LEFT -> ONE_HAND_LEFT
+            SourceKind.JOYCON_RIGHT -> ONE_HAND_RIGHT
+            SourceKind.FULL -> 0
+        }
+        if (oneHandMask and bit == 0 || players.slots().getOrNull(slot - 1)?.size != 1) {
+            oneHandShifts.remove(key)
+            return input
+        }
+        return oneHandShifts.getOrPut(key) { OneHandShift(kind == SourceKind.JOYCON_LEFT) }.feed(clockNs() / 1_000_000, input)
     }
 
     /** Applies the saved stick calibration of this controller type ("<type>.L" / "<type>.R"). */

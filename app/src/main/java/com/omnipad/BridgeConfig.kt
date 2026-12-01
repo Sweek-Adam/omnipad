@@ -48,6 +48,8 @@ data class BridgeConfig(
     val stickShapes: String = "",
     /** Auto-hold buttons (shell.Btn bits; 0 = off): one press locks, the next releases. */
     val holdButtons: Int = 0,
+    /** One-hand mode for a Joy-Con alone, upright (shell.ONE_HAND_LEFT / ONE_HAND_RIGHT bits; 0 = off). */
+    val oneHand: Int = 0,
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -63,6 +65,7 @@ data class BridgeConfig(
         "gyroAimMode" to gyroAimMode, "gyroAimSensitivity" to gyroAimSensitivity,
         "stickShapes" to stickShapes,
         "holdButtons" to holdButtons,
+        "oneHand" to oneHand,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -104,6 +107,7 @@ data class BridgeConfig(
                 int("gyroAimSensitivity", defaults.gyroAimSensitivity),
                 str("stickShapes", defaults.stickShapes),
                 int("holdButtons", defaults.holdButtons),
+                int("oneHand", defaults.oneHand),
             )
         }
 

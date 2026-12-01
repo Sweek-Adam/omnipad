@@ -407,4 +407,39 @@ class PlayerHubTest {
         val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
         assertEquals(true, sink.emitted(pad1, Native.EV_ABS, Codes.ABS_X).last() > 32000)
     }
+
+    @Test
+    fun oneHand_loneJoyCon_triggerShiftsToTheOtherSide() {
+        val h = hub()
+        h.setOneHand(ONE_HAND_LEFT)
+        h.update("L:jc2", PadInput(true, Btn.ZL or Btn.RIGHT))
+        val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
+        assertEquals(listOf(1), sink.emitted(pad1, Native.EV_KEY, 305)) // A (east, positional) from →
+        assertTrue(sink.emitted(pad1, Native.EV_ABS, Codes.ABS_Z).all { it == 0 }) // ZL itself not sent
+    }
+
+    @Test
+    fun oneHand_shortTap_pulsesTheTriggerAndTheTickEndsIt() {
+        val h = hub()
+        h.setOneHand(ONE_HAND_LEFT)
+        h.update("L:jc2", PadInput(true, Btn.ZL))
+        nowNs += 100_000_000L
+        h.update("L:jc2", PadInput(true, 0))
+        val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
+        assertEquals(255, sink.emitted(pad1, Native.EV_ABS, Codes.ABS_Z).last())
+        nowNs += 200_000_000L
+        h.tick()
+        assertEquals(0, sink.emitted(pad1, Native.EV_ABS, Codes.ABS_Z).last())
+    }
+
+    @Test
+    fun oneHand_pairedJoyCons_unchanged() {
+        val h = hub()
+        h.setOneHand(ONE_HAND_LEFT or ONE_HAND_RIGHT)
+        h.update("L:jc2", PadInput(true))
+        h.update("R:jc2", PadInput(true))
+        h.update("L:jc2", PadInput(true, Btn.ZL))
+        val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
+        assertEquals(255, sink.emitted(pad1, Native.EV_ABS, Codes.ABS_Z).last())
+    }
 }
