@@ -54,6 +54,9 @@ fun TouchLayoutsCard(onEdit: (String?) -> Unit) {
     val context = LocalContext.current
     var version by remember { mutableStateOf(0) }
     val layouts = remember(version) { TouchLayoutStore.all(context) }
+    val import = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) importShared(context, uri) { version++ } }
     CollapsibleCard(
         "card_touch", stringResource(R.string.card_touch_title),
         summary = if (layouts.isEmpty()) stringResource(R.string.card_touch_none)
@@ -67,12 +70,18 @@ fun TouchLayoutsCard(onEdit: (String?) -> Unit) {
                 AppIcon(icon)
                 Text(label, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge)
                 TextButton(onClick = { onEdit(pkg) }) { Text(stringResource(R.string.card_touch_edit)) }
+                TextButton(onClick = { layouts[pkg]?.let { shareItem(context, com.omnipad.SharedItem.TouchShare(pkg, it)) } }) {
+                    Text(stringResource(R.string.share_action))
+                }
                 TextButton(onClick = { TouchLayoutStore.save(context, pkg, null); version++ }) {
                     Text(stringResource(R.string.common_delete))
                 }
             }
         }
-        OutlinedButton(onClick = { onEdit(null) }) { Text(stringResource(R.string.card_touch_new)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { onEdit(null) }) { Text(stringResource(R.string.card_touch_new)) }
+            OutlinedButton(onClick = { import.launch(SHARE_MIME_TYPES) }) { Text(stringResource(R.string.share_import)) }
+        }
         Text(
             stringResource(R.string.card_touch_hint),
             style = MaterialTheme.typography.bodySmall,

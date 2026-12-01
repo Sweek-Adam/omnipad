@@ -723,4 +723,12 @@
     <string name="automation_copied">Commande copiée</string>
     <string name="notif_automation_title">Démarrage d\'OmniPad demandé</string>
     <string name="notif_automation_text">Touchez pour démarrer OmniPad</string>
+    <string name="share_action">Partager</string>
+    <string name="share_import">Importer</string>
+    <string name="share_chooser">Partager avec</string>
+    <string name="share_failed">Partage impossible : %1$s</string>
+    <string name="share_imported_remap">Profil de boutons « %1$s » importé</string>
+    <string name="share_imported_touch">Disposition tactile importée pour %1$s. Activez le tactile pour cette appli dans Profils par appli.</string>
+    <string name="share_import_invalid">Ce fichier n\'est pas un profil de boutons ni une disposition tactile OmniPad</string>
+    <string name="share_hint">Partager envoie le profil sous forme de fichier ; Importer en lit un (profil de boutons ou disposition tactile).</string>
 </resources>

@@ -723,4 +723,12 @@
     <string name="automation_copied">تم نسخ الأمر</string>
     <string name="notif_automation_title">طُلب تشغيل OmniPad</string>
     <string name="notif_automation_text">المس لتشغيل OmniPad</string>
+    <string name="share_action">مشاركة</string>
+    <string name="share_import">استيراد</string>
+    <string name="share_chooser">مشاركة عبر</string>
+    <string name="share_failed">تعذّرت المشاركة: %1$s</string>
+    <string name="share_imported_remap">تم استيراد ملف الأزرار «%1$s»</string>
+    <string name="share_imported_touch">تم استيراد تخطيط اللمس لـ %1$s. فعّل اللمس لهذا التطبيق في ملفات التطبيقات.</string>
+    <string name="share_import_invalid">هذا الملف ليس ملف أزرار أو تخطيط لمس من OmniPad</string>
+    <string name="share_hint">تُرسل المشاركة الملف كملف، ويقرأ الاستيراد ملفًا (ملف أزرار أو تخطيط لمس).</string>
 </resources>

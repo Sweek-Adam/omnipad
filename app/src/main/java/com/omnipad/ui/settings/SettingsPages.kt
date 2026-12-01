@@ -256,6 +256,9 @@ private fun RemapPage(app: AppState, onEdit: (RemapProfile) -> Unit) {
     @Suppress("UNUSED_VARIABLE") val rv = app.remapVersion // read again after edits
     val profiles = RemapStore.profiles(context)
     val active = RemapStore.activeName(context)
+    val import = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) com.omnipad.ui.importShared(context, uri) { app.remapVersion++ } }
     SurfaceCard {
         for (prof in profiles) {
             val select = {
@@ -285,8 +288,20 @@ private fun RemapPage(app: AppState, onEdit: (RemapProfile) -> Unit) {
                 onClick = { confirmDelete = true },
                 enabled = active != DEFAULT_PROFILE, modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.card_remap_delete)) }
+            OutlinedButton(
+                onClick = {
+                    profiles.firstOrNull { it.name == active }?.let {
+                        com.omnipad.ui.shareItem(context, com.omnipad.SharedItem.RemapShare(it.name, it.text))
+                    }
+                },
+                enabled = active != DEFAULT_PROFILE, modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.share_action)) }
+            OutlinedButton(
+                onClick = { import.launch(com.omnipad.ui.SHARE_MIME_TYPES) }, modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.share_import)) }
         }
         Hint(stringResource(R.string.card_remap_hint))
+        Hint(stringResource(R.string.share_hint))
     }
     if (confirmDelete) {
         AlertDialog(

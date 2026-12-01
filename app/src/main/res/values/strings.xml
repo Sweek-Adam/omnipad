@@ -723,4 +723,12 @@
     <string name="automation_copied">Command copied</string>
     <string name="notif_automation_title">OmniPad start requested</string>
     <string name="notif_automation_text">Tap to start OmniPad</string>
+    <string name="share_action">Share</string>
+    <string name="share_import">Import</string>
+    <string name="share_chooser">Share with</string>
+    <string name="share_failed">Could not share: %1$s</string>
+    <string name="share_imported_remap">Button profile \"%1$s\" imported</string>
+    <string name="share_imported_touch">Touch layout imported for %1$s. Turn on touch for this app in Per-app profiles.</string>
+    <string name="share_import_invalid">This file is not an OmniPad button profile or touch layout</string>
+    <string name="share_hint">Share sends the profile as a file; Import reads one (a button profile or a touch layout).</string>
 </resources>

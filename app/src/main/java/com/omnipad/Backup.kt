@@ -42,7 +42,7 @@ private fun typedValue(v: Any?): Pair<String, String>? = when (v) {
     else -> null
 }
 
-private fun StringBuilder.appendJsonString(s: String): StringBuilder {
+internal fun StringBuilder.appendJsonString(s: String): StringBuilder {
     append('"')
     for (ch in s) when {
         ch == '"' -> append("\\\"")
@@ -111,10 +111,10 @@ private fun decodeValue(v: Any?): Any {
 private fun fail(msg: String): Nothing = throw IllegalArgumentException(msg)
 
 /** A JSON number kept as text, converted according to its type tag. */
-private data class JsonNumber(val text: String)
+internal data class JsonNumber(val text: String)
 
-/** Minimal JSON reader: objects, strings, numbers, booleans and null (no arrays: backups have none). */
-private class JsonReader(private val s: String) {
+/** Minimal JSON reader: objects, strings, numbers, booleans and null (no arrays: backups and shared files have none). */
+internal class JsonReader(private val s: String) {
     private var i = 0
 
     fun readDocument(): Any? {
