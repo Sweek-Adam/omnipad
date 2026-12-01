@@ -51,9 +51,10 @@ fun prepare(b: EmuBridge, e: Emulator, pkg: String, state: StateStore, options: 
     if (!stopIfAllowed(b, pkg, allowStop)) return PrepareResult.EmulatorOpen
     val current = LinkedHashMap<String, String>()
     current[paths.first()] = mainText
-    for (p in paths.drop(1)) current[p] = b.read(p) ?: ""
+    // A missing secondary file is left out, never created: a file made by the shell would not belong to the emulator.
+    for (p in paths.drop(1)) b.read(p)?.let { current[p] = it }
     val changed = writer.write(current, pads, state.players(e.id), options)
-    for ((path, text) in changed) {
+    for ((path, text) in changed.filterKeys { it in current }) {
         val backup = path + BACKUP_SUFFIX
         if (b.read(backup) == null && !b.write(backup, current[path] ?: "")) return PrepareResult.WriteFailed
         if (!b.write(path, text)) return PrepareResult.WriteFailed

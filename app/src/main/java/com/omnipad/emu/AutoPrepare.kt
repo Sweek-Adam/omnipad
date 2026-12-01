@@ -30,35 +30,40 @@ fun installedCatalogPackages(context: Context): Set<String> = EMULATORS.flatMap 
 
 /**
  * One automatic pass (worker thread, every poll while OmniPad runs). Cheap while nothing is prepared; reads the pads
- * only when the players changed or something is pending.
+ * only when the players changed or something is pending. A pass that could not read the pads or write a file is
+ * tried again at the next poll.
  */
-class AutoPreparer(private val context: Context) {
+class AutoPreparer(private val state: StateStore, private val installed: () -> Set<String>) {
     private var lastForeground: String? = null
     private var lastPlayersKey: String? = null
     private val retroArch = EMULATORS.first { it.id == "retroarch" }.packages.toSet()
 
     fun tick(b: EmuBridge, foreground: String?, playersKey: String, announce: () -> Unit) {
+        val prepared = state.prepared()
         if (foreground != null) {
-            if (shouldAnnounce(lastForeground, foreground, retroArch)) announce()
+            // Only for an emulator prepared by hand: nothing changes for who never opened the tab.
+            if ("retroarch" in prepared && shouldAnnounce(lastForeground, foreground, retroArch)) announce()
             lastForeground = foreground
         }
-        val state = EmuState(context)
-        val prepared = state.prepared()
         if (prepared.isEmpty()) return
         if (playersKey == lastPlayersKey && state.pending().isEmpty()) return
-        lastPlayersKey = playersKey
-        val signature = padSignature(b.pads().sortedBy { it.slot })
-        val installed = installedCatalogPackages(context)
+        val pads = b.pads().sortedBy { it.slot }
+        if (pads.isEmpty()) return // unreadable or not created yet: try again at the next poll
+        val signature = padSignature(pads)
+        val packages = installed()
+        var allDone = true
         for (e in EMULATORS.filter { it.id in prepared }) {
-            val pkg = installedPackage(installed, e) ?: continue
-            val running = b.running(pkg)
-            when (autoAction(true, state.signature(e.id), signature, running, e.id in state.pending())) {
+            val pkg = installedPackage(packages, e) ?: continue
+            when (autoAction(true, state.signature(e.id), signature, b.running(pkg), e.id in state.pending())) {
                 AutoAction.NONE -> Unit
                 AutoAction.MARK_PENDING -> state.setPending(e.id, true)
-                AutoAction.WRITE -> if (prepare(b, e, pkg, state, WriteOptions(state.wiiToo()), allowStop = false) == PrepareResult.EmulatorOpen) {
-                    state.setPending(e.id, true)
+                AutoAction.WRITE -> when (prepare(b, e, pkg, state, WriteOptions(state.wiiToo()), allowStop = false)) {
+                    is PrepareResult.Done -> Unit
+                    PrepareResult.EmulatorOpen -> state.setPending(e.id, true)
+                    else -> allDone = false
                 }
             }
         }
+        if (allDone) lastPlayersKey = playersKey
     }
 }

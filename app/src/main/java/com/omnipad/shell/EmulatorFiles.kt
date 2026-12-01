@@ -46,7 +46,8 @@ object EmulatorFiles {
         if (!emulatorPathAllowed(path, EMULATOR_PACKAGES)) return false
         return runCatching {
             val target = File(path)
-            target.parentFile?.mkdirs()
+            // No folder created: OmniPad only writes inside folders the emulator made itself.
+            if (target.parentFile?.isDirectory != true) return false
             target.writeText(content)
             true
         }.getOrDefault(false)

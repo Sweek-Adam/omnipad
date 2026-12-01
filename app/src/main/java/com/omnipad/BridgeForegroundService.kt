@@ -544,7 +544,9 @@ class BridgeForegroundService : Service() {
         }
     }
 
-    private val autoPreparer by lazy { com.omnipad.emu.AutoPreparer(this) }
+    private val autoPreparer by lazy {
+        com.omnipad.emu.AutoPreparer(com.omnipad.emu.EmuState(this)) { com.omnipad.emu.installedCatalogPackages(this) }
+    }
 
     /** Worker thread: emulators prepared once are kept in step with the players (automatic update). */
     private fun emulatorTick(foreground: String?) {

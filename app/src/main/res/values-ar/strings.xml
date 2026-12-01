@@ -832,4 +832,6 @@
     <string name="emu_never_launched">افتح %1$s مرة واحدة ثم عُد</string>
     <string name="emu_write_failed">تعذّرت كتابة إعدادات %1$s</string>
     <string name="emu_restored">استُعيدت إعدادات أذرع التحكم في %1$s</string>
+    <string name="emu_close_restore_title">إغلاق %1$s لاستعادة إعدادات أذرع التحكم؟</string>
+    <string name="emu_close_restore_confirm">إغلاق واستعادة</string>
 </resources>

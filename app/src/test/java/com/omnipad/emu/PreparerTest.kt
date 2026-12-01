@@ -129,6 +129,25 @@ class PreparerTest {
         assertNull(s.signature("retroarch"))
     }
 
+    @Test fun prepare_missingSecondaryFile_notCreated() {
+        val dolphin = EMULATORS.first { it.id == "dolphin" }
+        val dp = "org.dolphinemu.dolphinemu"
+        val pad = "${filesDir(dp)}/Config/GCPadNew.ini"
+        val core = "${filesDir(dp)}/Config/Dolphin.ini"
+        val b = FakeBridge(pads(2), mutableMapOf(pad to "[GCPad1]\n", core to "[Core]\n"))
+        prepare(b, dolphin, dp, MapState().apply { wii = true }, WriteOptions(wiiToo = true), false)
+        assertFalse(b.files.containsKey("${filesDir(dp)}/Config/WiimoteNew.ini"))
+    }
+
+    @Test fun restore_emulatorRunningWithoutPermission_emulatorOpen_nothingStopped() {
+        val b = FakeBridge(pads(2), mutableMapOf(main to original))
+        val s = MapState()
+        prepare(b, ra, pkg, s, WriteOptions(), false)
+        b.running = true
+        assertEquals(PrepareResult.EmulatorOpen, restore(b, ra, pkg, s, allowStop = false))
+        assertTrue(b.stopped.isEmpty())
+    }
+
     @Test fun signature_changesWithControllerNumber() =
         assertFalse(padSignature(pads(2)) == padSignature(pads(2).map { it.copy(controllerNumber = 9) }))
 }

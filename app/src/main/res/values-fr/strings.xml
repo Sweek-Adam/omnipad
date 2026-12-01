@@ -832,4 +832,6 @@
     <string name="emu_never_launched">Ouvrez %1$s une fois, puis revenez</string>
     <string name="emu_write_failed">Impossible d\'écrire les réglages de %1$s</string>
     <string name="emu_restored">Réglages de manettes de %1$s restaurés</string>
+    <string name="emu_close_restore_title">Fermer %1$s pour restaurer ses réglages de manettes ?</string>
+    <string name="emu_close_restore_confirm">Fermer et restaurer</string>
 </resources>

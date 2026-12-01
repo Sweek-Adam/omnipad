@@ -98,7 +98,9 @@ fun EmulatorsScreen(scroll: ScrollState, padding: PaddingValues) {
         value = withContext(Dispatchers.IO) { installedCatalogPackages(context) }
     }
     var confirmInstall by remember { mutableStateOf<Pair<Emulator, ReleaseAsset>?>(null) }
+    // The emulator to close, and whether the confirmed action is a restore (else a prepare).
     var confirmClose by remember { mutableStateOf<Emulator?>(null) }
+    var closeForRestore by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<String?>(null) }
 
     fun doPrepare(e: Emulator, allowStop: Boolean) {
@@ -112,7 +114,7 @@ fun EmulatorsScreen(scroll: ScrollState, padding: PaddingValues) {
             version++
             when (r) {
                 is PrepareResult.Done -> Unit
-                PrepareResult.EmulatorOpen -> confirmClose = e
+                PrepareResult.EmulatorOpen -> { closeForRestore = false; confirmClose = e }
                 PrepareResult.NeverLaunched -> toast(context, context.getString(R.string.emu_never_launched, e.name))
                 PrepareResult.NotRunning -> toast(context, context.getString(R.string.emu_start_omnipad))
                 PrepareResult.WriteFailed, PrepareResult.Unsupported -> toast(context, context.getString(R.string.emu_write_failed, e.name))
@@ -120,14 +122,19 @@ fun EmulatorsScreen(scroll: ScrollState, padding: PaddingValues) {
         }
     }
 
-    fun doRestore(e: Emulator) {
+    fun doRestore(e: Emulator, allowStop: Boolean) {
         val pkg = installedPackage(installed, e) ?: return
         val b = BridgeForegroundService.emulatorBridge()
         if (b == null) { toast(context, context.getString(R.string.emu_start_omnipad)); return }
         scope.launch {
-            val r = withContext(Dispatchers.IO) { restore(b, e, pkg, state, allowStop = true) }
+            // Never closes a running emulator without asking: a game in progress would be lost.
+            val r = withContext(Dispatchers.IO) { restore(b, e, pkg, state, allowStop) }
             version++
-            toast(context, if (r is PrepareResult.Done) context.getString(R.string.emu_restored, e.name) else context.getString(R.string.emu_write_failed, e.name))
+            when (r) {
+                is PrepareResult.Done -> toast(context, context.getString(R.string.emu_restored, e.name))
+                PrepareResult.EmulatorOpen -> { closeForRestore = true; confirmClose = e }
+                else -> toast(context, context.getString(R.string.emu_write_failed, e.name))
+            }
         }
     }
 
@@ -163,7 +170,7 @@ fun EmulatorsScreen(scroll: ScrollState, padding: PaddingValues) {
                     EmulatorCard(
                         e, installedPackage(installed, e), state, version, busy == e.id, progress,
                         onPrepare = { doPrepare(e, allowStop = false) },
-                        onRestore = { doRestore(e) },
+                        onRestore = { doRestore(e, allowStop = false) },
                         onInstall = { askInstall(e) },
                         onWii = { state.setWiiToo(it); version++ },
                     )
@@ -193,10 +200,13 @@ fun EmulatorsScreen(scroll: ScrollState, padding: PaddingValues) {
     confirmClose?.let { e ->
         AlertDialog(
             onDismissRequest = { confirmClose = null },
-            title = { Text(stringResource(R.string.emu_close_title, e.name)) },
+            title = { Text(stringResource(if (closeForRestore) R.string.emu_close_restore_title else R.string.emu_close_title, e.name)) },
             text = { Text(stringResource(R.string.emu_close_text)) },
             confirmButton = {
-                TextButton(onClick = { confirmClose = null; doPrepare(e, allowStop = true) }) { Text(stringResource(R.string.emu_close_confirm)) }
+                TextButton(onClick = {
+                    confirmClose = null
+                    if (closeForRestore) doRestore(e, allowStop = true) else doPrepare(e, allowStop = true)
+                }) { Text(stringResource(if (closeForRestore) R.string.emu_close_restore_confirm else R.string.emu_close_confirm)) }
             },
             dismissButton = { TextButton(onClick = { confirmClose = null }) { Text(stringResource(R.string.common_cancel)) } },
         )

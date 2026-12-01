@@ -832,4 +832,6 @@
     <string name="emu_never_launched">Open %1$s once, then come back</string>
     <string name="emu_write_failed">Could not write the settings of %1$s</string>
     <string name="emu_restored">Controller settings of %1$s restored</string>
+    <string name="emu_close_restore_title">Close %1$s to restore its controller settings?</string>
+    <string name="emu_close_restore_confirm">Close and restore</string>
 </resources>
