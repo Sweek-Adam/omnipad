@@ -203,4 +203,31 @@ class AppProfilesTest {
         assertEquals(null, stablePackage(null, null))
         assertEquals(null, stablePackage("com.game", null))
     }
+
+    // C6: per-player types. A per-app rule imposes its type on every player; a change of the overrides is live.
+
+    @Test fun configFor_aRuleImposesItsTypeOnEveryPlayer() {
+        val out = configFor(base.copy(playerTypes = "2:1"), listOf(zelda), "com.nintendo.zelda") { remaps[it] }
+        assertEquals("", out.playerTypes)
+        assertEquals("2:1", configFor(base.copy(playerTypes = "2:1"), listOf(zelda), "com.other") { remaps[it] }.playerTypes)
+    }
+
+    @Test fun profileSwitch_otherPlayerTypesOnly_isALiveUpdate() {
+        assertEquals(ProfileSwitch.UPDATE, profileSwitch(base, base.copy(playerTypes = "2:1")))
+        assertEquals(ProfileSwitch.RESTART, profileSwitch(base, base.copy(profileId = 1, playerTypes = "2:1")))
+    }
+
+    @Test fun liveUpdate_withoutRule_takesTheNewPlayerTypes_andPlayer1sTouchpad() {
+        val running = BridgeConfig(profileId = 0)
+        val out = liveUpdate(running, base.copy(playerTypes = "1:1"), emptyList(), null, 1) { null }
+        assertEquals("1:1", out.playerTypes)
+        assertEquals(1, out.cursorMode) // player 1 is a PS5 now: the saved touchpad cursor
+    }
+
+    @Test fun liveUpdate_underARule_dropsThePlayerTypes() {
+        val running = BridgeConfig(profileId = 2, remap = "swap=1")
+        val out = liveUpdate(running, base.copy(playerTypes = "1:1"), listOf(zelda), "com.nintendo.zelda", 1) { remaps[it] }
+        assertEquals("", out.playerTypes)
+        assertEquals(0, out.cursorMode) // Switch Pro for everyone under the rule
+    }
 }

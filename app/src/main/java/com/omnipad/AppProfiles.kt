@@ -59,13 +59,15 @@ fun decodeAppRules(text: String): List<AppRule> {
 fun configFor(base: BridgeConfig, rules: List<AppRule>, foreground: String?, remapText: (String) -> String?): BridgeConfig {
     val rule = rules.firstOrNull { it.packageName == foreground } ?: return base
     val remap = rule.remapName?.let(remapText) ?: base.remap
-    return base.copy(profileId = rule.profileId, remap = remap)
+    // A rule imposes its type on every player (the per-player types come back when the game is left).
+    return base.copy(profileId = rule.profileId, remap = remap, playerTypes = "")
 }
 
 /**
  * Configuration to run after a live update ([incoming], built from the saved settings) while [current] runs.
  * A live update never changes the controller type: [current]'s is kept (started, chosen from the notification or a
- * widget, or by a per-app rule), and the touchpad cursor ([savedCursor]) only exists on the PS5 type.
+ * widget, or by a per-app rule), and the touchpad cursor ([savedCursor]) only exists when player 1 is a PS5. The
+ * per-player types are [incoming]'s, none under a rule.
  * [rulePackage]: the app whose rule chose what runs (null = none).
  */
 fun liveUpdate(
@@ -75,7 +77,7 @@ fun liveUpdate(
     if (current == null) return incoming
     // Under a rule, the rule's remap (or the new base one when it keeps the current remap) like the poll computes.
     val withRule = if (rulePackage != null) configFor(incoming, rules, rulePackage, remapText) else incoming
-    return withRule.copy(profileId = current.profileId, cursorMode = if (current.profileId == 1) savedCursor else 0)
+    return withRule.copy(profileId = current.profileId, cursorMode = cursorFor(current.profileId, withRule.playerTypes, savedCursor))
 }
 
 /**
@@ -98,7 +100,7 @@ fun stablePackage(previous: String?, current: String?): String? = current?.takeI
 enum class ProfileSwitch {
     /** Already what runs. */
     NONE,
-    /** Only the remap changes: a live update. */
+    /** Only the remap or the per-player types change: a live update. */
     UPDATE,
     /** Another controller type: the virtual pads are recreated. */
     RESTART,
@@ -108,7 +110,7 @@ enum class ProfileSwitch {
 fun profileSwitch(applied: BridgeConfig?, target: BridgeConfig): ProfileSwitch = when {
     applied == null -> ProfileSwitch.NONE
     applied.profileId != target.profileId -> ProfileSwitch.RESTART
-    applied.remap != target.remap -> ProfileSwitch.UPDATE
+    applied.remap != target.remap || applied.playerTypes != target.playerTypes -> ProfileSwitch.UPDATE
     else -> ProfileSwitch.NONE
 }
 

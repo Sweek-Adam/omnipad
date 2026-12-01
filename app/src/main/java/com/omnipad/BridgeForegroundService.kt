@@ -552,12 +552,15 @@ class BridgeForegroundService : Service() {
         // Only the per-app fields first: nothing else is read while what runs is already right.
         val activeName = RemapStore.activeName(this)
         val activeRemap = remaps.firstOrNull { it.name == activeName }?.text ?: ""
-        val perApp = configFor(BridgeConfig(profileId = prefs.getInt("profile", 0), remap = activeRemap), rules, pkg, remapText)
+        val perApp = configFor(
+            BridgeConfig(profileId = prefs.getInt("profile", 0), remap = activeRemap, playerTypes = prefs.getString(ConfigStore.PLAYER_TYPES, "") ?: ""),
+            rules, pkg, remapText,
+        )
         if (profileSwitch(applied, perApp) == ProfileSwitch.NONE && rule?.packageName == appRulePackage) return
         val base = ConfigStore.load(this)
         var target = configFor(base, rules, pkg, remapText)
-        // The touchpad cursor only exists on the PS5 controller; ConfigStore keeps it only when that is the saved type.
-        target = target.copy(cursorMode = if (target.profileId == 1) prefs.getInt("cursor", 0) else 0)
+        // The touchpad cursor only exists when player 1 is a PS5 (ConfigStore decides it from the saved types).
+        target = target.copy(cursorMode = cursorFor(target.profileId, target.playerTypes, prefs.getInt("cursor", 0)))
         val profileLabel = PROFILE_LABELS.getOrElse(target.profileId) { PROFILE_LABELS[0] } +
             (rule?.remapName?.takeIf { n -> remaps.any { it.name == n } }?.let { " · " + RemapStore.displayName(this, it) } ?: "")
         val appLabel = runCatching {
@@ -616,7 +619,7 @@ class BridgeForegroundService : Service() {
         prefs.edit().putString(PLAY_LOG_KEY, encodePlayLog(log.prune(today))).apply()
     }
 
-    /** Main thread: one restart for another controller type, a live update for another remap, else nothing. */
+    /** Main thread: one restart for another controller type, a live update for another remap or other per-player types, else nothing. */
     private fun applyAppProfile(target: BridgeConfig, rulePackage: String?, appLabel: String, profileLabel: String) {
         val b = bridge ?: return
         val applied = config ?: return
@@ -628,7 +631,7 @@ class BridgeForegroundService : Service() {
                 log(getString(R.string.notif_app_profile, appLabel, profileLabel))
             }
             ProfileSwitch.UPDATE -> {
-                config = applied.copy(remap = target.remap)
+                config = applied.copy(remap = target.remap, playerTypes = target.playerTypes, cursorMode = target.cursorMode)
                 runCatching { b.updateConfig(shellConfig(config!!, turboPausedNow).toBundle()) }
                 log(getString(R.string.notif_app_profile, appLabel, profileLabel))
             }
@@ -769,7 +772,7 @@ class BridgeForegroundService : Service() {
         if (applied != null && appProfileActive) {
             log(getString(R.string.notif_type_default_saved, label))
         } else if (applied != null && applied.profileId != type) {
-            val target = applied.copy(profileId = type, cursorMode = if (type == Profile.DUALSENSE) prefs.getInt("cursor", 0) else 0)
+            val target = applied.copy(profileId = type, cursorMode = cursorFor(type, applied.playerTypes, prefs.getInt("cursor", 0)))
             config = target
             bridge?.let { startPad(it, target) } // without the shell yet, it starts with [config] once bound
             log(getString(R.string.notif_type_changed, label))
