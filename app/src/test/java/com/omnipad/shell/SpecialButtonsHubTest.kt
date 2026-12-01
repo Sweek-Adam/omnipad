@@ -74,6 +74,7 @@ class SpecialButtonsHubTest {
         h.setSpecials(capture = false, quickMenu = true, nav = false, sleepMinutes = 0)
         h.update("F:pad:/dev/input/event9", PadInput(true))
         h.setQuickMenuSlot(1)
+        h.update("F:pad:/dev/input/event9", PadInput(true)) // Home released after the long press
         h.update("F:pad:/dev/input/event9", PadInput(true, Btn.DOWN))
         h.update("F:pad:/dev/input/event9", PadInput(true, Btn.B))
         assertEquals(listOf<HubAction>(HubAction.MenuKey(MENU_DOWN), HubAction.MenuKey(MENU_CONFIRM)), actions)
@@ -140,6 +141,7 @@ class SpecialButtonsHubTest {
         h.update("R:jc2", PadInput(true))
         advance(4 * 60_000L)
         h.update("R:jc2", PadInput(true, Btn.A))
+        h.update("R:jc2", PadInput(true, 0))
         advance(60_000L + 1000); h.tick()
         assertTrue(actions.none { it is HubAction.Sleep })
         advance(4 * 60_000L); h.tick()
@@ -153,5 +155,46 @@ class SpecialButtonsHubTest {
         h.setSpecials(capture = false, quickMenu = false, nav = false, sleepMinutes = 5)
         advance(1000); h.tick()
         assertTrue(actions.isEmpty())
+    }
+
+    @Test fun menuOpenOnANewHub_heldConfirmIsNotAFreshPress() {
+        val h = hub()
+        h.setSpecials(capture = false, quickMenu = true, nav = false, sleepMinutes = 0)
+        h.setQuickMenuSlot(1) // restart of the shell while the menu is open: no pad yet
+        h.update("F:pad:/dev/input/event9", PadInput(true, Btn.B))
+        assertTrue(actions.isEmpty())
+        h.update("F:pad:/dev/input/event9", PadInput(true, 0))
+        h.update("F:pad:/dev/input/event9", PadInput(true, Btn.B))
+        assertEquals(listOf<HubAction>(HubAction.MenuKey(MENU_CONFIRM)), actions)
+    }
+
+    @Test fun menuOpenOnPlayer1_touchLayoutSeesNothing() {
+        val h = hub()
+        h.setSpecials(capture = false, quickMenu = true, nav = false, sleepMinutes = 0)
+        h.update("F:pad:/dev/input/event9", PadInput(true))
+        h.setQuickMenuSlot(1)
+        h.update("F:pad:/dev/input/event9", PadInput(true, Btn.B, lx = 30000))
+        val st = h.touchState()!!
+        assertEquals(0, st[0]); assertEquals(0, st[1])
+        h.setQuickMenuSlot(0)
+        h.update("F:pad:/dev/input/event9", PadInput(true, 0, lx = 30000))
+        assertTrue(h.touchState()!![1] > 25000)
+    }
+
+    @Test fun sleep_heldButtonKeepsThePlayerAwake() {
+        val h = hub()
+        h.setSpecials(capture = false, quickMenu = false, nav = false, sleepMinutes = 5)
+        h.update("F:pad:/dev/input/event9", PadInput(true, Btn.ZR))
+        repeat(12) { advance(60_000L); h.tick() }
+        assertTrue(actions.none { it is HubAction.Sleep })
+    }
+
+    @Test fun disconnect_reported() {
+        val h = hub()
+        val gone = mutableListOf<String>()
+        h.onDisconnect = { gone += it }
+        h.update("F:pad:/dev/input/event9", PadInput(true))
+        h.update("F:pad:/dev/input/event9", null)
+        assertEquals(listOf("F:pad:/dev/input/event9"), gone)
     }
 }

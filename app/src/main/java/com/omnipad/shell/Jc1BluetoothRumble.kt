@@ -49,6 +49,8 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
     private val disconnects = HashSet<String>() // addresses to disconnect (sleep), with their result callback
     private val disconnectDone = HashMap<String, (Boolean) -> Unit>()
     @Volatile private var stopped = false
+    /** The HID host could not be reached: later requests fail at once instead of waiting forever. */
+    @Volatile private var unavailable = false
     @Volatile private var thread: Thread? = null
     private var proxy: BluetoothProfile? = null
     private var send: Method? = null
@@ -83,7 +85,7 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
      * Xbox…) through the hidden BluetoothHidHost.disconnect; [done] gets whether it was found and asked.
      */
     fun disconnect(address: String, done: (Boolean) -> Unit) {
-        if (stopped) { done(false); return }
+        if (stopped || unavailable) { done(false); return }
         synchronized(lock) {
             val a = address.uppercase()
             disconnects += a
@@ -106,6 +108,7 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
 
     private fun run() {
         if (!connect()) {
+            unavailable = true
             val pending = synchronized(lock) { disconnectDone.values.toList().also { disconnectDone.clear(); disconnects.clear() } }
             pending.forEach { it(false) }
             return
@@ -117,7 +120,8 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
             val joyCons = connectedJoyCons()
             for ((address, done) in leaving) {
                 val device = joyCons.firstOrNull { it.first.address.equals(address, ignoreCase = true) }?.first
-                val ok = device != null && runCatching { hidDisconnect?.invoke(proxy, device) as? Boolean ?: true }.getOrDefault(false)
+                val ok = device != null && hidDisconnect != null &&
+                    runCatching { hidDisconnect?.invoke(proxy, device) as? Boolean ?: true }.getOrDefault(false)
                 done?.invoke(ok)
             }
             for ((target, on) in rings) joyCons.filter { matches(it, target) }.forEach { sendRing(it.first, on) }

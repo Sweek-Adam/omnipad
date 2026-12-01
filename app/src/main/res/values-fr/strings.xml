@@ -774,7 +774,7 @@
     <string name="buttons_overlay_allow">Autoriser l\'affichage par-dessus les autres applis</string>
     <string name="buttons_overlay_granted">Affichage par-dessus les autres applis : autorisé</string>
     <string name="buttons_nav_toggle">Piloter Android avec la manette</string>
-    <string name="buttons_nav_hint">Sur l\'écran d\'accueil et le volet des notifications seulement : Home revient à l\'accueil et le stick droit fait défiler. La croix, A et B marchent déjà partout.</string>
+    <string name="buttons_nav_hint">Sur l\'écran d\'accueil seulement : Home revient à l\'accueil et le stick droit fait défiler (pages, liste des applis). La croix, A et B marchent déjà partout.</string>
     <string name="buttons_sleep_title">Mettre en veille une manette oubliée après</string>
     <string name="buttons_sleep_hint">Une manette Bluetooth (avec l\'autre moitié de sa paire) qu\'on ne touche plus pendant ce temps est déconnectée pour garder sa batterie. Appuyez sur Home ou PS pour la retrouver ; un Joy-Con 2 demande son bouton de synchronisation.</string>
     <string name="card_leds_pad_lights">Barre lumineuse PlayStation à la couleur du joueur, LED au numéro du joueur</string>

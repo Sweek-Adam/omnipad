@@ -100,6 +100,20 @@ class PlayerHub(
     /** Player whose menu just closed: kept muted until its menu buttons are released (0 = none). */
     private var menuReleaseSlot = 0
 
+    /** Called with a source key when that source disconnects. */
+    @Volatile var onDisconnect: ((String) -> Unit)? = null
+
+    /**
+     * Player 1's live state for the touch layout: neutral while its quick menu is open (or waiting for its buttons to
+     * be released), so moving in the menu never taps the game.
+     */
+    @Synchronized
+    fun touchState(): IntArray? {
+        val st = liveState(1) ?: return null
+        if (menuSlot == 1 || menuReleaseSlot == 1) { for (i in 0..6) st[i] = 0; if (st.size > 13) st[13] = 0 }
+        return st
+    }
+
     /** Capture button (screenshot / recording), quick menu on Home, Android navigation, sleep delay (0 = never). */
     @Synchronized
     fun setSpecials(capture: Boolean, quickMenu: Boolean, nav: Boolean, sleepMinutes: Int) {
@@ -118,7 +132,9 @@ class PlayerHub(
         if (slot == menuSlot) return
         val closing = menuSlot
         menuSlot = slot
-        menuPrev = if (slot > 0) pads[slot]?.liveState()?.get(0) ?: 0 else 0
+        // Whatever is held at the first input after opening is not a fresh press (Home still held, or a new hub
+        // created while the menu stays open, e.g. after a type change from it).
+        menuPrev = if (slot > 0) -1 else 0
         menuReleaseSlot = if (slot == 0) closing else 0
         releaseMenuMute()
         applyMutes()
@@ -197,6 +213,7 @@ class PlayerHub(
         }
         if (sleepMs > 0 && now - lastIdleCheckMs >= 1000) {
             lastIdleCheckMs = now
+            for ((k, input) in inputs) idle.feed(k, now, input) // a button held without new events still counts
             val due = idle.idle(now, sleepMs)
             if (due.isNotEmpty()) for (keys in players.slots()) {
                 if (keys.none { it in due }) continue
@@ -478,6 +495,7 @@ class PlayerHub(
             captureWatch.remove(key); homeWatch.remove(key); homePulseUntil.remove(key); captureBitCache.remove(key)
             idle.forget(key)
             forgetDrift(key)
+            onDisconnect?.invoke(key)
             unroute(key)
             players.disconnect(key)
             return

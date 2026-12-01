@@ -774,7 +774,7 @@
     <string name="buttons_overlay_allow">Allow display over other apps</string>
     <string name="buttons_overlay_granted">Display over other apps: allowed</string>
     <string name="buttons_nav_toggle">Navigate Android with the controller</string>
-    <string name="buttons_nav_hint">On the home screen and in the notification shade only: Home goes to the home screen and the right stick scrolls. The D-pad, A and B already work everywhere.</string>
+    <string name="buttons_nav_hint">On the home screen only: Home goes back to the home screen and the right stick scrolls (pages, app list). The D-pad, A and B already work everywhere.</string>
     <string name="buttons_sleep_title">Put a forgotten controller to sleep after</string>
     <string name="buttons_sleep_hint">A Bluetooth controller (with the other half of its pair) untouched for that long is disconnected to save its battery. Press its Home or PS button to bring it back; a Joy-Con 2 needs its sync button.</string>
     <string name="card_leds_pad_lights">PlayStation light bar in the player\'s colour, player lights showing the number</string>

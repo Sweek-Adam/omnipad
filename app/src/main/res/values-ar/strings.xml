@@ -774,7 +774,7 @@
     <string name="buttons_overlay_allow">السماح بالظهور فوق التطبيقات الأخرى</string>
     <string name="buttons_overlay_granted">الظهور فوق التطبيقات الأخرى: مسموح</string>
     <string name="buttons_nav_toggle">التنقل في Android بوحدة التحكم</string>
-    <string name="buttons_nav_hint">على الشاشة الرئيسية ولوحة الإشعارات فقط: يعود Home إلى الشاشة الرئيسية وتمرّر العصا اليمنى. الأسهم وA وB تعمل بالفعل في كل مكان.</string>
+    <string name="buttons_nav_hint">على الشاشة الرئيسية فقط: يعود Home إلى الشاشة الرئيسية وتمرّر العصا اليمنى (الصفحات وقائمة التطبيقات). الأسهم وA وB تعمل بالفعل في كل مكان.</string>
     <string name="buttons_sleep_title">وضع وحدة تحكم منسية في السكون بعد</string>
     <string name="buttons_sleep_hint">تُفصل وحدة تحكم Bluetooth (مع النصف الآخر من زوجها) لم تُلمس طوال هذه المدة للحفاظ على بطاريتها. اضغط على Home أو PS لإعادتها؛ يحتاج Joy-Con 2 إلى زر المزامنة.</string>
     <string name="card_leds_pad_lights">شريط إضاءة PlayStation بلون اللاعب، ومصابيح اللاعب برقمه</string>

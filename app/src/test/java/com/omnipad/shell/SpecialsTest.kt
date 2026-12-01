@@ -117,4 +117,15 @@ class SpecialsTest {
     @Test fun recordingFile_namedByStartAndPart() {
         assertEquals("/sdcard/Movies/OmniPad/OmniPad_20261201_213000_2.mp4", recordingFile("20261201_213000", 2))
     }
+
+    @Test fun idle_heldButtonOrTriggerOrPushedStick_isActivity() {
+        val w = IdleWatch()
+        w.feed("a", 0, input(buttons = Btn.ZR))
+        w.feed("a", 50_000, input(buttons = Btn.ZR))
+        assertEquals(emptySet<String>(), w.idle(60_000, 60_000))
+        val t = IdleWatch()
+        t.feed("t", 0, PadInput(true, 0, rt = 200))
+        t.feed("t", 50_000, PadInput(true, 0, rt = 200))
+        assertEquals(emptySet<String>(), t.idle(60_000, 60_000))
+    }
 }

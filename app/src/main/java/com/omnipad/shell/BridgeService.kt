@@ -101,7 +101,15 @@ class BridgeService : IBridge.Stub() {
         h.familyOf = { reader?.families()?.get(it) }
         h.setSpecials(c.captureButton, c.quickMenu, c.androidNav, c.sleepMinutes)
         h.setQuickMenuSlot(menuSlot)
-        h.onAction = { a -> actions.execute { runCatching { handle(a) } } }
+        h.onAction = { a ->
+            if (a is HubAction.NavScroll) {
+                // One swipe at a time (each `input` costs a VM start): extra ones are dropped, never queued.
+                if (scrolling.compareAndSet(false, true)) scroller.execute { try { runCatching { handle(a) } } finally { scrolling.set(false) } }
+            } else {
+                actions.execute { runCatching { handle(a) } }
+            }
+        }
+        h.onDisconnect = { key -> padLightsSent.remove(key); padIds.remove(key) }
         startNavPoll()
         h.onPlayer = { key, slot ->
             when {
@@ -150,6 +158,9 @@ class BridgeService : IBridge.Stub() {
 
     /** Runs what the hub asks for, off the hub lock and the reader thread (spawning `input` costs a VM start). */
     private val actions = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "hub-actions").apply { isDaemon = true } }
+
+    private val scroller = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "nav-scroll").apply { isDaemon = true } }
+    private val scrolling = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /** Settings of the last start / update (capture, quick menu, navigation, sleep delay). */
     @Volatile private var specials = BridgeConfig()
@@ -303,7 +314,7 @@ class BridgeService : IBridge.Stub() {
     @Volatile private var touchActive = false
 
     private val touch = TouchInjector(
-        state = { hub?.liveState(1) },
+        state = { hub?.touchState() },
         onActive = { on -> touchActive = on; hub?.setTouchMuted(on) },
         log = ::log,
     )

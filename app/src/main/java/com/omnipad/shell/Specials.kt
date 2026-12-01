@@ -59,8 +59,8 @@ fun menuKeys(prev: Int, now: Int, nintendo: Boolean): List<Int> {
 }
 
 /**
- * Last activity per source: a button change or a stick moved more than [STICK_STEP] since the last activity (stick
- * noise and motion never count). [idle] gives each source idle for the limit once, until it is used again.
+ * Last activity per source: a button change or a stick moved more than [STICK_STEP] since the last activity, or
+ * anything held (button, trigger, stick pushed past [STICK_STEP]); stick noise and motion never count. [idle] gives each source idle for the limit once, until it is used again.
  */
 class IdleWatch {
     private class Ref(var at: Long, var buttons: Int, var sticks: IntArray, var reported: Boolean = false)
@@ -70,7 +70,9 @@ class IdleWatch {
         val sticks = intArrayOf(input.lx, input.ly, input.rx, input.ry)
         val r = refs[key] ?: Ref(nowMs, input.buttons, sticks).also { refs[key] = it; return }
         val moved = sticks.indices.any { abs(sticks[it] - r.sticks[it]) > STICK_STEP }
-        if (input.buttons != r.buttons || moved) {
+        // Held (a button, a trigger, a stick pushed far): in use, even without any change.
+        val held = input.buttons != 0 || input.lt > 51 || input.rt > 51 || sticks.any { abs(it) > STICK_STEP }
+        if (input.buttons != r.buttons || moved || held) {
             r.at = nowMs; r.buttons = input.buttons; r.sticks = sticks; r.reported = false
         }
     }
