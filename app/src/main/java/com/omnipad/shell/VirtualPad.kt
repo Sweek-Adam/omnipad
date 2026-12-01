@@ -582,7 +582,10 @@ class VirtualPad(
         if (sources.isEmpty()) hold.reset()
         val nowMs = clockNs() / 1_000_000
         recorder?.feed(nowMs, b) // what the player presses, before auto-hold and macros
-        if (hold.mask != 0 && pointerActive) {
+        logical = b
+        if (hold.mask != 0 && menu) {
+            hold.track(b) // the buttons drive the quick menu: no toggling (nor a false press when it closes)
+        } else if (hold.mask != 0 && pointerActive) {
             // The pointer uses the click buttons: no toggling now (nor a false press when it ends).
             b = b or (hold.track(pressed) and (CLICK_BUTTONS or Btn.ZL or Btn.ZR).inv())
         } else if (hold.mask != 0) {
@@ -591,7 +594,9 @@ class VirtualPad(
             if (hold.mask and Btn.ZR != 0) rt = if (b and Btn.ZR != 0) 255 else 0
         }
         // Macros (not while recording): trigger buttons hidden, the playing macro's buttons added.
-        if (recorder == null && macros.triggers != 0 && !pointerActive) {
+        if (recorder == null && macros.triggers != 0 && menu) {
+            macros.track(b) // nor macros, which would start (or play) under the menu
+        } else if (recorder == null && macros.triggers != 0 && !pointerActive) {
             b = macros.feed(nowMs, b)
             if (b and Btn.ZL != 0) lt = 255 else if (macros.triggers and Btn.ZL != 0) lt = 0
             if (b and Btn.ZR != 0) rt = 255 else if (macros.triggers and Btn.ZR != 0) rt = 0
@@ -691,6 +696,27 @@ class VirtualPad(
         touchMode = on
         shifts.clear()
         selectPulseUntil = 0
+        flush(0, 0)
+    }
+
+    /** What the player presses (logical buttons, before auto-hold, macros and turbo), for the quick menu. */
+    private var logical = 0
+
+    @Synchronized
+    fun menuButtons(): Int = logical
+
+    /** This player's quick menu is open: its buttons drive the menu, so auto-hold and macros are suspended. */
+    private var menu = false
+
+    /**
+     * Opens (or closes) this player's quick menu on the pad (muted meanwhile, see [setMuted]). Opening releases the
+     * auto-hold latches and stops a playing macro; buttons still held when it closes need a new press.
+     */
+    @Synchronized
+    fun setMenu(on: Boolean) {
+        if (menu == on) return
+        menu = on
+        if (on) { hold.reset(); macros.track(logical) }
         flush(0, 0)
     }
 

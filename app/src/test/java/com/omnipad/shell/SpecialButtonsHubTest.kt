@@ -197,4 +197,48 @@ class SpecialButtonsHubTest {
         h.update("F:pad:/dev/input/event9", null)
         assertEquals(listOf("F:pad:/dev/input/event9"), gone)
     }
+
+    private val padKey = "F:pad:/dev/input/event9"
+
+    private fun menuOpenOn1(h: PlayerHub) {
+        h.setSpecials(capture = false, quickMenu = true, nav = false, sleepMinutes = 0)
+        h.update(padKey, PadInput(true))
+        h.setQuickMenuSlot(1)
+        h.update(padKey, PadInput(true))
+    }
+
+    private fun press(h: PlayerHub, buttons: Int) { h.update(padKey, PadInput(true, buttons)); advance(20) }
+
+    @Test fun menu_autoHoldButton_everyPressConfirms_andClosingLeavesNothingLatched() {
+        val h = hub()
+        h.setHold(Btn.B)
+        menuOpenOn1(h)
+        press(h, Btn.B); press(h, 0); press(h, Btn.B)
+        assertEquals(listOf<HubAction>(HubAction.MenuKey(MENU_CONFIRM), HubAction.MenuKey(MENU_CONFIRM)), actions)
+        h.setQuickMenuSlot(0) // closed by that press, still held
+        press(h, 0)
+        assertEquals(0, h.liveState(1)!![0] and Btn.B)
+        press(h, Btn.A)
+        assertEquals(1, sink.emitted(pad(), Native.EV_KEY, Profile.forId(Profile.XBOX).east).last())
+    }
+
+    @Test fun menu_turboButtonHeld_confirmsOnce() {
+        val h = hub()
+        h.setTurbo(Btn.B, 10)
+        menuOpenOn1(h)
+        repeat(20) { press(h, Btn.B) }
+        assertEquals(listOf<HubAction>(HubAction.MenuKey(MENU_CONFIRM)), actions)
+    }
+
+    @Test fun menu_macroTriggerStillConfirms_andTheMacroNeitherPlaysNorDrivesTheMenu() {
+        val h = hub()
+        h.setMacros(listOf(Macro("m", Btn.B, 1, listOf(MacroStep(0, Btn.DOWN), MacroStep(200, 0)))))
+        menuOpenOn1(h)
+        press(h, Btn.B)
+        assertEquals(listOf<HubAction>(HubAction.MenuKey(MENU_CONFIRM)), actions)
+        h.setQuickMenuSlot(0)
+        press(h, Btn.B) // still held after closing: not a fresh press of the trigger
+        press(h, 0)
+        assertEquals(0, h.liveState(1)!![0] and Btn.DOWN)
+    }
 }

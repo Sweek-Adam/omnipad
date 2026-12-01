@@ -187,10 +187,13 @@ class PlayerHub(
         }
     }
 
-    /** Menu keys of the open menu's player, from its pad's logical buttons (the pad is muted). */
+    /**
+     * Menu keys of the open menu's player, from its pad's logical buttons (the pad is muted): what the player presses,
+     * before auto-hold, macros and turbo.
+     */
     private fun menuInput(key: String) {
         if (menuSlot == 0 || players.slotOf(key) != menuSlot) return
-        val now = pads[menuSlot]?.liveState()?.get(0) ?: return
+        val now = pads[menuSlot]?.menuButtons() ?: return
         val keys = menuKeys(menuPrev, now, nintendoLayout)
         menuPrev = now
         keys.forEach { act(HubAction.MenuKey(it)) }
@@ -198,13 +201,13 @@ class PlayerHub(
 
     private fun releaseMenuMute() {
         val slot = menuReleaseSlot.takeIf { it != 0 } ?: return
-        val held = pads[slot]?.liveState()?.get(0) ?: 0
+        val held = pads[slot]?.menuButtons() ?: 0
         if (held and MENU_BUTTONS != 0) return
         menuReleaseSlot = 0
         applyMutes()
     }
 
-    private fun applyMutes() = pads.forEach { (slot, pad) -> pad.setMuted(mutedFor(slot)) }
+    private fun applyMutes() = pads.forEach { (slot, pad) -> pad.setMenu(menuFor(slot)); pad.setMuted(mutedFor(slot)) }
 
     /** Ticker part of the special buttons: long presses, the Home pulse, scrolling, sleep. */
     private fun tickSpecials(now: Long) {
@@ -676,8 +679,10 @@ class PlayerHub(
     /** A touch layout is active: player 1's pad is muted, its logical state drives the touches (TouchInjector). */
     private var touchMuted = false
 
-    private fun mutedFor(slot: Int) =
-        muted || (touchMuted && slot == 1) || (slot != 0 && (slot == menuSlot || slot == menuReleaseSlot))
+    private fun mutedFor(slot: Int) = muted || (touchMuted && slot == 1) || menuFor(slot)
+
+    /** Player [slot]'s quick menu is open, or its buttons are still held after it closed. */
+    private fun menuFor(slot: Int) = slot != 0 && (slot == menuSlot || slot == menuReleaseSlot)
 
     @Synchronized
     fun setMuted(on: Boolean) {
@@ -756,6 +761,7 @@ class PlayerHub(
         pad.motionAxes = motionAxes
         pad.restoreGyroBiases(restoredBiases)
         if (slot == 1) pad.setTouchMode(touchMuted)
+        pad.setMenu(menuFor(slot))
         pad.setMuted(mutedFor(slot))
         val router = RumbleRouter(rumbleTarget, clockMs = { clockNs() / 1_000_000 })
         router.setSettings(rumbleOn, rumbleIntensity)

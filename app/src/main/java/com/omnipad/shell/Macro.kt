@@ -107,6 +107,12 @@ class MacroRunner {
 
     val playing: Boolean get() = active != null
 
+    /** Notes what is down without starting anything (the buttons are used elsewhere); stops the playing macro. */
+    fun track(buttons: Int) {
+        previous = buttons
+        active = null
+    }
+
     fun feed(nowMs: Long, buttons: Int): Int {
         val rising = buttons and previous.inv() and triggers
         previous = buttons
