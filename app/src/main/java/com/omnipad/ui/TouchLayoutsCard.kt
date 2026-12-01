@@ -3,7 +3,10 @@ package com.omnipad.ui
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -77,13 +80,16 @@ fun TouchLayoutsCard(onEdit: (String?) -> Unit) {
                     Text(stringResource(R.string.share_action))
                 }
                 TextButton(onClick = { TouchLayoutStore.save(context, pkg, null); version++ }) {
-                    Text(stringResource(R.string.common_delete))
+                    Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { onEdit(null) }) { Text(stringResource(R.string.card_touch_new)) }
-            OutlinedButton(onClick = { import.launch(SHARE_MIME_TYPES) }) { Text(stringResource(R.string.share_import)) }
+        // One under the other at full width: side by side, "Importer" was squeezed letter by letter.
+        Button(onClick = { onEdit(null) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.card_touch_new))
+        }
+        OutlinedButton(onClick = { import.launch(SHARE_MIME_TYPES) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.share_import))
         }
         Text(
             stringResource(R.string.card_touch_hint),
