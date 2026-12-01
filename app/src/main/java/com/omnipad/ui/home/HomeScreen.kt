@@ -235,6 +235,7 @@ private fun Hero(app: AppState, running: Boolean, shizukuReady: Boolean, playerC
     // While running, the type the virtual pad really has (a per-app rule may apply another than the saved one).
     val runningType by BridgeForegroundService.runningProfile.collectAsState()
     val shownType = runningType ?: app.profile
+    val runningTypes by BridgeForegroundService.runningPlayerTypes.collectAsState()
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
             .background(Brush.linearGradient(listOf(accent.copy(alpha = if (running) 0.28f else 0.14f), MaterialTheme.colorScheme.surfaceContainer)))
@@ -251,7 +252,7 @@ private fun Hero(app: AppState, running: Boolean, shizukuReady: Boolean, playerC
                     stringResource(R.string.home_profile_label, PROFILE_LABELS.getOrElse(shownType) { PROFILE_LABELS[0] }),
                     style = MaterialTheme.typography.headlineSmall,
                 )
-                val touchpad = com.omnipad.cursorFor(shownType, app.playerTypes, app.cursor) == 1 // player 1's type decides
+                val touchpad = com.omnipad.cursorFor(shownType, runningTypes ?: app.playerTypes, app.cursor) == 1 // player 1's type decides
                 val cursor = stringResource(if (touchpad) R.string.card_cursor_touchpad else R.string.card_cursor_mouse)
                 Text(
                     when {

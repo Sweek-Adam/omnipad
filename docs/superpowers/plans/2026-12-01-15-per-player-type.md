@@ -68,8 +68,8 @@ conservées (même hub).
   la préférence `playerTypes` ; `applyDefaultType` et `checkAppProfile` utilisent `cursorFor`.
 ### Task 3 : hub et shell
 - `PlayerHub(..., playerTypes: Map<Int, Int> = emptyMap())`, `typeOf(slot)`, `setPlayerTypes(types, cursorMode)`
-  (sous verrou : calcul, retrait des manettes, biais gyro gardés, `placed` / `motionPlaced` vidés pour ces joueurs,
-  joueurs en attente bloqués dans `padFor` ; hors verrou : `stopRumble`, `stopAll`, `close` ; puis recréation dans
+  (sous verrou : calcul, retrait des manettes, biais gyro gardés, `placed` / `motionPlaced` gardés (l'entrée
+  suivante va à la nouvelle manette), joueurs en attente bloqués dans `padFor` ; hors verrou : `stopRumble`, `stopAll`, `close` ; puis recréation dans
   l'ordre et `rerouteAll`). Tests `PlayerHubTest` (FakeSink) d'abord : J2 change → J1 intact ; J1 change → 1 puis 2.
 - `BridgeService.start` passe les types ; `updateConfig` appelle `setPlayerTypes` ; `players()` ajoute `"emulated"`.
 ### Task 4 : interface

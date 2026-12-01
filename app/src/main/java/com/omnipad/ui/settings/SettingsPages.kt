@@ -132,6 +132,10 @@ private fun running(): Boolean = BridgeForegroundService.running.collectAsState(
 @Composable
 private fun runningProfile(): Int? = BridgeForegroundService.runningProfile.collectAsState().value
 
+/** Per-player types the running bridge uses (none under a per-app rule), null when stopped. */
+@Composable
+private fun runningPlayerTypes(): String? = BridgeForegroundService.runningPlayerTypes.collectAsState().value
+
 @Composable
 private fun SourcesPage(app: AppState) {
     val context = LocalContext.current
@@ -206,7 +210,7 @@ private fun RumblePage(app: AppState) {
     val context = LocalContext.current
     val running = running()
     // Player 1's virtual pad (its type may differ from the global one, C6).
-    val type = effectiveType(runningProfile() ?: app.profile, parsePlayerTypes(app.playerTypes), 1)
+    val type = effectiveType(runningProfile() ?: app.profile, parsePlayerTypes(runningPlayerTypes() ?: app.playerTypes), 1)
     SurfaceCard {
         ToggleRow(stringResource(R.string.card_rumble_toggle), app.rumbleOn, true) { app.rumbleOn = it; app.pushRumble() }
         Text(stringResource(R.string.card_rumble_intensity, app.rumbleIntensity.toInt()), style = MaterialTheme.typography.bodyMedium)
@@ -230,7 +234,7 @@ private fun GyroPage(app: AppState) {
     val context = LocalContext.current
     val running = running()
     val global = runningProfile() ?: app.profile
-    val overrides = parsePlayerTypes(app.playerTypes)
+    val overrides = parsePlayerTypes(runningPlayerTypes() ?: app.playerTypes)
     // Player 1's pad for the readout; the gyro exists as soon as one player is not an Xbox controller (C6).
     val type = effectiveType(global, overrides, 1)
     val hasGyro = global != Profile.XBOX || overrides.values.any { it != Profile.XBOX }

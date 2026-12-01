@@ -49,6 +49,9 @@ class BridgeForegroundService : Service() {
          * applies, so the screens describing the virtual pad use this one.
          */
         val runningProfile: StateFlow<Int?> = _runningProfile
+        private val _runningPlayerTypes = MutableStateFlow<String?>(null)
+        /** Per-player types the shell runs now (null when stopped): none while a per-app rule applies. */
+        val runningPlayerTypes: StateFlow<String?> = _runningPlayerTypes
         private val _batteryEstimates = MutableStateFlow<Map<String, RoughTime>>(emptyMap())
         /** Rough battery time left per source key, once known (after 20 min of drop). */
         val batteryEstimates: StateFlow<Map<String, RoughTime>> = _batteryEstimates
@@ -311,6 +314,7 @@ class BridgeForegroundService : Service() {
         set(value) {
             field = value
             _runningProfile.value = value?.profileId
+            _runningPlayerTypes.value = value?.playerTypes
         }
     /** App whose per-app rule chose [config]'s controller type and remap, null when none applies. */
     @Volatile private var appRulePackage: String? = null
