@@ -113,6 +113,9 @@ class BridgeForegroundService : Service() {
             )
         }
 
+        /** The emulator file / process calls of the running shell, null when OmniPad is stopped. */
+        fun emulatorBridge(): com.omnipad.emu.EmuBridge? = instance?.bridge?.let { com.omnipad.emu.ShellEmuBridge(it) }
+
         /** Live state of a player's virtual pad (test screen), null when unavailable. Blocking binder call. */
         fun liveState(slot: Int): IntArray? = instance?.bridge?.let { b ->
             runCatching { b.liveState(slot) }.getOrNull()?.takeIf { it.size >= 13 }
