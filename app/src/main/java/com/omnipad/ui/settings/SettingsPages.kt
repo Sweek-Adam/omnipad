@@ -86,6 +86,7 @@ fun SettingsDetailScreen(
     onEditTouch: (String) -> Unit,
     onEditRemap: (RemapProfile) -> Unit,
     onImported: () -> Unit,
+    onOpenPage: (SettingsPage) -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         BackTopBar(stringResource(page.title), onBack)
@@ -111,7 +112,8 @@ fun SettingsDetailScreen(
                     SettingsPage.LEDS -> LedsCard()
                     SettingsPage.BACKUP -> BackupCard(onImported)
                     SettingsPage.UPDATES -> SurfaceCard { UpdatesContent(LocalContext.current) }
-                    SettingsPage.ABOUT -> AboutPage()
+                    SettingsPage.ABOUT -> AboutPage { onOpenPage(SettingsPage.AUTOMATION) }
+                    SettingsPage.AUTOMATION -> AutomationPage()
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -305,7 +307,7 @@ private fun RemapPage(app: AppState, onEdit: (RemapProfile) -> Unit) {
 }
 
 @Composable
-private fun AboutPage() {
+private fun AboutPage(onAutomation: () -> Unit) {
     SurfaceCard(padding = 24.dp) {
         Image(
             painterResource(R.drawable.ic_launcher_foreground), contentDescription = null,
@@ -330,6 +332,9 @@ private fun AboutPage() {
             }
         }
         Hint(stringResource(R.string.about_types_principle))
+    }
+    SurfaceCard(padding = 0.dp) {
+        ListRow(stringResource(R.string.settings_automation), stringResource(R.string.about_automation_summary), last = true, onClick = onAutomation)
     }
     DiagnosticsSection()
 }

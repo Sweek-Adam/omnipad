@@ -263,6 +263,16 @@ class BridgeForegroundService : Service() {
             Widgets.refreshStatus(context.applicationContext)
         }
 
+        /**
+         * Makes [name] the active remap profile (automation command). While OmniPad runs it applies at once, like the
+         * notification's profile action; while stopped it is only saved. Main thread.
+         */
+        fun setRemapProfile(context: Context, name: String) {
+            RemapStore.setActive(context, name)
+            val s = instance
+            if (s != null && running.value) s.applyActiveRemap()
+        }
+
         /** Widgets redrawn at most this often while OmniPad runs (start and stop are drawn at once). */
         private const val WIDGET_MIN_INTERVAL_MS = 3000L
     }
@@ -531,16 +541,7 @@ class BridgeForegroundService : Service() {
         if (intent?.action == ACTION_NEXT_PROFILE) {
             val names = RemapStore.profiles(this).map { it.name }
             RemapStore.setActive(this, nextProfile(names, RemapStore.activeName(this)))
-            // Same path as a live update: under a per-app rule with its own remap, that remap keeps running.
-            val prefs = getSharedPreferences("settings", MODE_PRIVATE)
-            val remaps = RemapStore.profiles(this)
-            val c = remapCycle(
-                config, config ?: ConfigStore.load(this), RemapStore.activeText(this),
-                decodeAppRules(prefs.getString(APP_RULES_KEY, "") ?: ""), appRulePackage, prefs.getInt("cursor", 0),
-            ) { name -> remaps.firstOrNull { it.name == name }?.text }
-            config = c
-            bridge?.let { b -> runCatching { b.updateConfig(c.toBundle()) } }
-            getSystemService(NotificationManager::class.java).notify(1, buildNotification())
+            applyActiveRemap()
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_PLAYER) {
@@ -606,6 +607,22 @@ class BridgeForegroundService : Service() {
         main.postDelayed(appProfilePoll, APP_PROFILE_POLL_MS)
         updateWidgets(force = true)
         return START_NOT_STICKY
+    }
+
+    /**
+     * Sends the active remap profile (just changed by the notification or an automation command) to the running
+     * bridge. Same path as a live update: under a per-app rule with its own remap, that remap keeps running.
+     */
+    private fun applyActiveRemap() {
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        val remaps = RemapStore.profiles(this)
+        val c = remapCycle(
+            config, config ?: ConfigStore.load(this), RemapStore.activeText(this),
+            decodeAppRules(prefs.getString(APP_RULES_KEY, "") ?: ""), appRulePackage, prefs.getInt("cursor", 0),
+        ) { name -> remaps.firstOrNull { it.name == name }?.text }
+        config = c
+        bridge?.let { b -> runCatching { b.updateConfig(c.toBundle()) } }
+        getSystemService(NotificationManager::class.java).notify(1, buildNotification())
     }
 
     /** Emulated type saved as the default (the app's type selector, the notification and the widgets write it). */

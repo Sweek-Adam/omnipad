@@ -277,6 +277,7 @@ class MainActivity : ComponentActivity() {
                     app.remapVersion++
                     importVersion.intValue++
                 },
+                onOpenPage = { push(Route.Settings(it)) },
             )
         }
     }

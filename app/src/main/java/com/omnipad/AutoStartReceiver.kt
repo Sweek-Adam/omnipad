@@ -30,28 +30,32 @@ class AutoStartReceiver : BroadcastReceiver() {
         try {
             BridgeForegroundService.start(context, config, StartOrigin.AUTO, name)
         } catch (e: Exception) {
-            notifyStart(context, config, name)
+            notifyStart(
+                context, config, StartOrigin.AUTO, name, context.getString(R.string.notif_autostart_title),
+                context.getString(R.string.notif_autostart_text, name ?: context.getString(R.string.notif_autostart_unknown_pad)),
+            )
         }
     }
 
-    private fun notifyStart(context: Context, config: BridgeConfig, name: String?) {
-        val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notif_channel_autostart), NotificationManager.IMPORTANCE_DEFAULT))
-        val start = PendingIntent.getForegroundService(
-            context, 2, BridgeForegroundService.startIntent(context, config, StartOrigin.AUTO, name),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val n = android.app.Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_gamepad)
-            .setContentTitle(context.getString(R.string.notif_autostart_title))
-            .setContentText(context.getString(R.string.notif_autostart_text, name ?: context.getString(R.string.notif_autostart_unknown_pad)))
-            .setContentIntent(start)
-            .setAutoCancel(true)
-            .build()
-        nm.notify(2, n)
-    }
+    companion object {
+        private const val CHANNEL = "autostart"
 
-    private companion object {
-        const val CHANNEL = "autostart"
+        /** Android refused to start OmniPad from the background: a notification whose tap starts it. */
+        fun notifyStart(context: Context, config: BridgeConfig, origin: StartOrigin, detail: String?, title: String, text: String) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notif_channel_autostart), NotificationManager.IMPORTANCE_DEFAULT))
+            val start = PendingIntent.getForegroundService(
+                context, 2, BridgeForegroundService.startIntent(context, config, origin, detail),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val n = android.app.Notification.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_gamepad)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setContentIntent(start)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(2, n)
+        }
     }
 }

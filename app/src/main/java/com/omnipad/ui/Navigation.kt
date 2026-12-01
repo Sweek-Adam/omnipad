@@ -34,6 +34,8 @@ enum class SettingsPage(@StringRes val title: Int) {
     BACKUP(R.string.card_backup_title),
     UPDATES(R.string.card_updates_title),
     ABOUT(R.string.settings_about),
+    /** Opened from About. */
+    AUTOMATION(R.string.settings_automation),
 }
 
 /** Full screens shown over the tabs; the activity keeps them in a stack so system back pops them one by one. */

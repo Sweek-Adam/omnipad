@@ -71,6 +71,18 @@
             </intent-filter>
         </receiver>
 
+        <!-- Automation commands (Tasker, Modes and routines, adb): START, STOP, SET_TYPE, SET_PROFILE. -->
+        <receiver
+            android:name=".AutomationReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.omnipad.action.START" />
+                <action android:name="com.omnipad.action.STOP" />
+                <action android:name="com.omnipad.action.SET_TYPE" />
+                <action android:name="com.omnipad.action.SET_PROFILE" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".OmniPadWidget"
             android:exported="true"
