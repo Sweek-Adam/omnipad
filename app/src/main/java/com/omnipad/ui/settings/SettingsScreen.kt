@@ -215,14 +215,20 @@ fun EmulatedCard(app: AppState, running: Boolean) {
 
 /** Xbox / PS5 / Switch Pro as a pill segmented control. */
 @Composable
-fun ProfileSelector(selected: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
-    val accent = MaterialTheme.colorScheme.primary
+fun ProfileSelector(
+    selected: Int,
+    enabled: Boolean,
+    colors: List<androidx.compose.ui.graphics.Color>? = null, // one per type (per-app profiles); else the theme accent
+    onSelect: (Int) -> Unit,
+) {
+    val primary = MaterialTheme.colorScheme.primary
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         PROFILE_LABELS.forEachIndexed { i, label ->
             val on = i == selected
+            val accent = colors?.getOrNull(i) ?: primary
             val bg by animateColorAsState(if (on) accent.copy(alpha = if (enabled) 1f else 0.6f) else androidx.compose.ui.graphics.Color.Transparent, label = "seg")
             Box(
                 Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(50)).background(bg)
@@ -232,6 +238,7 @@ fun ProfileSelector(selected: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
                 Text(
                     label, style = MaterialTheme.typography.labelLarge,
                     color = when {
+                        on && colors != null -> androidx.compose.ui.graphics.Color(0xFF111318)
                         on -> MaterialTheme.colorScheme.onPrimary
                         enabled -> MaterialTheme.colorScheme.onSurfaceVariant
                         else -> MaterialTheme.colorScheme.outline

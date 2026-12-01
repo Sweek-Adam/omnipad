@@ -120,20 +120,8 @@ fun AppProfilesCard(remapVersion: Int, onEditTouch: (String) -> Unit) {
                         Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
                     }
                 }
-                // The three types share the width equally.
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PROFILE_LABELS.forEachIndexed { id, name ->
-                        FilterChip(
-                            selected = rule.profileId == id,
-                            onClick = { rules[i] = rule.copy(profileId = id); save() },
-                            label = { Text(name, Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1) },
-                            modifier = Modifier.weight(1f),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = profileColors[id],
-                                selectedLabelColor = Color(0xFF111318),
-                            ),
-                        )
-                    }
+                com.omnipad.ui.settings.ProfileSelector(rule.profileId, enabled = true, colors = profileColors) {
+                    rules[i] = rule.copy(profileId = it); save()
                 }
                 RemapChoice(rule.remapName, remapNames) { rules[i] = rule.copy(remapName = it); save() }
                 ToggleRow(stringResource(R.string.app_profiles_touch), rule.touch, enabled = true) {
