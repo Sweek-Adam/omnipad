@@ -699,4 +699,9 @@
         <item>In the Bluetooth settings, pair a new device: they usually appear as \"Joy-Con (L)\" and \"Joy-Con (R)\".</item>
         <item>OmniPad treats them as Switch 1 Joy-Con: that source must be on (below).</item>
     </string-array>
+    <string name="home_playtime_title">Play time</string>
+    <string name="home_playtime_hint">Last 7 days, counted while OmniPad runs.</string>
+    <string name="playtime_hours">%1$d h %2$02d</string>
+    <string name="playtime_minutes">%1$d min</string>
+    <string name="playtime_less_than_minute">Under 1 min</string>
 </resources>

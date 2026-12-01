@@ -147,6 +147,7 @@ fun HomeScreen(
             )
             else -> for (p in players) ControllerRow(p, batteries)
         }
+        PlayTimeCard()
         Details(status)
         Text(
             stringResource(R.string.main_credits, com.omnipad.BuildConfig.VERSION_NAME),

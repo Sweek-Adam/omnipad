@@ -220,6 +220,9 @@ class BridgeForegroundService : Service() {
         /** How often the app in front is checked for a per-app profile. */
         private const val APP_PROFILE_POLL_MS = 2000L
 
+        /** How often the play time counted is written to the preferences. */
+        private const val PLAY_FLUSH_MS = 60_000L
+
         /** Test screen "Vibration": rumbles player [slot]'s controllers. Blocking binder call (IO thread). */
         fun testRumble(slot: Int): Boolean = instance?.bridge?.let { b -> runCatching { b.testRumble(slot) }.getOrDefault(false) } ?: false
 
@@ -405,8 +408,10 @@ class BridgeForegroundService : Service() {
     private fun checkAppProfile(overrideActive: Boolean) {
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
         val rules = decodeAppRules(prefs.getString(APP_RULES_KEY, "") ?: "")
-        if (rules.isEmpty() && !overrideActive) { lastForeground = null; return }
+        // Polled even without rules: the play time counts the game in front.
         val polled = foregroundPackage() // null = unknown: keep what runs
+        countPlayTime(polled, rules)
+        if (rules.isEmpty() && !overrideActive) { lastForeground = null; return }
         val pkg = stablePackage(lastForeground, polled)
         lastForeground = polled
         if (pkg == null) return
@@ -430,6 +435,56 @@ class BridgeForegroundService : Service() {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
         }.getOrDefault(pkg)
         main.post { applyAppProfile(target, rule?.packageName, appLabel, profileLabel) }
+    }
+
+    /** Play time not yet written (worker thread): milliseconds by bucket, last poll and last write (elapsedRealtime). */
+    private val playPending = HashMap<PlayKey, Long>()
+    private var playTickMs: Long? = null
+    private var playFlushMs = 0L
+    /** Whether a package is a game (category Game), by package: it does not change while installed (worker thread). */
+    private val gameCategory = HashMap<String, Boolean>()
+
+    /**
+     * Worker thread, every poll: the time since the previous poll goes to the game in front ([pkg]) with the
+     * emulated type running. Only a game (category Game, or an app with a per-app rule) counts, never OmniPad, the
+     * launcher or any app while the screen is off. Written to the preferences once a minute and at the stop.
+     */
+    private fun countPlayTime(pkg: String?, rules: List<AppRule>) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val delta = playDelta(playTickMs, now, 2 * APP_PROFILE_POLL_MS)
+        playTickMs = now
+        val type = config?.profileId
+        if (pkg != null && pkg != packageName && type != null && delta > 0 && isGame(pkg, rules) &&
+            getSystemService(android.os.PowerManager::class.java).isInteractive
+        ) {
+            val key = PlayKey(java.time.LocalDate.now().toEpochDay(), pkg, type)
+            playPending[key] = (playPending[key] ?: 0L) + delta
+        }
+        if (now - playFlushMs >= PLAY_FLUSH_MS) flushPlayTime()
+    }
+
+    private fun isGame(pkg: String, rules: List<AppRule>): Boolean = rules.any { it.packageName == pkg } ||
+        gameCategory.getOrPut(pkg) {
+            runCatching { packageManager.getApplicationInfo(pkg, 0).category == android.content.pm.ApplicationInfo.CATEGORY_GAME }
+                .getOrDefault(false)
+        }
+
+    /** Worker thread: adds the whole seconds counted so far to the saved play time (today's leftover ms are kept). */
+    private fun flushPlayTime() {
+        playFlushMs = android.os.SystemClock.elapsedRealtime()
+        if (playPending.isEmpty()) return
+        val prefs = getSharedPreferences(PLAY_STATS_PREFS, MODE_PRIVATE)
+        var log = decodePlayLog(prefs.getString(PLAY_LOG_KEY, "") ?: "")
+        val today = java.time.LocalDate.now().toEpochDay()
+        val wall = System.currentTimeMillis()
+        val left = HashMap<PlayKey, Long>()
+        for ((k, ms) in playPending) {
+            if (ms >= 1000) log = log.add(k.day, k.pkg, k.type, ms / 1000, wall)
+            if (k.day == today && ms % 1000 > 0) left[k] = ms % 1000
+        }
+        playPending.clear()
+        playPending.putAll(left)
+        prefs.edit().putString(PLAY_LOG_KEY, encodePlayLog(log.prune(today))).apply()
     }
 
     /** Main thread: one restart for another controller type, a live update for another remap, else nothing. */
@@ -693,6 +748,8 @@ class BridgeForegroundService : Service() {
         main.removeCallbacks(poll)
         main.removeCallbacks(appProfilePoll)
         appRulePackage = null
+        // The play time counted so far is written, and the next start counts from its own first poll.
+        runCatching { worker.execute { flushPlayTime(); playTickMs = null } }
         updateWidgets(force = true)
     }
 

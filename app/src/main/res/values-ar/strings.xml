@@ -699,4 +699,9 @@
         <item>في إعدادات Bluetooth، اقرن جهازًا جديدًا: تظهر عادةً باسم \"Joy-Con (L)\" و\"Joy-Con (R)\".</item>
         <item>يعامل OmniPad هذه الأجهزة كـ Joy-Con من Switch 1: يجب تفعيل هذا المصدر (أدناه).</item>
     </string-array>
+    <string name="home_playtime_title">وقت اللعب</string>
+    <string name="home_playtime_hint">آخر 7 أيام، يُحتسب أثناء تشغيل OmniPad.</string>
+    <string name="playtime_hours">\u200F%1$d س %2$02d د</string>
+    <string name="playtime_minutes">\u200F%1$d د</string>
+    <string name="playtime_less_than_minute">أقل من دقيقة</string>
 </resources>
