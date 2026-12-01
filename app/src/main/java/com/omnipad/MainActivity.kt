@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.omnipad.ui.AppState
+import com.omnipad.ui.CalibrationMode
 import com.omnipad.ui.CalibrationScreen
 import com.omnipad.ui.OmniNavBar
 import com.omnipad.ui.RemapScreen
@@ -248,7 +249,10 @@ class MainActivity : ComponentActivity() {
             Route.Test -> {
                 val runningNow by BridgeForegroundService.running.collectAsState()
                 val pj by BridgeForegroundService.players.collectAsState()
-                TestScreen(runningNow, parsePlayers(pj), { testPlayerRumble(this, it) }) { pop() }
+                TestScreen(
+                    runningNow, parsePlayers(pj), { testPlayerRumble(this, it) },
+                    onCalibrateSticks = { push(Route.Calibrate(CalibrationMode.STICKS)) },
+                ) { pop() }
             }
             Route.Setup -> ShizukuSetupScreen(
                 this, state,

@@ -53,7 +53,9 @@ import androidx.lifecycle.repeatOnLifecycle
  * [running] false shows a hint and makes no requests.
  */
 @Composable
-fun TestScreen(running: Boolean, players: List<PlayerRow>, onVibrate: (Int) -> Unit, onBack: () -> Unit) {
+fun TestScreen(
+    running: Boolean, players: List<PlayerRow>, onVibrate: (Int) -> Unit, onCalibrateSticks: () -> Unit, onBack: () -> Unit,
+) {
     // While this screen is visible the virtual pads send nothing to Android (B is not "back", A does not click...).
     val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
@@ -83,14 +85,14 @@ fun TestScreen(running: Boolean, players: List<PlayerRow>, onVibrate: (Int) -> U
             )
             Hint(stringResource(R.string.test_latency_hint))
             val active = players.filter { it.sources.isNotEmpty() }.ifEmpty { listOf(PlayerRow(1, emptyList(), emptySet())) }
-            for (p in active) PlayerTester(p, onVibrate)
+            for (p in active) PlayerTester(p, onVibrate, onCalibrateSticks)
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit) {
+private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit, onCalibrateSticks: () -> Unit) {
     var state by remember { mutableStateOf(IntArray(13)) }
     // Latency (liveState 14..17) refreshed about 4 times per second only, so the figures stay readable.
     var latency by remember { mutableStateOf<IntArray?>(null) }
@@ -130,6 +132,7 @@ private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit) {
         ControllerCanvas(state, color, shapeOf(p), isJoyCon2(p))
         if (state.size >= 13) GyroBars(state[10], state[11], state[12], color)
         LatencyLine(latency)
+        if (p.drift.isNotEmpty()) DriftWarning(onCalibrateSticks)
         val batteries by com.omnipad.BridgeForegroundService.batteries.collectAsState()
         val levels = p.sources.mapNotNull { k -> batteries[k]?.let { sourceLabel(context, k, p.families[k], k in clones) + " " + it + " %" } }
         if (levels.isNotEmpty()) {

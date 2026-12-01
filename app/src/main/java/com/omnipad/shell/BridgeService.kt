@@ -257,6 +257,7 @@ class BridgeService : IBridge.Stub() {
         val arr = org.json.JSONArray()
         val families = reader?.families().orEmpty()
         val motion = hub?.motionSources().orEmpty()
+        val drift = hub?.drifting().orEmpty()
         val names = reader?.names().orEmpty()
         for (info in hub?.snapshot().orEmpty()) {
             val fam = org.json.JSONObject()
@@ -271,6 +272,7 @@ class BridgeService : IBridge.Stub() {
                     .put("families", fam)
                     .put("addresses", addr)
                     .put("motion", org.json.JSONArray(info.sources.filter { it in motion }))
+                    .put("drift", org.json.JSONArray(info.sources.filter { it in drift }))
                     .put("types", org.json.JSONObject().apply { for (k in info.sources) put(k, reader?.calibrationType(k) ?: MotionAxes.typeOf(k)) })
                     .put("names", org.json.JSONObject().apply { for (k in info.sources) names[k]?.let { put(k, it) } }),
             )

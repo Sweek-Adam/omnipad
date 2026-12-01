@@ -91,7 +91,7 @@ fun ControllersScreen(
                 }
             }
         } else {
-            PlayersContent(players, batteries, onTest = onTest) { action, a, b ->
+            PlayersContent(players, batteries, onTest = onTest, onCalibrateSticks = { onCalibrate(CalibrationMode.STICKS) }) { action, a, b ->
                 BridgeForegroundService.playerAction(context, action, a, b)
             }
         }

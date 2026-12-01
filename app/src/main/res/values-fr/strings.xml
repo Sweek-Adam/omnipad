@@ -450,6 +450,8 @@
     <string name="card_sticks_model_hint">Choisissez un modèle pour lui donner sa propre zone morte et sa propre courbe. Un modèle sans réglage propre utilise le réglage ci-dessus. Les manettes connectées apparaissent ici.</string>
     <string name="card_sticks_model_none">Aucun modèle pour l\'instant : démarrez OmniPad avec une manette connectée.</string>
     <string name="card_sticks_model_own">Réglage propre pour ce modèle</string>
+    <string name="drift_warning">Un stick semble dériver : il reste décentré alors que personne n\'y touche.</string>
+    <string name="drift_calibrate">Calibrer</string>
     <string name="card_turbo_title">Turbo</string>
     <string name="card_turbo_off">Désactivé</string>
     <string name="card_turbo_summary">%1$s · %2$d par seconde</string>

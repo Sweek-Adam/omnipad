@@ -442,4 +442,16 @@ class PlayerHubTest {
         val pad1 = sink.specs.entries.first { it.value.name == xbox && it.value.phys == "omnipad/p1" }.key
         assertEquals(255, sink.emitted(pad1, Native.EV_ABS, Codes.ABS_Z).last())
     }
+
+    @Test
+    fun drift_flaggedFromTheTicker_whileTheStickSendsNothingNew() {
+        val h = hub()
+        h.update("F:pad:/dev/input/event9", PadInput(true, 0, lx = 4000))
+        assertEquals(emptySet<String>(), h.drifting())
+        nowNs += 2_100_000_000L
+        h.tick()
+        assertEquals(setOf("F:pad:/dev/input/event9"), h.drifting())
+        h.update("F:pad:/dev/input/event9", null)
+        assertEquals(emptySet<String>(), h.drifting())
+    }
 }

@@ -61,6 +61,8 @@ data class PlayerRow(
     val types: Map<String, String> = emptyMap(),
     /** Name each full controller gives itself ("DualSense Wireless Controller"). */
     val names: Map<String, String> = emptyMap(),
+    /** Sources whose stick drifts (off-centre while left alone, see shell.DriftDetector). */
+    val drift: Set<String> = emptySet(),
 ) {
     /** Sources that look like third-party Joy-Con (see isLikelyJoyConClone). */
     fun clones(context: Context): Set<String> =
@@ -82,7 +84,8 @@ fun parsePlayers(json: String): List<PlayerRow> = runCatching {
         val addresses = adr?.keys()?.asSequence()?.associateWith { adr.getString(it) }.orEmpty()
         val motion = o.optJSONArray("motion")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty()
         fun map(name: String) = o.optJSONObject(name)?.let { m -> m.keys().asSequence().associateWith { m.getString(it) } }.orEmpty()
-        PlayerRow(o.getInt("slot"), list("sources"), list("sideways").toSet(), families, addresses, motion, map("types"), map("names"))
+        val drift = o.optJSONArray("drift")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty()
+        PlayerRow(o.getInt("slot"), list("sources"), list("sideways").toSet(), families, addresses, motion, map("types"), map("names"), drift)
     }
 }.getOrDefault(emptyList())
 
@@ -156,6 +159,7 @@ fun PlayersContent(
     players: List<PlayerRow>,
     batteries: Map<String, Int> = emptyMap(),
     onTest: () -> Unit,
+    onCalibrateSticks: () -> Unit = {},
     onAction: (String, Int, Int) -> Unit,
 ) {
     val context = LocalContext.current
@@ -255,6 +259,7 @@ fun PlayersContent(
                         }
                     }
                 }
+                if (p.drift.isNotEmpty()) DriftWarning(onCalibrateSticks)
                 val halves = p.sources.filter { it.startsWith("L:") || it.startsWith("R:") }
                 if (halves.size == 1 && halves[0] !in p.sideways && p.sources.size == 1) {
                     Hint(stringResource(R.string.players_single_hint))
@@ -274,6 +279,18 @@ fun PlayersContent(
                 }
             }
         }
+    }
+}
+
+/** A stick of this player drifts: the warning and a shortcut to the stick calibration. */
+@Composable
+fun DriftWarning(onCalibrate: () -> Unit) {
+    Text(
+        stringResource(R.string.drift_warning), style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+    )
+    FilledTonalButton(onClick = onCalibrate, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.drift_calibrate))
     }
 }
 

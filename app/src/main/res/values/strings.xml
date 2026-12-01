@@ -450,6 +450,8 @@
     <string name="card_sticks_model_hint">Pick a model to give it its own dead zone and curve. A model without its own setting uses the setting above. Connected controllers appear here.</string>
     <string name="card_sticks_model_none">No model yet: start OmniPad with a controller connected.</string>
     <string name="card_sticks_model_own">Own setting for this model</string>
+    <string name="drift_warning">A stick seems to drift: it stays off-centre while nobody touches it.</string>
+    <string name="drift_calibrate">Calibrate</string>
     <string name="card_turbo_title">Turbo</string>
     <string name="card_turbo_off">Off</string>
     <string name="card_turbo_summary">%1$s · %2$d per second</string>

@@ -48,6 +48,9 @@ class PlayerHub(
     /** One-hand mode: bit 1 left Joy-Con, bit 2 right Joy-Con (alone in its player, upright). */
     private var oneHandMask = 0
     private val oneHandShifts = HashMap<String, OneHandShift>()
+    /** Drift watch per source stick ("<key>.L" / "<key>.R"), and the sources whose stick drifts now. */
+    private val driftDetectors = HashMap<String, DriftDetector>()
+    private val drifting = HashSet<String>()
     private var gyroAimMode = 0
     private var gyroAimSensitivity = 5
     private var rumbleOn = true
@@ -303,6 +306,7 @@ class PlayerHub(
             inputs.remove(key)
             rejected.remove(key)
             oneHandShifts.remove(key)
+            forgetDrift(key)
             unroute(key)
             players.disconnect(key)
             return
@@ -318,6 +322,7 @@ class PlayerHub(
         }
         val prevButtons = inputs[key]?.buttons ?: 0
         inputs[key] = input
+        watchDrift(key, input)
         if (calibrating && calibrationTarget == null) {
             val clicked = input.buttons and (Btn.LS or Btn.RS) and prevButtons.inv()
             if (clicked != 0) calibrationTarget = key
@@ -353,6 +358,8 @@ class PlayerHub(
     fun tick() {
         // One-hand mode: a short trigger tap is sent briefly, then released here.
         for (k in oneHandShifts.filterValues { it.pending }.keys) route(k)
+        // A drifting stick sends nothing new (evdev only reports changes): checked with the last values too.
+        for ((k, input) in inputs) watchDrift(k, input)
         val gesture = players.tick(clockNs() / 1_000_000) ?: return
         rerouteAll()
         onGesture?.invoke(gesture)
@@ -405,6 +412,31 @@ class PlayerHub(
         stickCals.forKey("$type.L")?.apply(input.lx, input.ly)?.let { (x, y) -> out = out.copy(lx = x, ly = y) }
         stickCals.forKey("$type.R")?.apply(input.rx, input.ry)?.let { (x, y) -> out = out.copy(rx = x, ry = y) }
         return out
+    }
+
+    /** Sources whose stick drifts (off-centre, left alone, more than 2 s), for the test screen and controller card. */
+    @Synchronized
+    fun drifting(): Set<String> = HashSet(drifting)
+
+    /** Feeds the drift watch of the stick(s) [key] owns, calibrated, against its model's dead zone. */
+    private fun watchDrift(key: String, input: PadInput) {
+        val c = calibrateSticks(key, input)
+        val type = calibrationType(key)
+        val dz = stickShapes.forType(type, StickShapeSetting(stickDeadzone, 0)).deadzonePct
+        val now = clockNs() / 1_000_000
+        fun feed(stick: String, x: Int, y: Int) =
+            driftDetectors.getOrPut("$key.$stick") { DriftDetector(dz) }.also { it.deadzonePct = dz }.feed(now, x, y, input.buttons)
+        val drift = when (kindOf(key)) {
+            SourceKind.JOYCON_LEFT -> feed("L", c.lx, c.ly)
+            SourceKind.JOYCON_RIGHT -> feed("R", c.rx, c.ry)
+            SourceKind.FULL -> feed("L", c.lx, c.ly) or feed("R", c.rx, c.ry)
+        }
+        if (drift) drifting.add(key) else drifting.remove(key)
+    }
+
+    private fun forgetDrift(key: String) {
+        driftDetectors.remove("$key.L"); driftDetectors.remove("$key.R")
+        drifting.remove(key)
     }
 
     private fun unroute(key: String) {
