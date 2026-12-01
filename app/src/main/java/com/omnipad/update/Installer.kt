@@ -17,28 +17,32 @@ object Installer {
     val message: StateFlow<String?> = _message
 
     /** Copies the APK into an install session (call off the main thread). Failures are reported, never thrown. */
-    fun install(context: Context, apk: File) {
+    /** Extra on the result intent: the install was an emulator's (its result is not OmniPad's update). */
+    const val EXTRA_EMULATOR = "emulator"
+
+    fun install(context: Context, apk: File, packageName: String = context.packageName, emulator: Boolean = false) {
         val pi = context.packageManager.packageInstaller
         var id = -1
         try {
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-            params.setAppPackageName(context.packageName)
+            params.setAppPackageName(packageName)
             id = pi.createSession(params)
             pi.openSession(id).use { session ->
                 session.openWrite("omnipad.apk", 0, apk.length()).use { out ->
                     apk.inputStream().use { it.copyTo(out) }
                     session.fsync(out)
                 }
-                val intent = Intent(context, InstallResultReceiver::class.java)
+                val intent = Intent(context, InstallResultReceiver::class.java).putExtra(EXTRA_EMULATOR, emulator)
                 val sender = PendingIntent.getBroadcast(
                     context, id, intent, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ).intentSender
                 session.commit(sender)
             }
-            _message.value = context.getString(R.string.updates_installing)
+            if (!emulator) _message.value = context.getString(R.string.updates_installing)
         } catch (e: Exception) {
             if (id >= 0) runCatching { pi.abandonSession(id) }
-            _message.value = context.getString(R.string.updates_install_impossible, e.message ?: e.javaClass.simpleName)
+            if (emulator) com.omnipad.emu.EmuInstaller.clear()
+            else _message.value = context.getString(R.string.updates_install_impossible, e.message ?: e.javaClass.simpleName)
         } finally {
             apk.delete()
         }
@@ -55,6 +59,8 @@ class InstallResultReceiver : BroadcastReceiver() {
                 val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
                 context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
+            // An emulator's install: its card re-reads the installed apps; OmniPad's update messages stay untouched.
+            else -> if (intent.getBooleanExtra(Installer.EXTRA_EMULATOR, false)) { com.omnipad.emu.EmuInstaller.clear(); return } else when (status) {
             PackageInstaller.STATUS_SUCCESS -> Installer.report(context.getString(R.string.updates_installed))
             PackageInstaller.STATUS_FAILURE_CONFLICT -> Installer.report(
                 context.getString(
@@ -67,6 +73,7 @@ class InstallResultReceiver : BroadcastReceiver() {
                     R.string.updates_install_failed, status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "",
                 ),
             )
+            }
         }
     }
 }
