@@ -453,7 +453,7 @@
     <string name="drift_warning">A stick seems to drift: it stays off-centre while nobody touches it.</string>
     <string name="drift_calibrate">Calibrate</string>
     <string name="settings_macros">Macros</string>
-    <string name="macro_hint">A macro replays a sequence of buttons when you press its trigger. While it plays, the trigger is not sent to the game and the other buttons keep working. Up to 8 macros of 10 s each.</string>
+    <string name="macro_hint">A macro replays a sequence of buttons when you press its trigger. The trigger button is kept for the macro (the game no longer receives it) and the other buttons keep working while it plays. Up to 8 macros of 10 s each.</string>
     <string name="macro_none">No macro yet.</string>
     <string name="macro_line">Player %1$d · trigger %2$s · %3$s</string>
     <string name="macro_seconds">%1$s s</string>

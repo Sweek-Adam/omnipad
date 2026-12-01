@@ -7,6 +7,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -26,8 +27,15 @@ fun HoldCard() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     var buttons by remember { mutableIntStateOf(prefs.getInt(ConfigStore.HOLD_BUTTONS, 0)) }
-    // Read at each composition: the Turbo card above may have just changed it.
-    val turbo = prefs.getInt(ConfigStore.TURBO_BUTTONS, 0)
+    // Followed live: the Turbo card above may change it.
+    var turbo by remember { mutableIntStateOf(prefs.getInt(ConfigStore.TURBO_BUTTONS, 0)) }
+    DisposableEffect(prefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
+            if (key == ConfigStore.TURBO_BUTTONS) turbo = p.getInt(ConfigStore.TURBO_BUTTONS, 0)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     fun save() {
         prefs.edit().putInt(ConfigStore.HOLD_BUTTONS, buttons).apply()
         BridgeForegroundService.update(context, ConfigStore.load(context))

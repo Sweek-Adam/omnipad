@@ -83,7 +83,8 @@ object CalibrationPrefs {
         applyLive(context)
     }
 
-    private fun saveLabel(context: Context, type: String, label: String) {
+    /** Saves the readable name of a calibration type (also used by the per-model stick settings). */
+    fun saveLabel(context: Context, type: String, label: String) {
         prefs(context).edit().putString(CALIB_LABELS, CalibrationLabels(labels(context).labels + (type to label)).serialize()).apply()
     }
 

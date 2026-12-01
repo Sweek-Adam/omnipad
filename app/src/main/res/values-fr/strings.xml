@@ -453,7 +453,7 @@
     <string name="drift_warning">Un stick semble dériver : il reste décentré alors que personne n\'y touche.</string>
     <string name="drift_calibrate">Calibrer</string>
     <string name="settings_macros">Macros</string>
-    <string name="macro_hint">Une macro rejoue une suite de boutons quand vous appuyez sur son déclencheur. Pendant la lecture, le déclencheur n\'est pas envoyé au jeu et les autres boutons restent actifs. Jusqu\'à 8 macros de 10 s chacune.</string>
+    <string name="macro_hint">Une macro rejoue une suite de boutons quand vous appuyez sur son déclencheur. Le bouton déclencheur est réservé à la macro (le jeu ne le reçoit plus) et les autres boutons restent actifs pendant la lecture. Jusqu\'à 8 macros de 10 s chacune.</string>
     <string name="macro_none">Aucune macro pour l\'instant.</string>
     <string name="macro_line">Joueur %1$d · déclencheur %2$s · %3$s</string>
     <string name="macro_seconds">%1$s s</string>

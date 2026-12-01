@@ -66,8 +66,12 @@ private fun ModelShapes(global: StickShapeSetting, curveLabels: List<String>) {
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     var shapes by remember { mutableStateOf(StickShapes.parse(prefs.getString(ConfigStore.STICK_SHAPES, "") ?: "")) }
     val playersJson by com.omnipad.BridgeForegroundService.players.collectAsState()
-    val connected = remember(playersJson) { parsePlayers(playersJson).flatMap { it.types.values } }
-    val models = (connected + shapes.shapes.keys).distinct().sorted()
+    // Calibration type → the controller's own name, for the connected ones ("DualSense Wireless Controller").
+    val connected = remember(playersJson) {
+        parsePlayers(playersJson).flatMap { p -> p.types.map { (key, type) -> type to p.names[key] } }
+            .groupBy({ it.first }, { it.second }).mapValues { (_, n) -> n.firstOrNull { !it.isNullOrBlank() } }
+    }
+    val models = (connected.keys + shapes.shapes.keys).distinct().sorted()
     var selected by remember { mutableStateOf<String?>(null) }
     val model = selected?.takeIf { it in models } ?: models.firstOrNull()
     fun save(next: StickShapes) {
@@ -81,9 +85,11 @@ private fun ModelShapes(global: StickShapeSetting, curveLabels: List<String>) {
         Hint(stringResource(R.string.card_sticks_model_none))
         return
     }
-    ChoiceChips(models, model, label = { calibrationTypeLabel(context, it) }, onSelect = { selected = it })
+    ChoiceChips(models, model, label = { connected[it] ?: calibrationTypeLabel(context, it) }, onSelect = { selected = it })
     val own = shapes.shapes[model]
     ToggleRow(stringResource(R.string.card_sticks_model_own), own != null, true) { on ->
+        // Keep its name, so the model is still recognisable once disconnected.
+        if (on) connected[model]?.let { CalibrationPrefs.saveLabel(context, model, it) }
         save(shapes.with(model, if (on) global else null))
     }
     if (own != null) {
