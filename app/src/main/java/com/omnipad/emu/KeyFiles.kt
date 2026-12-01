@@ -104,3 +104,15 @@ fun readIniKeys(text: String, section: String, keys: Set<String>): Map<String, S
     }
     return keys.associateWith { found[it] }
 }
+
+/** Keys of `[section]`, in file order. */
+fun iniKeysInSection(text: String, section: String): List<String> {
+    val out = ArrayList<String>()
+    var current: String? = null
+    for (l in lines(text).first) {
+        val s = sectionOf(l)
+        if (s != null) { current = s; continue }
+        if (current == section) keyOf(l)?.let { if (it !in out) out += it }
+    }
+    return out
+}
