@@ -278,40 +278,37 @@ private fun RemapPage(app: AppState, onEdit: (RemapProfile) -> Unit) {
                 app.remapVersion++
                 app.push()
             }
+            val isActive = prof.name == active
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = select),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = prof.name == active, onClick = select)
+                RadioButton(selected = isActive, onClick = select)
                 Text(RemapStore.displayName(context, prof.name), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = { profiles.firstOrNull { it.name == active }?.let(onEdit) },
-                enabled = active != DEFAULT_PROFILE, modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.card_remap_edit)) }
-            OutlinedButton(onClick = {
-                var n = profiles.size
-                while (profiles.any { it.name == context.getString(R.string.card_remap_new_profile, n) }) n++
-                onEdit(RemapProfile(context.getString(R.string.card_remap_new_profile, n), ""))
-            }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.card_remap_new)) }
-            OutlinedButton(
-                onClick = { confirmDelete = true },
-                enabled = active != DEFAULT_PROFILE, modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.card_remap_delete)) }
-            OutlinedButton(
-                onClick = {
-                    profiles.firstOrNull { it.name == active }?.let {
-                        com.omnipad.ui.shareItem(context, com.omnipad.SharedItem.RemapShare(it.name, it.text))
+            // The actions of the active profile under it (the default one cannot be edited, shared or deleted).
+            if (isActive && prof.name != DEFAULT_PROFILE) {
+                Row(Modifier.padding(start = 40.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { onEdit(prof) }) { Text(stringResource(R.string.card_remap_edit)) }
+                    TextButton(onClick = {
+                        com.omnipad.ui.shareItem(context, com.omnipad.SharedItem.RemapShare(prof.name, prof.text))
+                    }) { Text(stringResource(R.string.share_action)) }
+                    TextButton(onClick = { confirmDelete = true }) {
+                        Text(stringResource(R.string.card_remap_delete), color = MaterialTheme.colorScheme.error)
                     }
-                },
-                enabled = active != DEFAULT_PROFILE, modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.share_action)) }
-            OutlinedButton(
-                onClick = { import.launch(com.omnipad.ui.SHARE_MIME_TYPES) }, modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.share_import)) }
+                }
+            }
         }
+        // A line between the profiles and the actions for the whole page, then the two at full width.
+        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        androidx.compose.material3.Button(onClick = {
+            var n = profiles.size
+            while (profiles.any { it.name == context.getString(R.string.card_remap_new_profile, n) }) n++
+            onEdit(RemapProfile(context.getString(R.string.card_remap_new_profile, n), ""))
+        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.card_remap_new)) }
+        OutlinedButton(
+            onClick = { import.launch(com.omnipad.ui.SHARE_MIME_TYPES) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.share_import)) }
         Hint(stringResource(R.string.card_remap_hint))
         Hint(stringResource(R.string.share_hint))
     }

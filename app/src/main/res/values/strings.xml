@@ -42,7 +42,7 @@
     <string name="card_rumble_test">Test vibration</string>
     <string name="card_rumble_test_hint">The test vibrates the virtual controller just like a game would.</string>
     <string name="card_remap_edit">Edit</string>
-    <string name="card_remap_new">New</string>
+    <string name="card_remap_new">New profile</string>
     <string name="card_remap_delete">Delete</string>
     <string name="card_remap_new_profile">Profile %1$d</string>
     <string name="card_remap_hint">The active profile applies to every controller, even during play.</string>

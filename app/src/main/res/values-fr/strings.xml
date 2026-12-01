@@ -42,7 +42,7 @@
     <string name="card_rumble_test">Tester la vibration</string>
     <string name="card_rumble_test_hint">Le test fait vibrer la manette virtuelle comme le ferait un jeu.</string>
     <string name="card_remap_edit">Modifier</string>
-    <string name="card_remap_new">Nouveau</string>
+    <string name="card_remap_new">Nouveau profil</string>
     <string name="card_remap_delete">Supprimer</string>
     <string name="card_remap_new_profile">Profil %1$d</string>
     <string name="card_remap_hint">Le profil actif s\'applique à toutes les manettes, même pendant le jeu.</string>

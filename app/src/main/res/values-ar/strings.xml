@@ -42,7 +42,7 @@
     <string name="card_rumble_test">اختبار الاهتزاز</string>
     <string name="card_rumble_test_hint">يهزّ الاختبار وحدة التحكم الافتراضية تمامًا كما تفعل اللعبة.</string>
     <string name="card_remap_edit">تعديل</string>
-    <string name="card_remap_new">جديد</string>
+    <string name="card_remap_new">ملف تعريف جديد</string>
     <string name="card_remap_delete">حذف</string>
     <string name="card_remap_new_profile">ملف التعريف %1$d</string>
     <string name="card_remap_hint">ينطبق ملف التعريف النشط على كل وحدات التحكم، حتى أثناء اللعب.</string>
