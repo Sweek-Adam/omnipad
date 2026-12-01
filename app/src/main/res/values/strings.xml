@@ -783,4 +783,15 @@
     <string name="buttons_sleep_hint">A Bluetooth controller (with the other half of its pair) untouched for that long is disconnected to save its battery. Press its Home or PS button to bring it back; a Joy-Con 2 needs its sync button.</string>
     <string name="card_leds_pad_lights">PlayStation light bar in the player\'s colour, player lights showing the number</string>
     <string name="ble_sleep">The %1$s was put to sleep (unused for %2$d min)</string>
+    <string name="emu_consoles_retroarch">NES, SNES, N64, PS1, Mega Drive and more</string>
+    <string name="emu_consoles_dolphin">GameCube, Wii</string>
+    <string name="emu_consoles_flycast">Dreamcast</string>
+    <string name="emu_consoles_eden">Switch</string>
+    <string name="emu_consoles_armsx2">PlayStation 2</string>
+    <string name="emu_consoles_lemuroid">Retro consoles, simpler than RetroArch</string>
+    <string name="emu_consoles_mame">Arcade</string>
+    <string name="emu_consoles_ppsspp">PSP</string>
+    <string name="emu_consoles_azahar">3DS</string>
+    <string name="emu_consoles_drastic">Nintendo DS</string>
+    <string name="emu_consoles_myboy">Game Boy Advance</string>
 </resources>

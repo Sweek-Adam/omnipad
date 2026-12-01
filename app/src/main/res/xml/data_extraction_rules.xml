@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: the emulators' "prepared" state belongs to this phone only (cloud backup and device transfer). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="emulators.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="emulators.xml" />
+    </device-transfer>
+</data-extraction-rules>
