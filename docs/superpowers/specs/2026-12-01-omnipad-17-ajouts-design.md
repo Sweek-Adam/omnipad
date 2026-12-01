@@ -82,7 +82,7 @@ après 20 min de mesures. Fonction pure d'estimation testée.
 | C2 | Menu rapide sur appui long Home (batteries, type, tactile, turbo), manette pour naviguer | Faisable (autorisation d'affichage par-dessus) ; désactivé par défaut car Home est utilisé par les jeux |
 | C3 | Piloter Android avec la manette | Android gère déjà la croix et A / B pour une manette virtuelle ; à vérifier avec une manette : il manque sans doute Home → accueil et le stick → défilement |
 | C4 | Mise en veille des manettes oubliées (X min sans activité, désactivé par défaut) | Joy-Con 1 et manettes Bluetooth : déconnexion par le service HID (déjà utilisé pour la vibration Joy-Con 1) ; Joy-Con 2 : déconnexion BLE par l'appli ; **à essayer avec les manettes** |
-| C5 | Barre lumineuse PS5 à la couleur du joueur | **À essayer sur la DualSense** (LightsManager, comme les LED Joy-Con 1) ; aucune manette connectée lors de la vérification |
+| C5 | Barre lumineuse PS5 à la couleur du joueur, et ses LED de joueur au numéro du joueur | **Confirmé** : Android expose la lumière « indicator » (RGB) et les 5 LED « player-1…5 » de la DualSense (vu dans `dumpsys input` sur le S25) ; pilotage par LightsManager depuis l'appli, comme les LED Joy-Con 1 |
 | C6 | Un type de manette par joueur | Faisable ; change les profils par appli, le widget Type, l'action Type de la notification, l'accueil et la restauration de la disposition : **plan à part, en dernier** |
 
 ## Ordre de réalisation
