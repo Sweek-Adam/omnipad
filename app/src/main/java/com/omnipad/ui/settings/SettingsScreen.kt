@@ -62,7 +62,7 @@ import com.omnipad.ui.setup.shizukuStatusLabel
 import com.omnipad.ui.setup.shizukuStatus
 import com.omnipad.update.UpdateManager
 
-/** Settings tab: emulated type at the top, then one row per settings page (title, current value, chevron). */
+/** Settings tab: one row per settings page (the emulated type lives on Home) (title, current value, chevron). */
 @Composable
 fun SettingsScreen(
     app: AppState,
@@ -84,14 +84,6 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TabHeader(stringResource(R.string.tab_settings))
-        SurfaceCard {
-            Text(stringResource(R.string.card_profile_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            ProfileSelector(app.profile, enabled = !running) { app.selectProfile(it) }
-            ToggleRow(stringResource(R.string.card_profile_nintendo_layout), app.layout, !running) { app.layout = it }
-            Hint(stringResource(if (app.layout) R.string.card_profile_layout_label else R.string.card_profile_layout_position))
-            if (running) Hint(stringResource(R.string.settings_profile_locked))
-        }
-
         GroupLabel(stringResource(R.string.settings_group_game))
         RowGroup {
             PageRow(SettingsPage.SOURCES, sourcesSummary(app), onOpen)
@@ -206,6 +198,18 @@ private data class SavedSummary(
                 batteryReminder = prefBool(p, com.omnipad.BatteryReminder.PREF, false),
             )
         }
+    }
+}
+
+/** The emulated type card, shown on Home: type, Nintendo layout, locked while running. */
+@Composable
+fun EmulatedCard(app: AppState, running: Boolean) {
+    SurfaceCard {
+        Text(stringResource(R.string.card_profile_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ProfileSelector(app.profile, enabled = !running) { app.selectProfile(it) }
+        ToggleRow(stringResource(R.string.card_profile_nintendo_layout), app.layout, !running) { app.layout = it }
+        Hint(stringResource(if (app.layout) R.string.card_profile_layout_label else R.string.card_profile_layout_position))
+        if (running) Hint(stringResource(R.string.settings_profile_locked))
     }
 }
 

@@ -133,6 +133,7 @@ fun HomeScreen(
             ShizukuBanner(shizuku.level, shizuku.current, onOpenSetup)
         }
         Hero(app, running, setup.ready, players.size)
+        com.omnipad.ui.settings.EmulatedCard(app, running)
         QuickActions(connected, onTest, onCalibrate)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ShortcutTile(LineIcon.PROFILES, stringResource(R.string.home_button_profiles), Modifier.weight(1f), onButtonProfiles)
