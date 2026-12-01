@@ -38,15 +38,16 @@ object EmulatorFiles {
         return runCatching { File(path).takeIf { it.isFile }?.readText() }.getOrNull()
     }
 
-    /** Writes next to the file, then renames, so the emulator never reads half a file. */
+    /**
+     * Writes in place (truncate + write): an existing file keeps its owner, the emulator's uid. A temp file renamed
+     * over it would belong to the shell (checked on the S25). The emulator is closed whenever OmniPad writes.
+     */
     fun write(path: String, content: String): Boolean {
         if (!emulatorPathAllowed(path, EMULATOR_PACKAGES)) return false
         return runCatching {
             val target = File(path)
             target.parentFile?.mkdirs()
-            val tmp = File("$path.omnipad-tmp")
-            tmp.writeText(content)
-            if (!tmp.renameTo(target)) { target.writeText(content); tmp.delete() }
+            target.writeText(content)
             true
         }.getOrDefault(false)
     }
