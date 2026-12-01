@@ -457,6 +457,10 @@
     <string name="card_turbo_rate">Vitesse</string>
     <string name="card_turbo_rate_value">%1$d/s</string>
     <string name="card_turbo_hint">Tant que vous maintenez l\'un de ces boutons, le jeu le reçoit appuyé puis relâché en boucle. Ce sont les boutons vus par le jeu, après remappage. Le changement s\'applique tout de suite.</string>
+    <string name="card_hold_title">Maintien automatique</string>
+    <string name="card_hold_buttons">Boutons verrouillés par un appui</string>
+    <string name="card_hold_turbo_wins">Aussi en turbo : %1$s. Le turbo l\'emporte, ces boutons ne sont pas maintenus.</string>
+    <string name="card_hold_hint">Un appui : le jeu garde le bouton enfoncé. Un nouvel appui : il est relâché. Pratique pour accélérer ou viser sans tenir le bouton. Le changement s\'applique tout de suite.</string>
     <string name="gyro_aim_title">Visée gyroscopique (gyroscope comme stick droit)</string>
     <string name="gyro_aim_off">Désactivée</string>
     <string name="gyro_aim_always">Toujours</string>

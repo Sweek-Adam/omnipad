@@ -18,6 +18,8 @@ object ConfigStore {
     const val GYRO_AIM_SENSITIVITY = "gyroAimSensitivity"
     /** Preference key of [BridgeConfig.stickShapes]. */
     const val STICK_SHAPES = "stickShapes"
+    /** Preference key of [BridgeConfig.holdButtons]. */
+    const val HOLD_BUTTONS = "holdButtons"
 
     /** The saved configuration; a value of the wrong type or out of range reads as its default (never a crash). */
     fun load(context: Context): BridgeConfig = configFromPrefs(

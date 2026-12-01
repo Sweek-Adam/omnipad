@@ -59,6 +59,7 @@ import com.omnipad.ui.BackTopBar
 import com.omnipad.ui.BackupCard
 import com.omnipad.ui.ControllerType
 import com.omnipad.ui.GyroAimRow
+import com.omnipad.ui.HoldCard
 import com.omnipad.ui.Hint
 import com.omnipad.ui.LedsCard
 import com.omnipad.ui.LocalSectionMode
@@ -97,7 +98,7 @@ fun SettingsDetailScreen(
                     SettingsPage.POINTER -> PointerPage(app)
                     SettingsPage.RUMBLE -> RumblePage(app)
                     SettingsPage.GYRO -> GyroPage(app)
-                    SettingsPage.STICKS_TURBO -> { SticksCard(); TurboCard() }
+                    SettingsPage.STICKS_TURBO -> { SticksCard(); TurboCard(); HoldCard() }
                     SettingsPage.REMAP -> RemapPage(app, onEditRemap)
                     SettingsPage.APP_PROFILES -> AppProfilesCard(app.remapVersion, onEditTouch)
                     SettingsPage.TOUCH -> TouchLayoutsCard { onEditTouch(it ?: "") }

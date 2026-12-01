@@ -457,6 +457,10 @@
     <string name="card_turbo_rate">السرعة</string>
     <string name="card_turbo_rate_value">\u200F%1$d/ث</string>
     <string name="card_turbo_hint">طالما تضغط مطولًا على أحد هذه الأزرار، تتلقاه اللعبة مضغوطًا ومحررًا مرارًا. الأزرار هي التي تراها اللعبة، بعد إعادة التعيين. يُطبَّق التغيير فورًا.</string>
+    <string name="card_hold_title">الضغط التلقائي المستمر</string>
+    <string name="card_hold_buttons">الأزرار التي تُقفل بضغطة واحدة</string>
+    <string name="card_hold_turbo_wins">مفعّل أيضًا في Turbo: %1$s. الأولوية لـ Turbo، فلا تبقى هذه الأزرار مضغوطة.</string>
+    <string name="card_hold_hint">ضغطة واحدة: تُبقي اللعبة الزر مضغوطًا. ضغطة ثانية: يُحرَّر. مفيد للتسارع أو التصويب دون إبقاء الإصبع على الزر. يُطبَّق التغيير فورًا.</string>
     <string name="gyro_aim_title">التصويب بالجيروسكوب (الجيروسكوب كعصا يمنى)</string>
     <string name="gyro_aim_off">متوقف</string>
     <string name="gyro_aim_always">دائمًا</string>

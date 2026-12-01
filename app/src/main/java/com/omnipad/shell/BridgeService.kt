@@ -82,6 +82,7 @@ class BridgeService : IBridge.Stub() {
         h.setStickShapes(StickShapes.parse(c.stickShapes))
         h.setTurbo(c.turboButtons, c.turboRate)
         h.setGyroAim(c.gyroAimMode, c.gyroAimSensitivity)
+        h.setHold(c.holdButtons)
         h.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         h.players.mergeAll = c.mergeAll
         previousLayout?.let { h.restoreLayout(it) }
@@ -226,6 +227,7 @@ class BridgeService : IBridge.Stub() {
         hub?.setStickShapes(StickShapes.parse(c.stickShapes))
         hub?.setTurbo(c.turboButtons, c.turboRate)
         hub?.setGyroAim(c.gyroAimMode, c.gyroAimSensitivity)
+        hub?.setHold(c.holdButtons)
         hub?.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         hub?.setMergeAll(c.mergeAll)
         hub?.setRemap(Remap.parse(c.remap))

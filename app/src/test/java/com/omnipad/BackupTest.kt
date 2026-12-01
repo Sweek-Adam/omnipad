@@ -138,6 +138,7 @@ class BackupTest {
         AUTO_STOP_CHOICES.forEach { ok += "autoStopMinutes" to it }
         com.omnipad.shell.TURBO_RATES.forEach { ok += "turboRate" to it }
         ok += "turboButtons" to (com.omnipad.shell.Btn.A or com.omnipad.shell.Btn.ZR)
+        ok += "holdButtons" to (com.omnipad.shell.Btn.ZL or com.omnipad.shell.Btn.RS)
         listOf("layout", "s1", "s2", "pads", "rumble", "phoneRumble", "motion", "mergeAll", "autoStart", "dsu", "homeRing")
             .forEach { ok += it to true }
         listOf("remapProfiles", "remapActive", "motionAxes", "stickCals", "appRules", "touchLayouts", "stickShapes")

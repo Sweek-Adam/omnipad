@@ -13,7 +13,7 @@ class BridgeConfigTest {
             homeRing = true, autoStopMinutes = 5,
             stickDeadzone = 12, stickCurve = 2, turboButtons = 0x82, turboRate = 15,
             gyroAimMode = 2, gyroAimSensitivity = 8,
-            stickShapes = "jc2R=4:1",
+            stickShapes = "jc2R=4:1", holdButtons = 0x41,
         )
         assertEquals(c, BridgeConfig.fromMap(c.toMap()))
     }
@@ -40,5 +40,6 @@ class BridgeConfigTest {
         assertEquals(0, c.gyroAimMode) // no gyro aim
         assertEquals(5, c.gyroAimSensitivity)
         assertEquals("", c.stickShapes) // the global stick setting for every model
+        assertEquals(0, c.holdButtons) // no auto-hold
     }
 }

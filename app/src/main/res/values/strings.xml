@@ -457,6 +457,10 @@
     <string name="card_turbo_rate">Speed</string>
     <string name="card_turbo_rate_value">%1$d/s</string>
     <string name="card_turbo_hint">While you hold one of these buttons, the game receives it pressed and released over and over. The buttons are the ones the game sees, after remapping. The change applies right away.</string>
+    <string name="card_hold_title">Auto-hold</string>
+    <string name="card_hold_buttons">Buttons locked by one press</string>
+    <string name="card_hold_turbo_wins">Also on turbo: %1$s. Turbo wins, these buttons are not held.</string>
+    <string name="card_hold_hint">Press once: the game keeps the button pressed. Press again: it is released. Handy for accelerating or aiming without holding. The change applies right away.</string>
     <string name="gyro_aim_title">Gyro aim (gyroscope as right stick)</string>
     <string name="gyro_aim_off">Off</string>
     <string name="gyro_aim_always">Always</string>

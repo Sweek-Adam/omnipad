@@ -46,6 +46,8 @@ data class BridgeConfig(
     val gyroAimSensitivity: Int = 5,
     /** Dead zone and curve per controller model (shell.StickShapes text; "" = the global setting for all). */
     val stickShapes: String = "",
+    /** Auto-hold buttons (shell.Btn bits; 0 = off): one press locks, the next releases. */
+    val holdButtons: Int = 0,
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -60,6 +62,7 @@ data class BridgeConfig(
         "turboButtons" to turboButtons, "turboRate" to turboRate,
         "gyroAimMode" to gyroAimMode, "gyroAimSensitivity" to gyroAimSensitivity,
         "stickShapes" to stickShapes,
+        "holdButtons" to holdButtons,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -100,6 +103,7 @@ data class BridgeConfig(
                 int("gyroAimMode", defaults.gyroAimMode),
                 int("gyroAimSensitivity", defaults.gyroAimSensitivity),
                 str("stickShapes", defaults.stickShapes),
+                int("holdButtons", defaults.holdButtons),
             )
         }
 

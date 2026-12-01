@@ -85,6 +85,7 @@ class AppState(private val context: Context, private val onStartRequest: (Bridge
             gyroAimMode = prefInt(p, ConfigStore.GYRO_AIM_MODE, 0),
             gyroAimSensitivity = prefInt(p, ConfigStore.GYRO_AIM_SENSITIVITY, 5),
             stickShapes = prefString(p, ConfigStore.STICK_SHAPES, ""),
+            holdButtons = prefInt(p, ConfigStore.HOLD_BUTTONS, 0),
         )
     }
 

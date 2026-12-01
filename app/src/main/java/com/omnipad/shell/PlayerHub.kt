@@ -44,6 +44,7 @@ class PlayerHub(
     private var stickShapes = StickShapes(emptyMap())
     private var turboButtons = 0
     private var turboRate = 10
+    private var holdButtons = 0
     private var gyroAimMode = 0
     private var gyroAimSensitivity = 5
     private var rumbleOn = true
@@ -105,6 +106,13 @@ class PlayerHub(
     fun setTurbo(buttons: Int, rate: Int) {
         turboButtons = buttons; turboRate = rate
         pads.values.forEach { it.setTurbo(buttons, rate) }
+    }
+
+    /** Auto-hold buttons ([Btn] bits), on every pad. */
+    @Synchronized
+    fun setHold(buttons: Int) {
+        holdButtons = buttons
+        pads.values.forEach { it.setHold(buttons) }
     }
 
     /** Gyro aim mode (VirtualPad.GYRO_AIM_*) and sensitivity 1..10, on every pad. */
@@ -434,6 +442,7 @@ class PlayerHub(
         pad.setStickShape(stickDeadzone, stickExponent)
         pad.setStickShapes(stickShapes)
         pad.setTurbo(turboButtons, turboRate)
+        pad.setHold(holdButtons)
         pad.setGyroAim(gyroAimMode, gyroAimSensitivity)
         pad.motionAxes = motionAxes
         pad.restoreGyroBiases(restoredBiases)

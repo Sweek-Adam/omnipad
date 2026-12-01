@@ -360,6 +360,49 @@ class VirtualPadTest {
         assertEquals(listOf(255, 0, 255), sent(h, Native.EV_ABS, Codes.ABS_RZ).dropWhile { it == 0 })
     }
 
+    @Test
+    fun hold_latchesUntilTheNextPress() {
+        val p = pad()
+        p.setHold(Btn.B)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("L:jc2", PadInput(true, Btn.B))
+        p.update("L:jc2", PadInput(true, 0))
+        assertEquals(1, sent(h, Native.EV_KEY, south).last())
+        p.update("L:jc2", PadInput(true, Btn.B))
+        assertEquals(0, sent(h, Native.EV_KEY, south).last())
+    }
+
+    @Test
+    fun hold_keepsTheAnalogTriggerFullyPressed() {
+        val p = pad()
+        p.setHold(Btn.ZR)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, Btn.ZR))
+        p.update("R:jc2", PadInput(true, 0))
+        assertEquals(255, sent(h, Native.EV_ABS, Codes.ABS_RZ).last())
+    }
+
+    @Test
+    fun hold_turboWinsOnTheSameButton() {
+        val p = pad()
+        p.setTurbo(Btn.B, 10)
+        p.setHold(Btn.B)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("L:jc2", PadInput(true, Btn.B))
+        p.update("L:jc2", PadInput(true, 0))
+        assertEquals(0, sent(h, Native.EV_KEY, south).last())
+    }
+
+    @Test
+    fun hold_releasedWhenTheLastSourceGoes() {
+        val p = pad()
+        p.setHold(Btn.B)
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("L:jc2", PadInput(true, Btn.B))
+        p.update("L:jc2", null)
+        assertEquals(0, sent(h, Native.EV_KEY, south).last())
+    }
+
     // Gyro aim. Joy-Con 2 right: raw gx = DualSense pitch, raw gz = DualSense yaw (AxisMap.JOYCON2).
     private fun jc2Gyro(pitch: Float, yaw: Float) = Motion(0f, 0f, 1f, pitch, 0f, yaw)
 

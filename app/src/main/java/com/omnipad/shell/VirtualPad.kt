@@ -88,6 +88,10 @@ class VirtualPad(
     private var turboRate = 10
     private val turboSince = HashMap<Int, Long>()
 
+    // Auto-hold (live adjustable): buttons locked by one press, released by the next; turbo wins on a button.
+    private var holdButtons = 0
+    private val hold = HoldLatch()
+
     // Gyro aim (live adjustable): the motion of the player's controllers added to the right stick.
     private var gyroAimMode = GYRO_AIM_OFF
     private var gyroAimSensitivity = 5
@@ -166,6 +170,16 @@ class VirtualPad(
         if (buttons == turboButtons && rate == turboRate) return
         turboButtons = buttons
         turboRate = rate
+        hold.mask = holdButtons and turboButtons.inv()
+        flush(0, 0)
+    }
+
+    /** Auto-hold buttons ([Btn] bits, 0 = off); a turbo button is never held. */
+    @Synchronized
+    fun setHold(buttons: Int) {
+        if (buttons == holdButtons) return
+        holdButtons = buttons
+        hold.mask = holdButtons and turboButtons.inv()
         flush(0, 0)
     }
 
@@ -519,6 +533,7 @@ class VirtualPad(
         rightClick = clickSource and (Btn.ZL or Btn.ZR) != 0
         // PS5 profile: Capture has no gamepad equivalent, it clicks the pointer even without modifier.
         if (profile.id == Profile.DUALSENSE && b and Btn.CAPTURE != 0) leftClick = true
+        val pressed = b or shiftButtons // what is really down, before the pointer takes its buttons (auto-hold)
         if (pointerActive) {
             // Sticks and click buttons drive the pointer, not the game.
             lx = 0; ly = 0; rx = 0; ry = 0
@@ -535,6 +550,16 @@ class VirtualPad(
         if (on(Btn.ZR) == 1) rt = 255
         if (lt > 128) b = b or Btn.ZL
         if (rt > 128) b = b or Btn.ZR
+        // Auto-hold (after the triggers are folded into ZL / ZR): a held trigger stays fully pressed.
+        if (sources.isEmpty()) hold.reset()
+        if (hold.mask != 0 && pointerActive) {
+            // The pointer uses the click buttons: no toggling now (nor a false press when it ends).
+            b = b or (hold.track(pressed) and (CLICK_BUTTONS or Btn.ZL or Btn.ZR).inv())
+        } else if (hold.mask != 0) {
+            b = hold.feed(b)
+            if (hold.mask and Btn.ZL != 0) lt = if (b and Btn.ZL != 0) 255 else 0
+            if (hold.mask and Btn.ZR != 0) rt = if (b and Btn.ZR != 0) 255 else 0
+        }
         // Checked before turbo, so a turbo ZL does not make the aim flicker; ZL itself still reaches the game.
         val aiming = !pointerActive && when (gyroAimMode) {
             GYRO_AIM_ALWAYS -> true
