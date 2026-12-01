@@ -783,8 +783,8 @@
     <string name="buttons_sleep_hint">تُفصل وحدة تحكم Bluetooth (مع النصف الآخر من زوجها) لم تُلمس طوال هذه المدة للحفاظ على بطاريتها. اضغط على Home أو PS لإعادتها؛ يحتاج Joy-Con 2 إلى زر المزامنة.</string>
     <string name="card_leds_pad_lights">شريط إضاءة PlayStation بلون اللاعب، ومصابيح اللاعب برقمه</string>
     <string name="ble_sleep">تم وضع %1$s في السكون (غير مستخدم منذ %2$d دقيقة)</string>
-    <string name="emu_consoles_retroarch">NES وSNES وN64 وPS1 وMega Drive وغيرها</string>
-    <string name="emu_consoles_dolphin">GameCube وWii</string>
+    <string name="emu_consoles_retroarch">أجهزة NES وSNES وN64 وPS1 وMega Drive وغيرها</string>
+    <string name="emu_consoles_dolphin">جهازا GameCube وWii</string>
     <string name="emu_consoles_flycast">Dreamcast</string>
     <string name="emu_consoles_eden">Switch</string>
     <string name="emu_consoles_armsx2">PlayStation 2</string>
