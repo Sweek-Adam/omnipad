@@ -25,5 +25,5 @@ interface EmulatorWriter {
 fun filesDir(pkg: String) = "/sdcard/Android/data/$pkg/files"
 
 val WRITERS: Map<String, EmulatorWriter> by lazy {
-    listOf<EmulatorWriter>(RetroArchWriter).associateBy { it.id }
+    listOf<EmulatorWriter>(RetroArchWriter, DolphinWriter).associateBy { it.id }
 }
