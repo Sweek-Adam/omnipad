@@ -113,12 +113,13 @@ class PlayerHub(
 
     /**
      * Player 1's live state for the touch layout: neutral while its quick menu is open (or waiting for its buttons to
-     * be released), so moving in the menu never taps the game.
+     * be released), so moving in the menu never taps the game nor turns the gyro camera: buttons, sticks, triggers,
+     * motion (7..12) and physical buttons (13).
      */
     @Synchronized
     fun touchState(): IntArray? {
         val st = liveState(1) ?: return null
-        if (menuSlot == 1 || menuReleaseSlot == 1) { for (i in 0..6) st[i] = 0; if (st.size > 13) st[13] = 0 }
+        if (menuFor(1)) for (i in 0..minOf(13, st.size - 1)) st[i] = 0
         return st
     }
 

@@ -241,4 +241,16 @@ class SpecialButtonsHubTest {
         press(h, 0)
         assertEquals(0, h.liveState(1)!![0] and Btn.DOWN)
     }
+
+    @Test fun menuOpenOnPlayer1_touchLayoutGyroCameraStops() {
+        val h = hub()
+        h.setSpecials(capture = false, quickMenu = true, nav = false, sleepMinutes = 0)
+        h.update(padKey, PadInput(true))
+        h.updateMotion(padKey, Motion(0f, 0f, 1f, 60f, 60f, 60f))
+        assertTrue((10..12).any { h.touchState()!![it] != 0 })
+        h.setQuickMenuSlot(1)
+        h.updateMotion(padKey, Motion(0f, 0f, 1f, 60f, 60f, 60f))
+        val st = h.touchState()!!
+        assertEquals(listOf(0, 0, 0, 0, 0, 0), (7..12).map { st[it] })
+    }
 }
