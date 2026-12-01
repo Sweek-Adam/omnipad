@@ -1,5 +1,8 @@
 package com.omnipad
 
+import com.omnipad.shell.effectiveType
+import com.omnipad.shell.encodePlayerTypes
+import com.omnipad.shell.parsePlayerTypes
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -409,8 +412,16 @@ class BridgeForegroundService : Service() {
     private val quickMenu by lazy {
         QuickMenu(this, object : QuickMenuHost {
             override fun batteryLines(): List<String> = expandedText(_batteries.value).lines().filter { it.isNotBlank() }
-            override fun typeLabel(): String = PROFILE_LABELS.getOrElse(config?.profileId ?: savedType()) { PROFILE_LABELS[0] }
-            override fun nextType() = applyDefaultType(nextControllerType(config?.profileId ?: savedType()))
+            override fun typeLabel(slot: Int): String {
+                val c = config
+                val type = effectiveType(c?.profileId ?: savedType(), parsePlayerTypes(c?.playerTypes.orEmpty()), slot)
+                return PROFILE_LABELS.getOrElse(type) { PROFILE_LABELS[0] }
+            }
+            override fun nextType(slot: Int) {
+                val c = config
+                val change = quickMenuTypeChange(c?.profileId ?: savedType(), parsePlayerTypes(c?.playerTypes.orEmpty()), slot)
+                if (c == null || change.global != c.profileId) applyDefaultType(change.global) else applyPlayerTypes(change.playerTypes)
+            }
             override fun touchPaused(): Boolean? {
                 val pkg = menuPackage
                 return if (!hasTouchLayout(allTouchLayouts(this@BridgeForegroundService), pkg)) null else pkg in touchPaused
@@ -779,6 +790,20 @@ class BridgeForegroundService : Service() {
         }
         if (_running.value) getSystemService(NotificationManager::class.java).notify(1, buildNotification())
         Widgets.refreshStatus(applicationContext)
+    }
+
+    /**
+     * Saves the per-player [types] (quick menu: a player with its own type turned it) and sends them live: only the
+     * pads whose type changes are recreated by the shell.
+     */
+    private fun applyPlayerTypes(types: Map<Int, Int>) {
+        val text = encodePlayerTypes(types)
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        prefs.edit().putString(ConfigStore.PLAYER_TYPES, text).apply()
+        val applied = config ?: return
+        val target = applied.copy(playerTypes = text, cursorMode = cursorFor(applied.profileId, text, prefs.getInt("cursor", 0)))
+        config = target
+        bridge?.let { b -> runCatching { b.updateConfig(shellConfig(target, turboPausedNow).toBundle()) } }
     }
 
     /** Last time (elapsedRealtime) a player had at least one controller; start time until then. */

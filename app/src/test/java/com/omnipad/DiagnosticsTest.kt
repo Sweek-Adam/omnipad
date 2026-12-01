@@ -49,4 +49,17 @@ class DiagnosticsTest {
     }
 
     @Test fun report_doesNotPrintTheRemapText() = assertFalse(buildDiagnostics(input()).contains("A=B"))
+
+    @Test fun report_showsThePerPlayerTypes() {
+        val d = input().let {
+            it.copy(
+                config = it.config.copy(playerTypes = "2:2"),
+                players = listOf(PlayerRow(2, listOf("F:pad:/dev/input/event9"), emptySet(), emulated = 2)),
+            )
+        }
+        val r = buildDiagnostics(d)
+        assertTrue(r, r.contains("type.players=2:Switch Pro"))
+        assertTrue(r, r.contains("P2 [Switch Pro]: F:pad:/dev/input/event9"))
+        assertTrue(buildDiagnostics(input()).contains("type.players=-"))
+    }
 }

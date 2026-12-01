@@ -50,6 +50,8 @@ fun buildDiagnostics(d: DiagnosticsInput): String {
         appendLine("shizuku=${d.shizuku}")
         appendLine("running=${d.running} connected=${d.connected}")
         appendLine("type.saved=${typeName(d.savedType)} type.running=${typeName(d.runningType)} appRuleApplied=${d.appRuleApplied}")
+        val overrides = com.omnipad.shell.parsePlayerTypes(c.playerTypes)
+        appendLine("type.players=" + overrides.entries.joinToString(",") { "${it.key}:${typeName(it.value)}" }.ifEmpty { "-" })
         appendLine("[players]")
         if (d.players.none { it.sources.isNotEmpty() }) appendLine("-")
         for (p in d.players.sortedBy { it.slot }) {
@@ -57,7 +59,8 @@ fun buildDiagnostics(d: DiagnosticsInput): String {
             val sources = p.sources.joinToString(", ") { k ->
                 k + (p.families[k]?.let { "($it)" } ?: "") + (if (k in p.sideways) "[sideways]" else "")
             }
-            appendLine("P${p.slot}: $sources")
+            val emulated = if (p.emulated in PROFILE_LABELS.indices) " [${typeName(p.emulated)}]" else ""
+            appendLine("P${p.slot}$emulated: $sources")
         }
         appendLine("[batteries]")
         appendLine(d.batteries.entries.sortedBy { it.key }.joinToString(", ") { "${it.key}=${it.value}" }.ifEmpty { "-" })

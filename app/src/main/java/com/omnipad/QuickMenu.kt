@@ -26,14 +26,25 @@ fun hasTouchLayout(active: String, pkg: String?): Boolean =
 /** What the shell gets: the saved configuration, with the turbo off while it is paused from the quick menu. */
 fun shellConfig(c: BridgeConfig, turboPaused: Boolean): BridgeConfig = if (turboPaused) c.copy(turboButtons = 0) else c
 
+/** Global type and per-player types after the quick menu's Type row was used. */
+data class TypeChange(val global: Int, val playerTypes: Map<Int, Int>)
+
+/**
+ * The quick menu's Type row for player [slot]: its own type turns when it has one ([types]), else the global type
+ * (every player following it changes).
+ */
+fun quickMenuTypeChange(global: Int, types: Map<Int, Int>, slot: Int): TypeChange =
+    types[slot]?.let { TypeChange(global, types + (slot to nextControllerType(it))) } ?: TypeChange(nextControllerType(global), types)
+
 /** Row selected after moving [delta] from [index] among [count] rows (wraps around). */
 fun menuMove(index: Int, delta: Int, count: Int): Int = ((index + delta) % count + count) % count
 
 /** What the quick menu shows and changes; implemented by the service. */
 interface QuickMenuHost {
     fun batteryLines(): List<String>
-    fun typeLabel(): String
-    fun nextType()
+    /** Type of player [slot]'s pad, and the Type row used by that player (see [quickMenuTypeChange]). */
+    fun typeLabel(slot: Int): String
+    fun nextType(slot: Int)
     /** null: no touch layout for the app in front; else whether it is paused. */
     fun touchPaused(): Boolean?
     fun toggleTouch()
@@ -110,7 +121,7 @@ class QuickMenu(context: Context, private val host: QuickMenuHost) {
         when (k) {
             MENU_UP -> selected = menuMove(selected, -1, rows.size)
             MENU_DOWN -> selected = menuMove(selected, 1, rows.size)
-            MENU_LEFT, MENU_RIGHT -> if (selected == ROW_TYPE) host.nextType()
+            MENU_LEFT, MENU_RIGHT -> if (selected == ROW_TYPE) host.nextType(slot)
             MENU_CONFIRM -> { activate(selected); return }
             MENU_BACK -> { close(); return }
         }
@@ -119,7 +130,7 @@ class QuickMenu(context: Context, private val host: QuickMenuHost) {
 
     private fun activate(i: Int) {
         when (i) {
-            ROW_TYPE -> host.nextType()
+            ROW_TYPE -> host.nextType(slot)
             ROW_TOUCH -> host.toggleTouch()
             ROW_TURBO -> host.toggleTurbo()
             ROW_CLOSE -> { close(); return }
@@ -131,7 +142,7 @@ class QuickMenu(context: Context, private val host: QuickMenuHost) {
     fun render() {
         if (root == null) return
         batteries?.text = host.batteryLines().ifEmpty { listOf(ctx.getString(R.string.quick_menu_no_battery)) }.joinToString("\n")
-        rows[ROW_TYPE].text = ctx.getString(R.string.quick_menu_type, host.typeLabel())
+        rows[ROW_TYPE].text = ctx.getString(R.string.quick_menu_type, host.typeLabel(slot))
         rows[ROW_TOUCH].text = ctx.getString(
             when (host.touchPaused()) { null -> R.string.quick_menu_touch_none; true -> R.string.quick_menu_touch_paused; false -> R.string.quick_menu_touch_on },
         )

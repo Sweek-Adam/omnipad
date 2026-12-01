@@ -29,4 +29,14 @@ class QuickMenuLogicTest {
         assertEquals(3, menuMove(0, -1, 4))
         assertEquals(0, menuMove(3, 1, 4))
     }
+
+    // C6: the Type row turns the type of the player who opened the menu when it has its own, else the global one.
+
+    @Test fun quickMenuType_playerWithItsOwnType_turnsIt() {
+        assertEquals(TypeChange(0, mapOf(2 to 2)), quickMenuTypeChange(0, mapOf(2 to 1), 2))
+    }
+
+    @Test fun quickMenuType_playerFollowingTheOthers_turnsTheGlobalType() {
+        assertEquals(TypeChange(1, mapOf(2 to 1)), quickMenuTypeChange(0, mapOf(2 to 1), 1))
+    }
 }
