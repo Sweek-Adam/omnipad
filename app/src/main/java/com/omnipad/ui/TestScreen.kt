@@ -126,6 +126,12 @@ private fun PlayerTester(p: PlayerRow, onVibrate: (Int) -> Unit, onCalibrateStic
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (p.emulated in com.omnipad.PROFILE_LABELS.indices) {
+                    Text(
+                        stringResource(R.string.test_emulated_as, com.omnipad.PROFILE_LABELS[p.emulated]),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             if (p.sources.isNotEmpty()) TypeChip(controllerType(p.sources, p.families, clones), gen2 = kind.gen2)
         }

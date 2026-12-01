@@ -351,6 +351,9 @@
     <string name="ble_gatt_missing">\u200FJoy-Con 2: لم يُعثر على خصائص GATT</string>
     <string name="ble_state_connected">متصل</string>
     <string name="players_upright">عموديًا</string>
+    <string name="players_type">النوع: %1$s</string>
+    <string name="players_type_follow">مثل الآخرين (%1$s)</string>
+    <string name="test_emulated_as">يظهر كـ: %1$s</string>
     <string name="notif_profile">ملف التعريف: %1$s</string>
     <string name="remap_delete_confirm">حذف ملف التعريف \"%1$s\"؟</string>
     <string name="remap_leave_confirm">الخروج دون حفظ؟</string>

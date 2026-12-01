@@ -288,7 +288,8 @@ private fun pointerSummary(app: AppState): String {
 @Composable
 private fun gyroSummary(saved: SavedSummary, app: AppState): String {
     val motion = when {
-        app.profile == Profile.XBOX -> stringResource(R.string.card_motion_unavailable_summary)
+        app.profile == Profile.XBOX && com.omnipad.shell.parsePlayerTypes(app.playerTypes).values.all { it == Profile.XBOX } ->
+            stringResource(R.string.card_motion_unavailable_summary)
         app.motionOn -> stringResource(R.string.card_motion_on_summary)
         else -> stringResource(R.string.card_motion_off_summary)
     }

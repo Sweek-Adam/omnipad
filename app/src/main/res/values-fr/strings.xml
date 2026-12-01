@@ -351,6 +351,9 @@
     <string name="ble_gatt_missing">Joy-Con 2 : caractéristiques GATT introuvables</string>
     <string name="ble_state_connected">connectée</string>
     <string name="players_upright">Verticale</string>
+    <string name="players_type">Type : %1$s</string>
+    <string name="players_type_follow">Comme les autres (%1$s)</string>
+    <string name="test_emulated_as">Vu comme : %1$s</string>
     <string name="notif_profile">Profil : %1$s</string>
     <string name="remap_delete_confirm">Supprimer le profil « %1$s » ?</string>
     <string name="remap_leave_confirm">Quitter sans enregistrer ?</string>

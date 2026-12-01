@@ -91,7 +91,12 @@ fun ControllersScreen(
                 }
             }
         } else {
-            PlayersContent(players, batteries, onTest = onTest, onCalibrateSticks = { onCalibrate(CalibrationMode.STICKS) }) { action, a, b ->
+            val runningType by BridgeForegroundService.runningProfile.collectAsState()
+            PlayersContent(
+                players, batteries, onTest = onTest, onCalibrateSticks = { onCalibrate(CalibrationMode.STICKS) },
+                playerTypes = com.omnipad.shell.parsePlayerTypes(app.playerTypes), globalType = runningType ?: app.profile,
+                onType = app::setPlayerType,
+            ) { action, a, b ->
                 BridgeForegroundService.playerAction(context, action, a, b)
             }
         }

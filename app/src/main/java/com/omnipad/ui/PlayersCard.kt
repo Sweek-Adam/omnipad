@@ -17,7 +17,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import com.omnipad.ui.theme.StatusColors
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import com.omnipad.PROFILE_LABELS
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,6 +68,8 @@ data class PlayerRow(
     val names: Map<String, String> = emptyMap(),
     /** Sources whose stick drifts (off-centre while left alone, see shell.DriftDetector). */
     val drift: Set<String> = emptySet(),
+    /** Emulated type (shell.Profile id) of this player's virtual pad, -1 when unknown (older shell). */
+    val emulated: Int = -1,
 ) {
     /** Sources that look like third-party Joy-Con (see isLikelyJoyConClone). */
     fun clones(context: Context): Set<String> =
@@ -86,7 +92,10 @@ fun parsePlayers(json: String): List<PlayerRow> = runCatching {
         val motion = o.optJSONArray("motion")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty()
         fun map(name: String) = o.optJSONObject(name)?.let { m -> m.keys().asSequence().associateWith { m.getString(it) } }.orEmpty()
         val drift = o.optJSONArray("drift")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty()
-        PlayerRow(o.getInt("slot"), list("sources"), list("sideways").toSet(), families, addresses, motion, map("types"), map("names"), drift)
+        PlayerRow(
+            o.getInt("slot"), list("sources"), list("sideways").toSet(), families, addresses, motion, map("types"), map("names"), drift,
+            o.optInt("emulated", -1),
+        )
     }
 }.getOrDefault(emptyList())
 
@@ -169,6 +178,10 @@ fun PlayersContent(
     batteries: Map<String, Int> = emptyMap(),
     onTest: () -> Unit,
     onCalibrateSticks: () -> Unit = {},
+    /** Per-player types: the saved overrides, the global type, and the choice of one (null = like the others). */
+    playerTypes: Map<Int, Int> = emptyMap(),
+    globalType: Int = 0,
+    onType: ((Int, Int?) -> Unit)? = null,
     onAction: (String, Int, Int) -> Unit,
 ) {
     val context = LocalContext.current
@@ -285,6 +298,7 @@ fun PlayersContent(
                     if (pair != null && p.slot == pair.first) {
                         PillAction(stringResource(R.string.players_pair)) { onAction("pair", pair.first, pair.second) }
                     }
+                    if (onType != null) TypeAction(p, playerTypes[p.slot], globalType) { onType(p.slot, it) }
                     PillAction(stringResource(R.string.main_test), tonal = true, onClick = onTest)
                 }
             }
@@ -301,6 +315,30 @@ fun DriftWarning(onCalibrate: () -> Unit) {
     )
     FilledTonalButton(onClick = onCalibrate, modifier = Modifier.heightIn(min = 48.dp)) {
         Text(stringResource(R.string.drift_calibrate))
+    }
+}
+
+/** "Type: PS5" with its menu: like the other players (the global type), or one of the three types. */
+@Composable
+private fun TypeAction(p: PlayerRow, override: Int?, globalType: Int, onChoose: (Int?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val shown = p.emulated.takeIf { it in PROFILE_LABELS.indices } ?: override ?: globalType
+    Box {
+        PillAction(stringResource(R.string.players_type, PROFILE_LABELS.getOrElse(shown) { PROFILE_LABELS[0] })) { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.players_type_follow, PROFILE_LABELS.getOrElse(globalType) { PROFILE_LABELS[0] })) },
+                leadingIcon = { RadioButton(selected = override == null, onClick = null) },
+                onClick = { open = false; onChoose(null) },
+            )
+            PROFILE_LABELS.forEachIndexed { id, label ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    leadingIcon = { RadioButton(selected = override == id, onClick = null) },
+                    onClick = { open = false; onChoose(id) },
+                )
+            }
+        }
     }
 }
 

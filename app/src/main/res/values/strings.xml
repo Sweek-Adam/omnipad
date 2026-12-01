@@ -351,6 +351,9 @@
     <string name="ble_gatt_missing">Joy-Con 2: GATT characteristics not found</string>
     <string name="ble_state_connected">connected</string>
     <string name="players_upright">Upright</string>
+    <string name="players_type">Type: %1$s</string>
+    <string name="players_type_follow">Like the others (%1$s)</string>
+    <string name="test_emulated_as">Seen as: %1$s</string>
     <string name="notif_profile">Profile: %1$s</string>
     <string name="remap_delete_confirm">Delete the profile \"%1$s\"?</string>
     <string name="remap_leave_confirm">Leave without saving?</string>

@@ -1,5 +1,7 @@
 package com.omnipad.ui.settings
 
+import com.omnipad.shell.effectiveType
+import com.omnipad.shell.parsePlayerTypes
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.Image
@@ -175,12 +177,12 @@ private fun PointerPage(app: AppState) {
                     selected = app.cursor == i,
                     onClick = { app.cursor = i; app.pushPointer() },
                     shape = SegmentedButtonDefaults.itemShape(i, labels.size),
-                    enabled = !running && (i == 0 || app.profile == Profile.DUALSENSE),
+                    enabled = !running && (i == 0 || app.typeOf(1) == Profile.DUALSENSE), // only player 1 has a pointer
                 ) { Text(label) }
             }
         }
         Hint(
-            if (app.cursor == 1 && app.profile == Profile.DUALSENSE) stringResource(R.string.card_cursor_touchpad_hint)
+            if (app.effectiveCursor == 1) stringResource(R.string.card_cursor_touchpad_hint)
             else stringResource(R.string.card_cursor_mouse_hint),
         )
         Text(stringResource(R.string.card_cursor_speed, app.speed.toInt()), style = MaterialTheme.typography.bodyMedium)
@@ -203,7 +205,8 @@ private fun PointerPage(app: AppState) {
 private fun RumblePage(app: AppState) {
     val context = LocalContext.current
     val running = running()
-    val type = runningProfile() ?: app.profile
+    // Player 1's virtual pad (its type may differ from the global one, C6).
+    val type = effectiveType(runningProfile() ?: app.profile, parsePlayerTypes(app.playerTypes), 1)
     SurfaceCard {
         ToggleRow(stringResource(R.string.card_rumble_toggle), app.rumbleOn, true) { app.rumbleOn = it; app.pushRumble() }
         Text(stringResource(R.string.card_rumble_intensity, app.rumbleIntensity.toInt()), style = MaterialTheme.typography.bodyMedium)
@@ -226,8 +229,11 @@ private fun RumblePage(app: AppState) {
 private fun GyroPage(app: AppState) {
     val context = LocalContext.current
     val running = running()
-    val type = runningProfile() ?: app.profile
-    val hasGyro = type != Profile.XBOX
+    val global = runningProfile() ?: app.profile
+    val overrides = parsePlayerTypes(app.playerTypes)
+    // Player 1's pad for the readout; the gyro exists as soon as one player is not an Xbox controller (C6).
+    val type = effectiveType(global, overrides, 1)
+    val hasGyro = global != Profile.XBOX || overrides.values.any { it != Profile.XBOX }
     SurfaceCard {
         ToggleRow(stringResource(R.string.card_motion_toggle), app.motionOn && hasGyro, !running && hasGyro) { app.saveMotion(it) }
         if (!hasGyro) {
