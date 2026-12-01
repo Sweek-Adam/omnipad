@@ -1,0 +1,63 @@
+Event Hub State:
+  BuiltInKeyboardId: -2
+  Devices:
+    5: sec_touchscreen
+      Classes: KEYBOARD | TOUCH | TOUCH_MT
+      Path: /dev/input/event5
+      Enabled: true
+      Descriptor: 0fa9d3d0d40f7f5b316320876742e00ad5eb1ba9
+      Location: sec_touchscreen
+      ControllerNumber: 0
+      UniqueId: 
+    -1: Virtual
+      Classes: KEYBOARD | ALPHAKEY | DPAD | VIRTUAL
+      Path: <virtual>
+      Enabled: true
+      Descriptor: a718a782d34bc767f4689c232d64d527998ea7fd
+      Location: 
+      ControllerNumber: 0
+      UniqueId: <virtual>
+    20: Joy-Con (L)
+      Classes: KEYBOARD | JOYSTICK | GAMEPAD | SENSOR
+      Path: /dev/input/event20
+      Enabled: true
+      Descriptor: 1111111111111111111111111111111111111111
+      Location: e8:da:20:00:00:01
+      ControllerNumber: 1
+      UniqueId: e8:da:20:00:00:01
+    25: Xbox Wireless Controller
+      Classes: KEYBOARD | JOYSTICK | GAMEPAD | VIBRATOR
+      Path: /dev/input/event25
+      Enabled: true
+      Descriptor: 2222222222222222222222222222222222222222
+      Location: omnipad/p1
+      ControllerNumber: 2
+      UniqueId: 
+    26: Sony Interactive Entertainment DualSense Wireless Controller Motion Sensors
+      Classes: SENSOR
+      Path: /dev/input/event26
+      Enabled: true
+      Descriptor: 3333333333333333333333333333333333333333
+      Location: omnipad/p2
+      ControllerNumber: 0
+      UniqueId: 
+    27: Sony Interactive Entertainment DualSense Wireless Controller
+      Classes: KEYBOARD | JOYSTICK | GAMEPAD | VIBRATOR
+      Path: /dev/input/event27
+      Enabled: true
+      Descriptor: 4444444444444444444444444444444444444444
+      Location: omnipad/p2
+      ControllerNumber: 3
+      UniqueId: 
+    28: OmniPad Mouse
+      Classes: CURSOR
+      Path: /dev/input/event28
+      Enabled: true
+      Descriptor: 5555555555555555555555555555555555555555
+      Location: omnipad/mouse
+      ControllerNumber: 0
+      UniqueId: 
+
+Input Reader State (Nums of device: 9):
+  Device 7: Xbox Wireless Controller
+    Location: omnipad/p1

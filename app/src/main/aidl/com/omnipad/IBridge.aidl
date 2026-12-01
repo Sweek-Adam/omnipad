@@ -69,6 +69,8 @@ interface IBridge {
     oneway void setQuickMenuSlot(int slot) = 27;
     /** Stops the screen recording (notification action). */
     oneway void stopScreenRecording() = 28;
+    /** The players' virtual pads as Android numbers them (encodePlayerPads text, "" = none). */
+    String emulatorPads() = 29;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }

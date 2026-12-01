@@ -284,6 +284,8 @@ class BridgeService : IBridge.Stub() {
         Thread { recorder.stop() }.start()
     }
 
+    override fun emulatorPads(): String = encodePlayerPads(currentPlayerPads())
+
     /** Ordered teardown: no more rumble reports, controllers silenced, readers stopped, devices destroyed. */
     private fun stopInternal() {
         if (homeRing) setHomeRings(false) // a Joy-Con keeps its last state, even once disconnected
