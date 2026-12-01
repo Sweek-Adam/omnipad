@@ -16,6 +16,7 @@ class BridgeConfigTest {
             stickShapes = "jc2R=4:1", holdButtons = 0x41, oneHand = 3,
             macros = "M1|32|1|Combo|0:1,100:0",
             captureButton = true, quickMenu = true, androidNav = true, sleepMinutes = 15, padLights = false,
+            playerTypes = "2:1,3:2",
         )
         assertEquals(c, BridgeConfig.fromMap(c.toMap()))
     }
@@ -38,6 +39,7 @@ class BridgeConfigTest {
         assertEquals(8, c.stickDeadzone) // the former fixed dead zone
         assertEquals(0, c.stickCurve) // linear
         assertEquals(0, c.turboButtons) // no turbo
+        assertEquals("", c.playerTypes) // every player follows the global type
         assertEquals(10, c.turboRate)
         assertEquals(0, c.gyroAimMode) // no gyro aim
         assertEquals(5, c.gyroAimSensitivity)

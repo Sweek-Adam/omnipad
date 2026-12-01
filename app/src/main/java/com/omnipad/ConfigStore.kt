@@ -30,6 +30,8 @@ object ConfigStore {
     const val ANDROID_NAV = "androidNav"
     const val SLEEP_MINUTES = "sleepMinutes"
     const val PAD_LIGHTS = "padLights"
+    /** Preference key of [BridgeConfig.playerTypes]. */
+    const val PLAYER_TYPES = "playerTypes"
 
     /** The saved configuration; a value of the wrong type or out of range reads as its default (never a crash). */
     fun load(context: Context): BridgeConfig = configFromPrefs(

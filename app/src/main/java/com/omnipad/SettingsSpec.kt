@@ -62,6 +62,7 @@ val SETTINGS_SPEC: Map<String, PrefSpec> = mapOf(
     ConfigStore.ANDROID_NAV to PrefSpec.BoolPref,
     ConfigStore.SLEEP_MINUTES to PrefSpec.IntPref { it in SLEEP_CHOICES },
     ConfigStore.PAD_LIGHTS to PrefSpec.BoolPref,
+    ConfigStore.PLAYER_TYPES to PrefSpec.StringPref,
 )
 
 /** "Put to sleep after…" choices, in minutes (0 = never). */
@@ -87,7 +88,7 @@ fun configFromPrefs(prefs: Map<String, Any?>, remap: String, lang: String): Brid
         switch1 = prefBool(prefs, "s1", true),
         switch2 = prefBool(prefs, "s2", true),
         gamepads = prefBool(prefs, "pads", false),
-        cursorMode = if (profile == 1) prefInt(prefs, "cursor", 0) else 0,
+        cursorMode = cursorFor(profile, prefString(prefs, ConfigStore.PLAYER_TYPES, ""), prefInt(prefs, "cursor", 0)),
         speed = prefInt(prefs, "speed", 1500),
         sensitivity = prefInt(prefs, "sens", 5),
         rumbleEnabled = prefBool(prefs, "rumble", true),
@@ -118,5 +119,6 @@ fun configFromPrefs(prefs: Map<String, Any?>, remap: String, lang: String): Brid
         androidNav = prefBool(prefs, ConfigStore.ANDROID_NAV, false),
         sleepMinutes = prefInt(prefs, ConfigStore.SLEEP_MINUTES, 0),
         padLights = prefBool(prefs, ConfigStore.PAD_LIGHTS, true),
+        playerTypes = prefString(prefs, ConfigStore.PLAYER_TYPES, ""),
     )
 }

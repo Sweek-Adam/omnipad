@@ -62,6 +62,8 @@ data class BridgeConfig(
     val sleepMinutes: Int = 0,
     /** PlayStation light bar in the player's colour and player LEDs showing the player number. */
     val padLights: Boolean = true,
+    /** Emulated type per player (shell.PlayerTypes text, "" = every player follows [profileId]). */
+    val playerTypes: String = "",
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -81,6 +83,7 @@ data class BridgeConfig(
         "macros" to macros,
         "captureButton" to captureButton, "quickMenu" to quickMenu, "androidNav" to androidNav,
         "sleepMinutes" to sleepMinutes, "padLights" to padLights,
+        "playerTypes" to playerTypes,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -129,6 +132,7 @@ data class BridgeConfig(
                 bool("androidNav", defaults.androidNav),
                 int("sleepMinutes", defaults.sleepMinutes),
                 bool("padLights", defaults.padLights),
+                str("playerTypes", defaults.playerTypes),
             )
         }
 

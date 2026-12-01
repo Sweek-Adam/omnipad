@@ -15,7 +15,12 @@ import com.omnipad.Widgets
 import com.omnipad.prefBool
 import com.omnipad.prefInt
 import com.omnipad.prefString
+import com.omnipad.cursorFor
 import com.omnipad.shell.Profile
+import com.omnipad.shell.effectiveType
+import com.omnipad.shell.encodePlayerTypes
+import com.omnipad.shell.parsePlayerTypes
+import com.omnipad.shell.withPlayerType
 
 /**
  * The configuration being edited in the app, shared by every tab and settings page. Built from the saved preferences
@@ -43,6 +48,8 @@ class AppState(private val context: Context, private val onStartRequest: (Bridge
     var dsuOn by mutableStateOf(prefBool(saved, "dsu", false))
     var autoStart by mutableStateOf(prefBool(saved, "autoStart", false))
     var autoStop by mutableIntStateOf(prefInt(saved, ConfigStore.AUTO_STOP_MINUTES, 0))
+    /** Emulated type per player (shell.PlayerTypes text, "" = every player follows [profile]); also set by the quick menu. */
+    var playerTypes by mutableStateOf(prefString(saved, ConfigStore.PLAYER_TYPES, ""))
     /** Bumped when remap profiles change, so the screens showing them read them again. */
     var remapVersion by mutableIntStateOf(0)
     /** Bumped at every change of the saved settings (also from the notification or a widget), for saved summaries. */
@@ -54,6 +61,7 @@ class AppState(private val context: Context, private val onStartRequest: (Bridge
      */
     private val typeListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
         if (key == "profile") profile = prefInt(p.all, "profile", profile)
+        if (key == ConfigStore.PLAYER_TYPES) playerTypes = prefString(p.all, ConfigStore.PLAYER_TYPES, "")
         prefsVersion++
     }
 
@@ -61,8 +69,18 @@ class AppState(private val context: Context, private val onStartRequest: (Bridge
         settings.registerOnSharedPreferenceChangeListener(typeListener)
     }
 
-    /** Cursor mode actually used: the touchpad exists only with the PS5 profile. */
-    val effectiveCursor get() = if (profile == Profile.DUALSENSE) cursor else 0
+    /** Cursor mode actually used: the touchpad exists only when player 1 (the only one with a pointer) is a PS5. */
+    val effectiveCursor get() = cursorFor(profile, playerTypes, cursor)
+
+    /** Type player [slot]'s virtual pad gets with the saved settings (its override, else the global type). */
+    fun typeOf(slot: Int): Int = effectiveType(profile, parsePlayerTypes(playerTypes), slot)
+
+    /** Player [slot] gets [type] (null = like the others): saved and sent live (only that player's pad is recreated). */
+    fun setPlayerType(slot: Int, type: Int?) {
+        playerTypes = encodePlayerTypes(withPlayerType(parsePlayerTypes(playerTypes), slot, type))
+        settings.edit().putString(ConfigStore.PLAYER_TYPES, playerTypes).apply()
+        push()
+    }
 
     fun currentConfig(): BridgeConfig {
         val p = settings.all
@@ -93,6 +111,7 @@ class AppState(private val context: Context, private val onStartRequest: (Bridge
             androidNav = prefBool(p, ConfigStore.ANDROID_NAV, false),
             sleepMinutes = prefInt(p, ConfigStore.SLEEP_MINUTES, 0),
             padLights = prefBool(p, ConfigStore.PAD_LIGHTS, true),
+            playerTypes = playerTypes,
         )
     }
 

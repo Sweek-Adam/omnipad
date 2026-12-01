@@ -115,6 +115,7 @@ class BackupTest {
         assertEquals("remapProfiles", refused("remapProfiles", 3))
         assertEquals("speed", refused("speed", 1500L))
         assertEquals("batteryReminder", refused("batteryReminder", "1"))
+        assertEquals("playerTypes", refused("playerTypes", 2))
     }
 
     @Test
@@ -174,5 +175,14 @@ class BackupTest {
     fun configFromPrefs_cursorOutOfRange_isMouse() {
         assertEquals(0, configFromPrefs(mapOf("profile" to 1, "cursor" to 5), "", "en").cursorMode)
         assertEquals(1, configFromPrefs(mapOf("profile" to 1, "cursor" to 1), "", "en").cursorMode)
+    }
+
+    @Test
+    fun configFromPrefs_playerTypes_andTouchpadFromPlayer1sType() {
+        val c = configFromPrefs(mapOf("profile" to 0, "cursor" to 1, "playerTypes" to "1:1,2:2"), "", "en")
+        assertEquals("1:1,2:2", c.playerTypes)
+        // Only player 1 has the pointer: its PS5 type gives the touchpad even with Xbox as the global type.
+        assertEquals(1, c.cursorMode)
+        assertEquals(0, configFromPrefs(mapOf("profile" to 1, "cursor" to 1, "playerTypes" to "1:0"), "", "en").cursorMode)
     }
 }
