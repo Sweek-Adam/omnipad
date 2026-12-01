@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -109,18 +110,24 @@ fun AppProfilesCard(remapVersion: Int, onEditTouch: (String) -> Unit) {
                 value = withContext(Dispatchers.IO) { appIcon(context, rule.packageName) }
             }
             val label = remember(rule.packageName) { appLabel(context, rule.packageName) }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // A line between two apps, so each block reads as one.
+            if (i > 0) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(icon)
-                    Text(label, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
-                    TextButton(onClick = { rules.removeAt(i); save() }) { Text(stringResource(R.string.common_delete)) }
+                    Text(label, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleMedium)
+                    TextButton(onClick = { rules.removeAt(i); save() }) {
+                        Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
+                    }
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The three types share the width equally.
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PROFILE_LABELS.forEachIndexed { id, name ->
                         FilterChip(
                             selected = rule.profileId == id,
                             onClick = { rules[i] = rule.copy(profileId = id); save() },
-                            label = { Text(name) },
+                            label = { Text(name, Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1) },
+                            modifier = Modifier.weight(1f),
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = profileColors[id],
                                 selectedLabelColor = Color(0xFF111318),
@@ -129,26 +136,21 @@ fun AppProfilesCard(remapVersion: Int, onEditTouch: (String) -> Unit) {
                     }
                 }
                 RemapChoice(rule.remapName, remapNames) { rules[i] = rule.copy(remapName = it); save() }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    FilterChip(
-                        selected = rule.touch,
-                        onClick = { rules[i] = rule.copy(touch = !rule.touch); save() },
-                        label = { Text(stringResource(R.string.app_profiles_touch)) },
-                    )
-                    TextButton(onClick = { onEditTouch(rule.packageName) }) {
+                ToggleRow(stringResource(R.string.app_profiles_touch), rule.touch, enabled = true) {
+                    rules[i] = rule.copy(touch = it); save()
+                }
+                if (rule.touch) {
+                    if (touchLayouts[rule.packageName]?.points.isNullOrEmpty()) Hint(stringResource(R.string.app_profiles_touch_missing))
+                    OutlinedButton(onClick = { onEditTouch(rule.packageName) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.app_profiles_touch_edit))
                     }
                 }
-                if (rule.touch && touchLayouts[rule.packageName]?.points.isNullOrEmpty()) {
-                    Text(
-                        stringResource(R.string.app_profiles_touch_missing),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
         }
-        OutlinedButton(onClick = { adding = true }) { Text(stringResource(R.string.card_app_profiles_add)) }
+        if (rules.isNotEmpty()) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        androidx.compose.material3.Button(onClick = { adding = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.card_app_profiles_add))
+        }
         Text(
             stringResource(R.string.card_app_profiles_hint),
             style = MaterialTheme.typography.bodySmall,
@@ -182,9 +184,11 @@ private fun RemapChoice(selected: String?, names: List<String>, onSelect: (Strin
     var open by remember { mutableStateOf(false) }
     val unchanged = stringResource(R.string.card_app_profiles_remap_unchanged)
     fun label(n: String?) = if (n == null) unchanged else RemapStore.displayName(context, n)
-    Box {
-        OutlinedButton(onClick = { open = true }) {
-            Text(stringResource(R.string.card_app_profiles_remap, label(selected)))
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { open = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.card_app_profiles_remap, label(selected)), Modifier.weight(1f))
+            LineIconView(LineIcon.CHEVRON, androidx.compose.material3.LocalContentColor.current, // The chevron is mirrored in right-to-left: turn it the other way so it still points down.
+                Modifier.rotate(if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) -90f else 90f), size = 18.dp)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for (n in listOf<String?>(null) + names) {
