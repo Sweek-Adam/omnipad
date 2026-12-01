@@ -660,6 +660,8 @@ class BridgeForegroundService : Service() {
                 StartOrigin.APP -> getString(R.string.notif_started_app)
                 StartOrigin.TILE -> getString(R.string.notif_started_tile)
                 StartOrigin.WIDGET -> getString(R.string.notif_started_widget)
+                StartOrigin.LIBRARY -> getString(R.string.notif_started_library)
+                StartOrigin.AUTOMATION -> getString(R.string.notif_started_automation)
                 StartOrigin.AUTO -> getString(R.string.notif_started_auto, detail ?: getString(R.string.notif_started_auto_unknown))
             },
         )

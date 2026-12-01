@@ -704,4 +704,10 @@
     <string name="playtime_hours">%1$d h %2$02d</string>
     <string name="playtime_minutes">%1$d min</string>
     <string name="playtime_less_than_minute">Under 1 min</string>
+    <string name="games_title">My games</string>
+    <string name="home_games_summary">Your installed games: one tap starts OmniPad and opens the game</string>
+    <string name="games_empty">No game found. Apps marked as games by Android and apps with a per-app profile show up here.</string>
+    <string name="games_hint">Recently played first. Move with the D-pad, press A to play.</string>
+    <string name="notif_started_library">Started from My games</string>
+    <string name="notif_started_automation">Started by an automation command</string>
 </resources>

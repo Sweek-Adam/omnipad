@@ -704,4 +704,10 @@
     <string name="playtime_hours">\u200F%1$d س %2$02d د</string>
     <string name="playtime_minutes">\u200F%1$d د</string>
     <string name="playtime_less_than_minute">أقل من دقيقة</string>
+    <string name="games_title">ألعابي</string>
+    <string name="home_games_summary">ألعابك المثبتة: لمسة واحدة تشغّل OmniPad وتفتح اللعبة</string>
+    <string name="games_empty">لم يتم العثور على أي لعبة. تظهر هنا التطبيقات التي يصنفها Android كألعاب والتطبيقات التي لها ملف تعريف.</string>
+    <string name="games_hint">الألعاب التي لُعبت مؤخرًا أولًا. تنقّل بالأسهم واضغط A للعب.</string>
+    <string name="notif_started_library">بدأ من ألعابي</string>
+    <string name="notif_started_automation">بدأ بأمر أتمتة</string>
 </resources>

@@ -39,6 +39,8 @@ enum class SettingsPage(@StringRes val title: Int) {
 /** Full screens shown over the tabs; the activity keeps them in a stack so system back pops them one by one. */
 sealed interface Route {
     data object Test : Route
+    /** "My games": the game library. */
+    data object Games : Route
     data class Calibrate(val mode: CalibrationMode) : Route
     data class Remap(val profile: RemapProfile) : Route
     /** Touch layout editor: the app's package, "" = a new layout (the app is picked first). */

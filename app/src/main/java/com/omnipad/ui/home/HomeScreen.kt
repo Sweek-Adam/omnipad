@@ -109,6 +109,7 @@ fun HomeScreen(
     onAppProfiles: () -> Unit,
     onTouchLayouts: () -> Unit,
     onPairing: () -> Unit,
+    onGames: () -> Unit,
 ) {
     val running by BridgeForegroundService.running.collectAsState()
     val connected by BridgeForegroundService.connected.collectAsState()
@@ -139,6 +140,7 @@ fun HomeScreen(
             ShortcutTile(LineIcon.APPS, stringResource(R.string.home_app_profiles), Modifier.weight(1f), onAppProfiles)
             ShortcutTile(LineIcon.TOUCH, stringResource(R.string.home_touch_layouts), Modifier.weight(1f), onTouchLayouts)
         }
+        GamesEntry(onGames)
         SectionTitle(stringResource(R.string.home_connected_title))
         when {
             !running -> EmptyControllers(stringResource(R.string.players_start_hint), onPairing = onPairing)
@@ -323,6 +325,28 @@ private fun ShortcutTile(icon: LineIcon, label: String, modifier: Modifier, onCl
             label, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp, maxLines = 2, lineHeight = 16.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
+    }
+}
+
+/** "My games": full-width entry to the game library, under the shortcuts. */
+@Composable
+private fun GamesEntry(onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        LineIconView(LineIcon.GAMEPAD, MaterialTheme.colorScheme.primary, size = 22.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.games_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.home_games_summary),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        LineIconView(LineIcon.CHEVRON, MaterialTheme.colorScheme.onSurfaceVariant, size = 18.dp)
     }
 }
 

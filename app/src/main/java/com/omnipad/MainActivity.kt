@@ -209,6 +209,7 @@ class MainActivity : ComponentActivity() {
                         onAppProfiles = { push(Route.Settings(SettingsPage.APP_PROFILES)) },
                         onTouchLayouts = { push(Route.Settings(SettingsPage.TOUCH)) },
                         onPairing = { push(Route.Pairing) },
+                        onGames = { push(Route.Games) },
                     )
                     Tab.CONTROLLERS -> ControllersScreen(
                         app, scrolls.getValue(t), padding,
@@ -246,6 +247,7 @@ class MainActivity : ComponentActivity() {
             }) { pop() }
             is Route.Touch -> TouchLayoutScreen(route.pkg.ifEmpty { null }) { pop() }
             is Route.Calibrate -> CalibrationScreen(route.mode) { pop() }
+            Route.Games -> com.omnipad.ui.GamesScreen(onBack = { pop() }, onNeedSetup = { push(Route.Setup) })
             Route.Test -> {
                 val runningNow by BridgeForegroundService.running.collectAsState()
                 val pj by BridgeForegroundService.players.collectAsState()

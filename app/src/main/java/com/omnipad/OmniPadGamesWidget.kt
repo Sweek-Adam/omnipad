@@ -115,7 +115,10 @@ class GameLaunchActivity : android.app.Activity() {
             val bt = listOf(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT)
                 .all { checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
             when (tileAction(false, shizukuReady, bt)) {
-                TileAction.START -> runCatching { BridgeForegroundService.start(this, ConfigStore.load(this), StartOrigin.WIDGET) }
+                TileAction.START -> runCatching {
+                    val origin = StartOrigin.parse(intent.getStringExtra(EXTRA_ORIGIN) ?: StartOrigin.WIDGET.id)
+                    BridgeForegroundService.start(this, ConfigStore.load(this), origin)
+                }
                 // Same as the tile: without Shizuku or the Bluetooth permissions, OmniPad opens instead (no game).
                 TileAction.OPEN_GUIDE, TileAction.OPEN_APP -> {
                     startActivity(
@@ -138,6 +141,12 @@ class GameLaunchActivity : android.app.Activity() {
 
     companion object {
         private const val EXTRA_PACKAGE = "package"
+        private const val EXTRA_ORIGIN = "origin"
+
+        /** Opens game [pkg] from OmniPad's own "My games" screen (in the foreground), starting OmniPad when needed. */
+        fun intent(context: Context, pkg: String): Intent =
+            Intent(context, GameLaunchActivity::class.java).putExtra(EXTRA_PACKAGE, pkg)
+                .putExtra(EXTRA_ORIGIN, StartOrigin.LIBRARY.id).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
 
         /** Opens game [pkg] (null: only starts OmniPad, widget Start button); [slot] keeps the intents apart. */
         fun pendingIntent(context: Context, pkg: String?, slot: Int): PendingIntent = PendingIntent.getActivity(

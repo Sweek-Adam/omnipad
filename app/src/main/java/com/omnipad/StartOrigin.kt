@@ -5,7 +5,11 @@ enum class StartOrigin(val id: String) {
     APP("app"),
     TILE("tile"),
     WIDGET("widget"),
-    AUTO("auto");
+    AUTO("auto"),
+    /** The "My games" library screen. */
+    LIBRARY("library"),
+    /** An automation command (Tasker, Modes and routines, adb): com.omnipad.action.START. */
+    AUTOMATION("automation");
 
     companion object {
         /** Missing (system restart, older intent) or unknown → [APP]. */
