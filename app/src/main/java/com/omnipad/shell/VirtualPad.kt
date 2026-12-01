@@ -80,6 +80,8 @@ class VirtualPad(
     // Shape of the sticks sent to the game (live adjustable); the pointer keeps deadzone().
     private var stickDeadzonePct = 8
     private var stickExponent = 1.0
+    /** Per-model settings (by calibration type of the source giving the stick); others use the global one. */
+    private var stickShapes = StickShapes(emptyMap())
 
     // Turbo (live adjustable): buttons repeated while held, and when each started being held (ms, clockNs).
     private var turboButtons = 0
@@ -141,6 +143,21 @@ class VirtualPad(
         stickDeadzonePct = deadzonePct
         stickExponent = exponent
         flush(0, 0)
+    }
+
+    /** Per-model dead zone and curve; re-sends the sticks at once. */
+    @Synchronized
+    fun setStickShapes(shapes: StickShapes) {
+        if (shapes == stickShapes) return
+        stickShapes = shapes
+        flush(0, 0)
+    }
+
+    /** Dead zone and exponent for the stick given by source [key] (a sideways Joy-Con keeps its own type). */
+    private fun shapeFor(key: String?): Pair<Int, Double> {
+        if (key == null || stickShapes.shapes.isEmpty()) return stickDeadzonePct to stickExponent
+        val s = stickShapes.shapes[calibrationType(key.removePrefix("F:side:"))] ?: return stickDeadzonePct to stickExponent
+        return s.deadzonePct to curveExponent(s.curve)
     }
 
     /** Buttons ([Btn] bits) repeated [rate] times per second while held; 0 turns turbo off. */
@@ -463,6 +480,7 @@ class VirtualPad(
         if (fd < 0) return
         var b = 0
         var lx = 0; var ly = 0; var rx = 0; var ry = 0
+        var lKey: String? = null; var rKey: String? = null // sources giving each stick (per-model shape)
         var lt = 0; var rt = 0
         var shiftActive = false
         var sCx = 0; var sCy = 0; var sSx = 0; var sSy = 0
@@ -478,8 +496,8 @@ class VirtualPad(
                 continue
             }
             b = b or s.buttons
-            if (mag(s.lx, s.ly) > mag(lx, ly)) { lx = s.lx; ly = s.ly }
-            if (mag(s.rx, s.ry) > mag(rx, ry)) { rx = s.rx; ry = s.ry }
+            if (mag(s.lx, s.ly) > mag(lx, ly)) { lx = s.lx; ly = s.ly; lKey = key }
+            if (mag(s.rx, s.ry) > mag(rx, ry)) { rx = s.rx; ry = s.ry; rKey = key }
             lt = maxOf(lt, s.lt); rt = maxOf(rt, s.rt)
         }
         if (System.currentTimeMillis() < selectPulseUntil) b = b or Btn.MINUS
@@ -547,10 +565,12 @@ class VirtualPad(
         key(profile.thumbL, on(Btn.LS)); key(profile.thumbR, on(Btn.RS))
 
         val axes = HashMap<Int, Int>()
-        val (dlx, dly) = shapeStick(lx, ly, stickDeadzonePct, stickExponent)
+        val (lDz, lExp) = shapeFor(lKey)
+        val (rDz, rExp) = shapeFor(rKey)
+        val (dlx, dly) = shapeStick(lx, ly, lDz, lExp)
         // The real stick is shaped first; gyro aim is added afterwards (it has its own drift threshold), so slow aim
         // is not swallowed by the stick dead zone.
-        var (drx, dry) = shapeStick(rx, ry, stickDeadzonePct, stickExponent)
+        var (drx, dry) = shapeStick(rx, ry, rDz, rExp)
         val m = lastMotionValue
         aimApplied = aiming && m != null && aimFresh()
         if (aimApplied && m != null) {

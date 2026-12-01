@@ -324,8 +324,12 @@ class EvdevReader(
 
     /** Calibration type of a source (per model, or per device for "other" controllers); cached, called per event. */
     fun calibrationType(sourceKey: String): String = typeCache[sourceKey] ?: synchronized(devices) {
+        // Joy-Con: known from the key alone, cached without looking through the devices.
+        if (sourceKey.startsWith("L:") || sourceKey.startsWith("R:")) {
+            return MotionAxes.typeOf(sourceKey).also { typeCache[sourceKey] = it }
+        }
         val d = devices.firstOrNull { it.key == sourceKey && it.kind == Kind.GAMEPAD }
-            ?: return MotionAxes.typeOf(sourceKey) // Joy-Con, or not known yet (not cached)
+            ?: return MotionAxes.typeOf(sourceKey) // not known yet (not cached)
         calibrationType(sourceKey, d.family, d.vendor, d.product, d.uniq).also { typeCache[sourceKey] = it }
     }
 

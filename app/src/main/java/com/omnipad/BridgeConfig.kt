@@ -44,6 +44,8 @@ data class BridgeConfig(
     val gyroAimMode: Int = 0,
     /** Gyro aim sensitivity 1..10 (5: 100 deg/s = full deflection). */
     val gyroAimSensitivity: Int = 5,
+    /** Dead zone and curve per controller model (shell.StickShapes text; "" = the global setting for all). */
+    val stickShapes: String = "",
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -57,6 +59,7 @@ data class BridgeConfig(
         "stickDeadzone" to stickDeadzone, "stickCurve" to stickCurve,
         "turboButtons" to turboButtons, "turboRate" to turboRate,
         "gyroAimMode" to gyroAimMode, "gyroAimSensitivity" to gyroAimSensitivity,
+        "stickShapes" to stickShapes,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -96,6 +99,7 @@ data class BridgeConfig(
                 int("turboRate", defaults.turboRate),
                 int("gyroAimMode", defaults.gyroAimMode),
                 int("gyroAimSensitivity", defaults.gyroAimSensitivity),
+                str("stickShapes", defaults.stickShapes),
             )
         }
 

@@ -41,6 +41,7 @@ class PlayerHub(
     private var sensitivity = 5
     private var stickDeadzone = 8
     private var stickExponent = 1.0
+    private var stickShapes = StickShapes(emptyMap())
     private var turboButtons = 0
     private var turboRate = 10
     private var gyroAimMode = 0
@@ -90,6 +91,13 @@ class PlayerHub(
         stickDeadzone = deadzonePct
         stickExponent = curveExponent(curve)
         pads.values.forEach { it.setStickShape(stickDeadzone, stickExponent) }
+    }
+
+    /** Per-model stick settings (by calibration type), on every pad. */
+    @Synchronized
+    fun setStickShapes(shapes: StickShapes) {
+        stickShapes = shapes
+        pads.values.forEach { it.setStickShapes(shapes) }
     }
 
     /** Turbo buttons ([Btn] bits) and speed (presses per second), on every pad. */
@@ -424,6 +432,7 @@ class PlayerHub(
         )
         pad.setPointer(speed, sensitivity)
         pad.setStickShape(stickDeadzone, stickExponent)
+        pad.setStickShapes(stickShapes)
         pad.setTurbo(turboButtons, turboRate)
         pad.setGyroAim(gyroAimMode, gyroAimSensitivity)
         pad.motionAxes = motionAxes

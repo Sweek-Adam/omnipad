@@ -50,6 +50,7 @@ val SETTINGS_SPEC: Map<String, PrefSpec> = mapOf(
     ConfigStore.TURBO_RATE to PrefSpec.IntPref { it in com.omnipad.shell.TURBO_RATES },
     ConfigStore.GYRO_AIM_MODE to PrefSpec.IntPref { it in 0..2 },
     ConfigStore.GYRO_AIM_SENSITIVITY to PrefSpec.IntPref { it in 1..10 },
+    ConfigStore.STICK_SHAPES to PrefSpec.StringPref,
     APP_RULES_KEY to PrefSpec.StringPref,
     TOUCH_LAYOUTS_KEY to PrefSpec.StringPref,
 )
@@ -96,5 +97,6 @@ fun configFromPrefs(prefs: Map<String, Any?>, remap: String, lang: String): Brid
         turboRate = prefInt(prefs, ConfigStore.TURBO_RATE, 10),
         gyroAimMode = prefInt(prefs, ConfigStore.GYRO_AIM_MODE, 0),
         gyroAimSensitivity = prefInt(prefs, ConfigStore.GYRO_AIM_SENSITIVITY, 5),
+        stickShapes = prefString(prefs, ConfigStore.STICK_SHAPES, ""),
     )
 }

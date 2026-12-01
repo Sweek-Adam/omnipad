@@ -446,6 +446,10 @@
     <string name="card_sticks_curve_soft">Douce</string>
     <string name="card_sticks_curve_strong">Forte</string>
     <string name="card_sticks_hint">S\'applique aux sticks reçus par le jeu, pas au curseur. Augmentez la zone morte si un personnage avance tout seul ; une courbe douce ou forte donne plus de précision près du centre. Le changement s\'applique tout de suite.</string>
+    <string name="card_sticks_model_title">Réglage pour ce modèle</string>
+    <string name="card_sticks_model_hint">Choisissez un modèle pour lui donner sa propre zone morte et sa propre courbe. Un modèle sans réglage propre utilise le réglage ci-dessus. Les manettes connectées apparaissent ici.</string>
+    <string name="card_sticks_model_none">Aucun modèle pour l\'instant : démarrez OmniPad avec une manette connectée.</string>
+    <string name="card_sticks_model_own">Réglage propre pour ce modèle</string>
     <string name="card_turbo_title">Turbo</string>
     <string name="card_turbo_off">Désactivé</string>
     <string name="card_turbo_summary">%1$s · %2$d par seconde</string>

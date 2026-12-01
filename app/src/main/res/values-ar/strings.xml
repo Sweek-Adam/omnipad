@@ -446,6 +446,10 @@
     <string name="card_sticks_curve_soft">ناعم</string>
     <string name="card_sticks_curve_strong">قوي</string>
     <string name="card_sticks_hint">ينطبق على العصوين اللتين تتلقاهما اللعبة، لا على المؤشر. ارفع المنطقة الميتة إذا كانت الشخصية تتحرك وحدها؛ المنحنى الناعم أو القوي يمنح تحكمًا أدق قرب المركز. يُطبَّق التغيير فورًا.</string>
+    <string name="card_sticks_model_title">إعداد لهذا الطراز</string>
+    <string name="card_sticks_model_hint">اختر طرازًا لتمنحه منطقة ميتة ومنحنى خاصين به. الطراز الذي ليس له إعداد خاص يستخدم الإعداد أعلاه. تظهر هنا أذرع التحكم المتصلة.</string>
+    <string name="card_sticks_model_none">لا يوجد طراز بعد: شغّل OmniPad مع ذراع تحكم متصل.</string>
+    <string name="card_sticks_model_own">إعداد خاص لهذا الطراز</string>
     <string name="card_turbo_title">Turbo</string>
     <string name="card_turbo_off">متوقف</string>
     <string name="card_turbo_summary">\u200F%1$s · %2$d في الثانية</string>

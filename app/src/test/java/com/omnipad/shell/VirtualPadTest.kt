@@ -264,6 +264,26 @@ class VirtualPadTest {
     }
 
     @Test
+    fun stickShape_perModel_usesTheSettingOfTheSourceThatGivesTheStick() {
+        val p = pad()
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.setStickShapes(StickShapes(mapOf("jc2R" to StickShapeSetting(0, 0))))
+        p.update("R:jc2", PadInput(true, 0, rx = 2001))
+        assertEquals(2001, sent(h, Native.EV_ABS, Codes.ABS_RX).last()) // jc2R: no dead zone
+        p.update("L:jc2", PadInput(true, 0, lx = 2001))
+        assertEquals(0, sent(h, Native.EV_ABS, Codes.ABS_X).lastOrNull() ?: 0) // jc2L: global 8 %
+    }
+
+    @Test
+    fun stickShape_perModel_sidewaysJoyConUsesItsOwnType() {
+        val p = pad()
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.setStickShapes(StickShapes(mapOf("jc2R" to StickShapeSetting(0, 0))))
+        p.update("F:side:R:jc2", PadInput(true, 0, lx = 2001))
+        assertEquals(2001, sent(h, Native.EV_ABS, Codes.ABS_X).last())
+    }
+
+    @Test
     fun stickShape_leavesThePointerAlone() {
         // A huge game dead zone must not stop the cursor: the pointer keeps its own 8 % dead zone.
         val p = pad()
