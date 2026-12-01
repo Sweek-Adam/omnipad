@@ -416,6 +416,20 @@ class VirtualPadTest {
     }
 
     @Test
+    fun macro_onAnotherButton_leavesAnalogTriggersAnalog_onlyItsOwnTriggerPressesAreFull() {
+        val p = pad()
+        p.setMacros(listOf(Macro("m", Btn.R, 1, listOf(MacroStep(0, Btn.ZR), MacroStep(50, 0)))))
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        val lt = Profile.forId(Profile.XBOX).leftTrigger
+        val rt = Profile.forId(Profile.XBOX).rightTrigger
+        p.update("F:pad:/dev/input/event9", PadInput(true, 0, lt = 200, rt = 0))
+        assertEquals(200, sent(h, Native.EV_ABS, lt).last())
+        p.update("F:pad:/dev/input/event9", PadInput(true, Btn.R, lt = 200, rt = 0))
+        assertEquals(255, sent(h, Native.EV_ABS, rt).last()) // played by the macro: fully pressed
+        assertEquals(200, sent(h, Native.EV_ABS, lt).last())
+    }
+
+    @Test
     fun macro_recording_givesThePressedButtons() {
         val p = pad()
         p.startRecording()

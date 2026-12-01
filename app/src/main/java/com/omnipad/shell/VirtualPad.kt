@@ -598,8 +598,9 @@ class VirtualPad(
             macros.track(b) // nor macros, which would start (or play) under the menu
         } else if (recorder == null && macros.triggers != 0 && !pointerActive) {
             b = macros.feed(nowMs, b)
-            if (b and Btn.ZL != 0) lt = 255 else if (macros.triggers and Btn.ZL != 0) lt = 0
-            if (b and Btn.ZR != 0) rt = 255 else if (macros.triggers and Btn.ZR != 0) rt = 0
+            // A trigger played by the macro is fully pressed; one used as a macro trigger is hidden; others stay analog.
+            if (macros.played and Btn.ZL != 0) lt = 255 else if (macros.triggers and Btn.ZL != 0) lt = 0
+            if (macros.played and Btn.ZR != 0) rt = 255 else if (macros.triggers and Btn.ZR != 0) rt = 0
         }
         // Checked before turbo, so a turbo ZL does not make the aim flicker; ZL itself still reaches the game.
         val aiming = !pointerActive && when (gyroAimMode) {

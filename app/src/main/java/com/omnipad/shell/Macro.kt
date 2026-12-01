@@ -106,11 +106,15 @@ class MacroRunner {
     private var previous = 0
 
     val playing: Boolean get() = active != null
+    /** Buttons the playing macro added at the last [feed] (0 when none plays). */
+    var played = 0
+        private set
 
     /** Notes what is down without starting anything (the buttons are used elsewhere); stops the playing macro. */
     fun track(buttons: Int) {
         previous = buttons
         active = null
+        played = 0
     }
 
     fun feed(nowMs: Long, buttons: Int): Int {
@@ -120,10 +124,13 @@ class MacroRunner {
             active = macros.firstOrNull { it.trigger and rising != 0 }
             startMs = nowMs
         }
-        var out = buttons and triggers.inv()
-        val m = active ?: return out
-        val elapsed = nowMs - startMs
-        if (elapsed >= m.durationMs) active = null else out = out or m.at(elapsed)
-        return out
+        val out = buttons and triggers.inv()
+        val m = active
+        played = 0
+        if (m != null) {
+            val elapsed = nowMs - startMs
+            if (elapsed >= m.durationMs) active = null else played = m.at(elapsed)
+        }
+        return out or played
     }
 }
