@@ -3,6 +3,17 @@ package com.omnipad.shell
 /** Player layout and gyro drift per source, carried from one hub to the next when the shell restarts. */
 data class HubLayout(val players: PlayerLayout, val gyroBiases: Map<String, FloatArray>)
 
+/** What a special button asks for (lot C); run by the bridge, never under the hub lock. */
+sealed class HubAction {
+    data object Screenshot : HubAction()
+    data object RecordToggle : HubAction()
+    data class QuickMenu(val slot: Int) : HubAction()
+    data class MenuKey(val key: Int) : HubAction()
+    data object NavHome : HubAction()
+    data class NavScroll(val rx: Int, val ry: Int) : HubAction()
+    data class Sleep(val keys: List<String>) : HubAction()
+}
+
 /** What the UI shows for one player. */
 data class SlotInfo(val slot: Int, val sources: List<String>, val sideways: List<String>)
 
@@ -64,6 +75,136 @@ class PlayerHub(
     @Volatile var onGesture: ((GestureEvent) -> Unit)? = null
     /** Called with (source key, player number) whenever a source's player changes. */
     @Volatile var onPlayer: ((String, Int) -> Unit)? = null
+
+    // ---- Special buttons (lot C): read on the raw buttons of each source, stripped in route() ----
+    /** Called (under the hub lock: hand it to another thread) when a special button asks for something. */
+    @Volatile var onAction: ((HubAction) -> Unit)? = null
+    /** Family of a full controller ("playstation"…), from the reader; null for Joy-Con. */
+    @Volatile var familyOf: (String) -> String? = { null }
+    /** True while the app in front is the home screen or the system UI (polled by the bridge). */
+    @Volatile var navContext = false
+    private var captureOn = false
+    private var quickMenuOn = false
+    private var navOn = false
+    private var sleepMs = 0L
+    private val captureWatch = HashMap<String, PressWatch>()
+    private val homeWatch = HashMap<String, PressWatch>()
+    private val homePulseUntil = HashMap<String, Long>()
+    private val captureBitCache = HashMap<String, Int>()
+    private val idle = IdleWatch()
+    private var lastIdleCheckMs = 0L
+    private var lastSwipeMs = 0L
+    /** Player whose quick menu is open (0 = none), and the logical buttons it held at the last check. */
+    private var menuSlot = 0
+    private var menuPrev = 0
+    /** Player whose menu just closed: kept muted until its menu buttons are released (0 = none). */
+    private var menuReleaseSlot = 0
+
+    /** Capture button (screenshot / recording), quick menu on Home, Android navigation, sleep delay (0 = never). */
+    @Synchronized
+    fun setSpecials(capture: Boolean, quickMenu: Boolean, nav: Boolean, sleepMinutes: Int) {
+        val ms = sleepMinutes.coerceAtLeast(0) * 60_000L
+        if (ms != sleepMs) idle.restart(nowMs()) // a new delay counts from now
+        sleepMs = ms
+        if (capture == captureOn && quickMenu == quickMenuOn && nav == navOn) return
+        captureWatch.clear(); homeWatch.clear(); homePulseUntil.clear()
+        captureOn = capture; quickMenuOn = quickMenu; navOn = nav
+        rerouteAll()
+    }
+
+    /** The app opened (slot) or closed (0) the quick menu: that player's pad is muted while it is open. */
+    @Synchronized
+    fun setQuickMenuSlot(slot: Int) {
+        if (slot == menuSlot) return
+        val closing = menuSlot
+        menuSlot = slot
+        menuPrev = if (slot > 0) pads[slot]?.liveState()?.get(0) ?: 0 else 0
+        menuReleaseSlot = if (slot == 0) closing else 0
+        releaseMenuMute()
+        applyMutes()
+    }
+
+    private fun nowMs() = clockNs() / 1_000_000
+
+    /** Buttons of [key] that count as its capture button: Create (Select) on a PlayStation controller. */
+    private fun captureBits(key: String): Int = captureBitCache.getOrPut(key) {
+        if (key.startsWith("F:") && familyOf(key) == "playstation") Btn.MINUS else Btn.CAPTURE or Btn.C
+    }
+
+    private fun homeHijacked() = quickMenuOn || menuSlot != 0 || (navOn && navContext)
+
+    /** Raw buttons of [key] kept from the game now (nothing while the test screen mutes the pads). */
+    private fun hijackMask(key: String): Int {
+        if (muted) return 0
+        var m = 0
+        if (captureOn) m = m or captureBits(key)
+        if (homeHijacked()) m = m or Btn.HOME
+        return m
+    }
+
+    private fun act(a: HubAction) { onAction?.invoke(a) }
+
+    private fun feedSpecials(key: String, buttons: Int, now: Long) {
+        if (muted) { captureWatch.remove(key); homeWatch.remove(key); return }
+        if (captureOn) captureWatch.getOrPut(key) { PressWatch(CAPTURE_LONG_MS) }
+            .feed(now, buttons and captureBits(key) != 0)?.let { onCapture(it) }
+        if (homeHijacked()) homeWatch.getOrPut(key) { PressWatch(HOME_LONG_MS) }
+            .feed(now, buttons and Btn.HOME != 0)?.let { onHome(key, it) }
+    }
+
+    private fun onCapture(p: Press) = act(if (p == Press.SHORT) HubAction.Screenshot else HubAction.RecordToggle)
+
+    private fun onHome(key: String, p: Press) {
+        when {
+            menuSlot != 0 -> act(HubAction.MenuKey(MENU_BACK))
+            navOn && navContext -> act(HubAction.NavHome)
+            quickMenuOn && p == Press.SHORT -> { homePulseUntil[key] = nowMs() + HOME_PULSE_MS; route(key) }
+            quickMenuOn -> players.slotOf(key)?.let { act(HubAction.QuickMenu(it)) }
+        }
+    }
+
+    /** Menu keys of the open menu's player, from its pad's logical buttons (the pad is muted). */
+    private fun menuInput(key: String) {
+        if (menuSlot == 0 || players.slotOf(key) != menuSlot) return
+        val now = pads[menuSlot]?.liveState()?.get(0) ?: return
+        val keys = menuKeys(menuPrev, now, nintendoLayout)
+        menuPrev = now
+        keys.forEach { act(HubAction.MenuKey(it)) }
+    }
+
+    private fun releaseMenuMute() {
+        val slot = menuReleaseSlot.takeIf { it != 0 } ?: return
+        val held = pads[slot]?.liveState()?.get(0) ?: 0
+        if (held and MENU_BUTTONS != 0) return
+        menuReleaseSlot = 0
+        applyMutes()
+    }
+
+    private fun applyMutes() = pads.forEach { (slot, pad) -> pad.setMuted(mutedFor(slot)) }
+
+    /** Ticker part of the special buttons: long presses, the Home pulse, scrolling, sleep. */
+    private fun tickSpecials(now: Long) {
+        for (w in captureWatch.values.toList()) w.tick(now)?.let { if (captureOn && !muted) onCapture(it) }
+        for ((k, w) in homeWatch.entries.toList()) w.tick(now)?.let { if (!muted) onHome(k, it) }
+        for ((k, until) in homePulseUntil.entries.toList()) if (now >= until) { homePulseUntil.remove(k); route(k) }
+        if (navOn && navContext && !muted && now - lastSwipeMs >= SWIPE_EVERY_MS) {
+            var bx = 0; var by = 0
+            for (pad in pads.values) {
+                val st = pad.liveState()
+                if (st[3].toLong() * st[3] + st[4].toLong() * st[4] > bx.toLong() * bx + by.toLong() * by) { bx = st[3]; by = st[4] }
+            }
+            if (navSwipe(bx, by, 1000, 1000) != null) { lastSwipeMs = now; act(HubAction.NavScroll(bx, by)) }
+        }
+        if (sleepMs > 0 && now - lastIdleCheckMs >= 1000) {
+            lastIdleCheckMs = now
+            val due = idle.idle(now, sleepMs)
+            if (due.isNotEmpty()) for (keys in players.slots()) {
+                if (keys.none { it in due }) continue
+                val allIdle = keys.all { k -> (idle.lastActivity(k) ?: now) <= now - sleepMs }
+                if (allIdle) act(HubAction.Sleep(keys)) else keys.forEach { idle.unreport(it) }
+            }
+        }
+    }
 
     /** Creates player 1's pad; returns its handle (negative errno on failure). */
     @Synchronized
@@ -334,6 +475,8 @@ class PlayerHub(
             inputs.remove(key)
             rejected.remove(key)
             oneHandShifts.remove(key)
+            captureWatch.remove(key); homeWatch.remove(key); homePulseUntil.remove(key); captureBitCache.remove(key)
+            idle.forget(key)
             forgetDrift(key)
             unroute(key)
             players.disconnect(key)
@@ -355,8 +498,13 @@ class PlayerHub(
             val clicked = input.buttons and (Btn.LS or Btn.RS) and prevButtons.inv()
             if (clicked != 0) calibrationTarget = key
         }
-        val gesture = players.onButtons(key, input.buttons, clockNs() / 1_000_000)
+        val now = nowMs()
+        idle.feed(key, now, input)
+        feedSpecials(key, input.buttons, now)
+        val gesture = players.onButtons(key, input.buttons, now)
         if (gesture != null) { rerouteAll(); onGesture?.invoke(gesture) } else route(key, receivedNs)
+        menuInput(key)
+        releaseMenuMute()
     }
 
     @Synchronized
@@ -388,6 +536,7 @@ class PlayerHub(
         for (k in oneHandShifts.filterValues { it.pending }.keys) route(k)
         // A drifting stick sends nothing new (evdev only reports changes): checked with the last values too.
         for ((k, input) in inputs) watchDrift(k, input)
+        tickSpecials(nowMs())
         val gesture = players.tick(clockNs() / 1_000_000) ?: return
         rerouteAll()
         onGesture?.invoke(gesture)
@@ -400,7 +549,10 @@ class PlayerHub(
 
     /** [receivedNs]: when this source's input was read (0 = a reroute, not measured). */
     private fun route(key: String, receivedNs: Long = 0L) {
-        val input = inputs[key] ?: return
+        val raw = inputs[key] ?: return
+        val mask = hijackMask(key)
+        val pulse = if ((homePulseUntil[key] ?: 0L) > nowMs()) Btn.HOME else 0
+        val input = if (mask == 0 && pulse == 0) raw else raw.copy(buttons = (raw.buttons and mask.inv()) or pulse)
         val slot = players.slotOf(key) ?: return
         val pad = padFor(slot) ?: return
         val side = players.isSideways(key)
@@ -498,7 +650,8 @@ class PlayerHub(
     /** A touch layout is active: player 1's pad is muted, its logical state drives the touches (TouchInjector). */
     private var touchMuted = false
 
-    private fun mutedFor(slot: Int) = muted || (touchMuted && slot == 1)
+    private fun mutedFor(slot: Int) =
+        muted || (touchMuted && slot == 1) || (slot != 0 && (slot == menuSlot || slot == menuReleaseSlot))
 
     @Synchronized
     fun setMuted(on: Boolean) {
@@ -552,5 +705,13 @@ class PlayerHub(
         routers[slot] = router
         if (slot > 1) log(ShellText.t("player_new_pad", slot))
         return pad
+    }
+
+    private companion object {
+        const val CAPTURE_LONG_MS = 600L
+        const val HOME_LONG_MS = 800L
+        const val HOME_PULSE_MS = 100L
+        const val SWIPE_EVERY_MS = 450L
+        const val MENU_BUTTONS = Btn.UP or Btn.DOWN or Btn.LEFT or Btn.RIGHT or Btn.A or Btn.B
     }
 }

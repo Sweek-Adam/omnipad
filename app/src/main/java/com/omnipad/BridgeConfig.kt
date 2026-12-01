@@ -52,6 +52,16 @@ data class BridgeConfig(
     val oneHand: Int = 0,
     /** Macros (shell.encodeMacros text; "" = none). */
     val macros: String = "",
+    /** Capture / C / Create button: short press = screenshot, long press = screen recording (not sent to the game). */
+    val captureButton: Boolean = false,
+    /** Long press on Home opens the quick menu (a short press still reaches the game). */
+    val quickMenu: Boolean = false,
+    /** On the home screen and system UI: Home = Android Home, right stick = scroll. */
+    val androidNav: Boolean = false,
+    /** Disconnect a Bluetooth controller unused for this many minutes (0 = never). */
+    val sleepMinutes: Int = 0,
+    /** PlayStation light bar in the player's colour and player LEDs showing the player number. */
+    val padLights: Boolean = true,
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -69,6 +79,8 @@ data class BridgeConfig(
         "holdButtons" to holdButtons,
         "oneHand" to oneHand,
         "macros" to macros,
+        "captureButton" to captureButton, "quickMenu" to quickMenu, "androidNav" to androidNav,
+        "sleepMinutes" to sleepMinutes, "padLights" to padLights,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -112,6 +124,11 @@ data class BridgeConfig(
                 int("holdButtons", defaults.holdButtons),
                 int("oneHand", defaults.oneHand),
                 str("macros", defaults.macros),
+                bool("captureButton", defaults.captureButton),
+                bool("quickMenu", defaults.quickMenu),
+                bool("androidNav", defaults.androidNav),
+                int("sleepMinutes", defaults.sleepMinutes),
+                bool("padLights", defaults.padLights),
             )
         }
 

@@ -24,6 +24,12 @@ object ConfigStore {
     const val ONE_HAND = "oneHand"
     /** Preference key of [BridgeConfig.macros]. */
     const val MACROS = "macros"
+    /** Preference keys of the controller buttons settings (lot C). */
+    const val CAPTURE_BUTTON = "captureButton"
+    const val QUICK_MENU = "quickMenu"
+    const val ANDROID_NAV = "androidNav"
+    const val SLEEP_MINUTES = "sleepMinutes"
+    const val PAD_LIGHTS = "padLights"
 
     /** The saved configuration; a value of the wrong type or out of range reads as its default (never a crash). */
     fun load(context: Context): BridgeConfig = configFromPrefs(

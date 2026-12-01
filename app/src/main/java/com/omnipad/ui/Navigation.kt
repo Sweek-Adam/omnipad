@@ -30,6 +30,7 @@ enum class SettingsPage(@StringRes val title: Int) {
     APP_PROFILES(R.string.card_app_profiles_title),
     TOUCH(R.string.card_touch_title),
     AUTO(R.string.settings_auto),
+    BUTTONS(R.string.settings_buttons),
     LEDS(R.string.card_leds_title),
     BATTERY(R.string.settings_battery),
     BACKUP(R.string.card_backup_title),

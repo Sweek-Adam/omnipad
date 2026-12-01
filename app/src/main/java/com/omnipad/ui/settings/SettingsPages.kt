@@ -109,6 +109,7 @@ fun SettingsDetailScreen(
                         ToggleRow(stringResource(R.string.card_sources_autostart), app.autoStart, true) { app.saveAutoStart(it) }
                         AutoStopRow(app.autoStop) { app.saveAutoStop(it) }
                     }
+                    SettingsPage.BUTTONS -> ButtonsPage(app)
                     SettingsPage.LEDS -> LedsCard()
                     SettingsPage.BATTERY -> BatteryPage()
                     SettingsPage.BACKUP -> BackupCard(onImported)

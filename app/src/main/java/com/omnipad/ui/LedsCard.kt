@@ -38,6 +38,15 @@ fun LedsCard() {
                 BridgeForegroundService.update(context, com.omnipad.ConfigStore.load(context))
             })
         }
+        var padLights by remember { mutableStateOf(prefs.getBoolean(com.omnipad.ConfigStore.PAD_LIGHTS, true)) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.card_leds_pad_lights), Modifier.weight(1f))
+            Switch(checked = padLights, onCheckedChange = { on ->
+                padLights = on
+                prefs.edit().putBoolean(com.omnipad.ConfigStore.PAD_LIGHTS, on).apply()
+                BridgeForegroundService.update(context, com.omnipad.ConfigStore.load(context))
+            })
+        }
         Text(
             stringResource(R.string.card_leds_hint),
             style = MaterialTheme.typography.bodySmall,

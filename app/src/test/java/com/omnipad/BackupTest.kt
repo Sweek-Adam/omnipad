@@ -122,7 +122,7 @@ class BackupTest {
         val bad = listOf(
             "profile" to 3, "profile" to -1, "cursor" to 5, "stickCurve" to 3, "gyroAimMode" to 3,
             "sens" to 0, "sens" to 11, "stickDeadzone" to 31, "autoStopMinutes" to 3, "turboRate" to 7, "oneHand" to 4,
-            "gyroAimSensitivity" to 0, "rumbleIntensity" to 101, "speed" to 99999,
+            "gyroAimSensitivity" to 0, "rumbleIntensity" to 101, "speed" to 99999, "sleepMinutes" to 7,
         )
         for ((k, v) in bad) assertEquals("$k=$v", k, refused(k, v))
     }
@@ -138,10 +138,12 @@ class BackupTest {
         (0..100 step 10).forEach { ok += "rumbleIntensity" to it }
         (300..4000 step 100).forEach { ok += "speed" to it }
         AUTO_STOP_CHOICES.forEach { ok += "autoStopMinutes" to it }
+        SLEEP_CHOICES.forEach { ok += "sleepMinutes" to it }
         com.omnipad.shell.TURBO_RATES.forEach { ok += "turboRate" to it }
         ok += "turboButtons" to (com.omnipad.shell.Btn.A or com.omnipad.shell.Btn.ZR)
         ok += "holdButtons" to (com.omnipad.shell.Btn.ZL or com.omnipad.shell.Btn.RS)
-        listOf("layout", "s1", "s2", "pads", "rumble", "phoneRumble", "motion", "mergeAll", "autoStart", "dsu", "homeRing", "batteryReminder")
+        listOf("layout", "s1", "s2", "pads", "rumble", "phoneRumble", "motion", "mergeAll", "autoStart", "dsu", "homeRing", "batteryReminder",
+            "captureButton", "quickMenu", "androidNav", "padLights")
             .forEach { ok += it to true }
         listOf("remapProfiles", "remapActive", "motionAxes", "stickCals", "appRules", "touchLayouts", "stickShapes", "macros")
             .forEach { ok += it to "x" }

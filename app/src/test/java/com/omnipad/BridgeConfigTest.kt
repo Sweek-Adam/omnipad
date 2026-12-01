@@ -15,6 +15,7 @@ class BridgeConfigTest {
             gyroAimMode = 2, gyroAimSensitivity = 8,
             stickShapes = "jc2R=4:1", holdButtons = 0x41, oneHand = 3,
             macros = "M1|32|1|Combo|0:1,100:0",
+            captureButton = true, quickMenu = true, androidNav = true, sleepMinutes = 15, padLights = false,
         )
         assertEquals(c, BridgeConfig.fromMap(c.toMap()))
     }
@@ -44,5 +45,10 @@ class BridgeConfigTest {
         assertEquals(0, c.holdButtons) // no auto-hold
         assertEquals(0, c.oneHand) // no one-hand mode
         assertEquals("", c.macros) // no macro
+        assertEquals(false, c.captureButton)
+        assertEquals(false, c.quickMenu)
+        assertEquals(false, c.androidNav)
+        assertEquals(0, c.sleepMinutes)
+        assertEquals(true, c.padLights) // cosmetic: on by default
     }
 }

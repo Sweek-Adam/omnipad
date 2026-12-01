@@ -61,6 +61,13 @@ class BridgeForegroundService : Service() {
         private const val CHANNEL = "bridge"
         private const val ALERT_CHANNEL = "battery"
         private const val ACTION_STOP = "stop"
+        private const val ACTION_STOP_RECORDING = "stop_recording"
+        private const val CAPTURE_CHANNEL = "capture"
+        private const val RECORDING_NOTIFICATION = 3
+
+        /** Session pauses from the quick menu (not saved): apps whose touch layout is paused, turbo paused. */
+        private val touchPaused = java.util.Collections.synchronizedSet(HashSet<String>())
+        @Volatile private var turboPausedNow = false
 
         fun startIntent(context: Context, c: BridgeConfig, origin: StartOrigin = StartOrigin.APP, detail: String? = null): Intent =
             Intent(context, BridgeForegroundService::class.java).putExtra(EXTRA_CONFIG, c.toBundle())
@@ -175,11 +182,16 @@ class BridgeForegroundService : Service() {
             Thread { runCatching { b.setTouchLayouts(text) } }.start()
         }
 
-        private fun touchLayoutsText(context: Context): String {
+        /** Touch layouts of the apps whose rule has touch on, paused ones included. */
+        private fun allTouchLayouts(context: Context): String {
             val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
             return activeTouchLayouts(
                 decodeAppRules(prefs.getString(APP_RULES_KEY, "") ?: ""), prefs.getString(TOUCH_LAYOUTS_KEY, "") ?: "",
             )
+        }
+
+        private fun touchLayoutsText(context: Context): String {
+            return dropTouchLayouts(allTouchLayouts(context), synchronized(touchPaused) { touchPaused.toSet() })
         }
 
         /**
@@ -335,7 +347,7 @@ class BridgeForegroundService : Service() {
         runCatching { b.setGesturesEnabled(gesturesWanted) }
         runCatching { b.setTestMode(testModeWanted) }
         runCatching { b.setTouchLayouts(touchLayoutsText(this)) }
-        val result = runCatching { b.start(c.toBundle()) }
+        val result = runCatching { b.start(shellConfig(c, turboPausedNow).toBundle()) }
             .getOrElse { getString(R.string.notif_error, it.message.toString()) }
         log(if (result == "OK") getString(R.string.notif_virtual_pad_ready) else result)
     }.start()
@@ -360,6 +372,110 @@ class BridgeForegroundService : Service() {
 
         override fun onJoyCon1Led(side: Int, player: Int, deviceId: Int) {
             main.post { jc1Leds?.set(side, player, deviceId) }
+        }
+
+        override fun onCapture(event: Int, detail: String?) {
+            main.post { captureEvent(event, detail.orEmpty()) }
+        }
+
+        override fun onQuickMenu(slot: Int) {
+            // The app in front is read off the main thread (blocking binder call), then the menu is shown.
+            worker.execute {
+                menuPackage = foregroundPackage()
+                main.post { openQuickMenu(slot) }
+            }
+        }
+
+        override fun onQuickMenuKey(key: Int) {
+            main.post { quickMenu.key(key) }
+        }
+
+        override fun onSleep(side: Int, minutes: Int) {
+            switch2?.disconnect(side, minutes)
+        }
+
+        override fun onPadLights(deviceId: Int, player: Int) {
+            main.post { padLights?.set(deviceId, player) }
+        }
+    }
+
+    // ---- Lot C: capture button, quick menu, PlayStation lights ----
+
+    private var padLights: DualSenseLights? = null
+
+    /** Package in front when the quick menu opened (its touch layout is the one the menu pauses). */
+    @Volatile private var menuPackage: String? = null
+
+    private val quickMenu by lazy {
+        QuickMenu(this, object : QuickMenuHost {
+            override fun batteryLines(): List<String> = expandedText(_batteries.value).lines().filter { it.isNotBlank() }
+            override fun typeLabel(): String = PROFILE_LABELS.getOrElse(config?.profileId ?: savedType()) { PROFILE_LABELS[0] }
+            override fun nextType() = applyDefaultType(nextControllerType(config?.profileId ?: savedType()))
+            override fun touchPaused(): Boolean? {
+                val pkg = menuPackage
+                return if (!hasTouchLayout(allTouchLayouts(this@BridgeForegroundService), pkg)) null else pkg in touchPaused
+            }
+            override fun toggleTouch() {
+                val pkg = menuPackage ?: return
+                if (touchPaused() == null) return
+                if (!touchPaused.remove(pkg)) touchPaused += pkg
+                pushTouchLayouts(this@BridgeForegroundService)
+            }
+            override fun turboPaused(): Boolean? = if ((config?.turboButtons ?: 0) == 0) null else turboPausedNow
+            override fun toggleTurbo() {
+                val c = config ?: return
+                if (c.turboButtons == 0) return
+                turboPausedNow = !turboPausedNow
+                bridge?.let { b -> runCatching { b.updateConfig(shellConfig(c, turboPausedNow).toBundle()) } }
+            }
+            override fun nintendoLayout(): Boolean = config?.nintendoLayout == true
+            override fun menuShown(slot: Int) {
+                bridge?.let { b -> runCatching { b.setQuickMenuSlot(slot) } }
+            }
+        })
+    }
+
+    private fun openQuickMenu(slot: Int) {
+        if (!_running.value) return
+        if (!quickMenu.show(slot)) {
+            android.widget.Toast.makeText(this, getString(R.string.quick_menu_no_permission), android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Capture button events from the shell (main thread): toasts, the recording notification, the media scan. */
+    private fun captureEvent(event: Int, detail: String) {
+        val nm = getSystemService(NotificationManager::class.java)
+        fun toast(text: String) = android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT).show()
+        when (event) {
+            0 -> toast(getString(R.string.capture_screenshot_toast))
+            1 -> {
+                nm.createNotificationChannel(NotificationChannel(CAPTURE_CHANNEL, getString(R.string.notif_channel_capture), NotificationManager.IMPORTANCE_LOW))
+                val stop = PendingIntent.getService(
+                    this, 6, Intent(this, BridgeForegroundService::class.java).setAction(ACTION_STOP_RECORDING),
+                    PendingIntent.FLAG_IMMUTABLE,
+                )
+                nm.notify(
+                    RECORDING_NOTIFICATION,
+                    Notification.Builder(this, CAPTURE_CHANNEL).setSmallIcon(R.drawable.ic_gamepad)
+                        .setContentTitle(getString(R.string.capture_recording_title))
+                        .setContentText(getString(R.string.capture_recording_text))
+                        .setOngoing(true).setUsesChronometer(true).setShowWhen(true).setWhen(System.currentTimeMillis())
+                        .addAction(Notification.Action.Builder(null, getString(R.string.capture_recording_stop), stop).build())
+                        .build(),
+                )
+            }
+            2 -> {
+                nm.cancel(RECORDING_NOTIFICATION)
+                val files = detail.lines().filter { it.isNotBlank() }
+                if (files.isNotEmpty()) {
+                    android.media.MediaScannerConnection.scanFile(this, files.toTypedArray(), null, null)
+                    toast(getString(R.string.capture_saved_toast))
+                }
+            }
+            3 -> {
+                nm.cancel(RECORDING_NOTIFICATION)
+                toast(getString(R.string.capture_failed_toast, detail))
+            }
         }
     }
 
@@ -513,7 +629,7 @@ class BridgeForegroundService : Service() {
             }
             ProfileSwitch.UPDATE -> {
                 config = applied.copy(remap = target.remap)
-                runCatching { b.updateConfig(config!!.toBundle()) }
+                runCatching { b.updateConfig(shellConfig(config!!, turboPausedNow).toBundle()) }
                 log(getString(R.string.notif_app_profile, appLabel, profileLabel))
             }
         }
@@ -569,8 +685,13 @@ class BridgeForegroundService : Service() {
                 prefs.getInt("cursor", 0),
             ) { name -> remaps.firstOrNull { it.name == name }?.text }
             config = merged
-            bridge?.let { b -> runCatching { b.updateConfig(merged.toBundle()) } }
+            padLights?.enabled = merged.padLights
+            bridge?.let { b -> runCatching { b.updateConfig(shellConfig(merged, turboPausedNow).toBundle()) } }
             if (_running.value) getSystemService(NotificationManager::class.java).notify(1, buildNotification())
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_STOP_RECORDING) {
+            bridge?.let { b -> runCatching { b.stopScreenRecording() } }
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_STOP) {
@@ -584,6 +705,8 @@ class BridgeForegroundService : Service() {
         switch2 = null
         jc1Leds?.close()
         jc1Leds = if (c.switch1) JoyCon1Leds(this) else null
+        padLights?.close()
+        padLights = if (c.gamepads) DualSenseLights(this, c.padLights) else null
         config = c
         appRulePackage = null
         _running.value = true
@@ -625,7 +748,7 @@ class BridgeForegroundService : Service() {
             decodeAppRules(prefs.getString(APP_RULES_KEY, "") ?: ""), appRulePackage, prefs.getInt("cursor", 0),
         ) { name -> remaps.firstOrNull { it.name == name }?.text }
         config = c
-        bridge?.let { b -> runCatching { b.updateConfig(c.toBundle()) } }
+        bridge?.let { b -> runCatching { b.updateConfig(shellConfig(c, turboPausedNow).toBundle()) } }
         getSystemService(NotificationManager::class.java).notify(1, buildNotification())
     }
 
@@ -758,6 +881,12 @@ class BridgeForegroundService : Service() {
         switch2 = null
         jc1Leds?.close()
         jc1Leds = null
+        padLights?.close()
+        padLights = null
+        if (quickMenu.shown) quickMenu.close()
+        touchPaused.clear()
+        turboPausedNow = false
+        getSystemService(NotificationManager::class.java).cancel(RECORDING_NOTIFICATION)
         bridge?.let { b -> Thread { runCatching { b.stop() } }.start() }
         if (bridge != null || config != null) {
             runCatching { Shizuku.unbindUserService(userServiceArgs, connection, true) }

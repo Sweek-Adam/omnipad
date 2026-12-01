@@ -14,4 +14,15 @@ interface IBridgeCallback {
     // Rumble for a real controller the shell may not write to (Samsung): the app vibrates Android input device
     // [deviceId] (0/0 = stop).
     oneway void onPadRumble(int deviceId, int strong, int weak);
+    // Capture button (lot C): 0 screenshot taken, 1 recording started, 2 recording stopped ([detail] = the files, one
+    // per line), 3 recording failed ([detail] = why).
+    oneway void onCapture(int event, String detail);
+    // Long press on Home: open the quick menu for player [slot] (the app answers with IBridge.setQuickMenuSlot).
+    oneway void onQuickMenu(int slot);
+    // A key for the open quick menu (shell.MENU_UP..MENU_BACK).
+    oneway void onQuickMenuKey(int key);
+    // Sleep: disconnect the Joy-Con 2 of [side] (0 = left, 1 = right), unused for [minutes].
+    oneway void onSleep(int side, int minutes);
+    // PlayStation controller lights: Android input device [deviceId] shows player [player].
+    oneway void onPadLights(int deviceId, int player);
 }

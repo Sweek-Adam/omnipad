@@ -145,6 +145,14 @@ fun SettingsScreen(
                     else stringResource(R.string.settings_auto_stop_after, app.autoStop)),
                 onOpen,
             )
+            val buttonsOn = remember(app.prefsVersion) {
+                buttonsOptionsOn(context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE).all)
+            }
+            PageRow(
+                SettingsPage.BUTTONS,
+                if (buttonsOn == 0) stringResource(R.string.buttons_summary_off) else stringResource(R.string.buttons_summary_count, buttonsOn),
+                onOpen,
+            )
             PageRow(
                 SettingsPage.LEDS,
                 stringResource(if (saved.homeRing) R.string.card_leds_summary_on else R.string.card_leds_summary_off),

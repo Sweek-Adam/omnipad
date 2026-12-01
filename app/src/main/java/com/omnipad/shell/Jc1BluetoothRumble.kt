@@ -46,10 +46,13 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
     private val wanted = HashMap<String, Pair<Int, Int>>() // target (address, or "L" / "R") → strong, weak
     private val tail = HashMap<String, Int>() // silent packets still to send after a stop
     private val ring = HashMap<String, Boolean>() // target → Home ring state still to send
+    private val disconnects = HashSet<String>() // addresses to disconnect (sleep), with their result callback
+    private val disconnectDone = HashMap<String, (Boolean) -> Unit>()
     @Volatile private var stopped = false
     @Volatile private var thread: Thread? = null
     private var proxy: BluetoothProfile? = null
     private var send: Method? = null
+    private var hidDisconnect: Method? = null
     private var counter = 0
     private val enabled = HashSet<String>()
 
@@ -75,6 +78,21 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
         start()
     }
 
+    /**
+     * Disconnects the Bluetooth HID controller at [address] (any one Android's HID host knows: Joy-Con 1, DualSense,
+     * Xbox…) through the hidden BluetoothHidHost.disconnect; [done] gets whether it was found and asked.
+     */
+    fun disconnect(address: String, done: (Boolean) -> Unit) {
+        if (stopped) { done(false); return }
+        synchronized(lock) {
+            val a = address.uppercase()
+            disconnects += a
+            disconnectDone[a] = done
+            lock.notifyAll()
+        }
+        start()
+    }
+
     private fun start() {
         if (thread == null) synchronized(this) {
             if (thread == null) thread = Thread(::run, "jc1-bluetooth").apply { isDaemon = true; start() }
@@ -87,11 +105,21 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
     }
 
     private fun run() {
-        if (!connect()) return
+        if (!connect()) {
+            val pending = synchronized(lock) { disconnectDone.values.toList().also { disconnectDone.clear(); disconnects.clear() } }
+            pending.forEach { it(false) }
+            return
+        }
         while (!stopped) {
             val snap = synchronized(lock) { HashMap(wanted) }
             val rings = synchronized(lock) { HashMap(ring).also { ring.clear() } }
+            val leaving = synchronized(lock) { disconnects.associateWith { disconnectDone.remove(it) }.also { disconnects.clear() } }
             val joyCons = connectedJoyCons()
+            for ((address, done) in leaving) {
+                val device = joyCons.firstOrNull { it.first.address.equals(address, ignoreCase = true) }?.first
+                val ok = device != null && runCatching { hidDisconnect?.invoke(proxy, device) as? Boolean ?: true }.getOrDefault(false)
+                done?.invoke(ok)
+            }
             for ((target, on) in rings) joyCons.filter { matches(it, target) }.forEach { sendRing(it.first, on) }
             for ((target, level) in snap) {
                 val (s, w) = level
@@ -101,7 +129,8 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
                 joyCons.filter { matches(it, target) }.forEach { send(it.first, if (active) s else 0, if (active) w else 0) }
             }
             synchronized(lock) {
-                val idle = wanted.values.all { it.first <= 0 && it.second <= 0 } && tail.values.all { it == 0 } && ring.isEmpty()
+                val idle = wanted.values.all { it.first <= 0 && it.second <= 0 } && tail.values.all { it == 0 } && ring.isEmpty() &&
+                    disconnects.isEmpty()
                 if (!stopped) lock.wait(if (idle) 0 else 50)
             }
         }
@@ -158,6 +187,7 @@ class Jc1BluetoothRumble(private val log: (String) -> Unit) {
             override fun onServiceConnected(profile: Int, p: BluetoothProfile) {
                 proxy = p
                 send = p.javaClass.getMethod("sendData", BluetoothDevice::class.java, String::class.java)
+                hidDisconnect = runCatching { p.javaClass.getMethod("disconnect", BluetoothDevice::class.java) }.getOrNull()
                 ready.countDown()
             }
             override fun onServiceDisconnected(profile: Int) { proxy = null }

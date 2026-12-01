@@ -9,6 +9,12 @@ object ShellText {
     @Volatile var lang: String = "en"
 
     private val en = mapOf(
+        "record_started" to "Screen recording started",
+        "record_stopped" to "Screen recording saved (%1\$d file(s)) in Movies/OmniPad",
+        "record_failed" to "Screen recording failed (%1\$s)",
+        "sleep_done" to "Put to sleep: %1\$s (unused for %2\$d min)",
+        "sleep_failed" to "Could not put %1\$s to sleep (unused for %2\$d min)",
+        "sleep_not_bluetooth" to "%1\$s is not a Bluetooth controller: it cannot be put to sleep",
         "native_missing" to "Error: native library not found (%1\$s)",
         "jc1_rumble_unavailable" to "Joy-Con 1 rumble over Bluetooth unavailable (%1\$s)",
         "rumble_refused" to "%1\$s refused the rumble (error %2\$d)",
@@ -40,6 +46,12 @@ object ShellText {
     )
 
     private val fr = mapOf(
+        "record_started" to "Enregistrement de l'écran démarré",
+        "record_stopped" to "Enregistrement de l'écran sauvegardé (%1\$d fichier(s)) dans Movies/OmniPad",
+        "record_failed" to "Enregistrement de l'écran impossible (%1\$s)",
+        "sleep_done" to "Mise en veille : %1\$s (inutilisée depuis %2\$d min)",
+        "sleep_failed" to "Impossible de mettre %1\$s en veille (inutilisée depuis %2\$d min)",
+        "sleep_not_bluetooth" to "%1\$s n'est pas une manette Bluetooth : pas de mise en veille possible",
         "native_missing" to "Erreur : bibliothèque native introuvable (%1\$s)",
         "jc1_rumble_unavailable" to "Vibration Bluetooth des Joy-Con 1 indisponible (%1\$s)",
         "rumble_refused" to "%1\$s refuse la vibration (erreur %2\$d)",
@@ -71,6 +83,12 @@ object ShellText {
     )
 
     private val ar = mapOf(
+        "record_started" to "بدأ تسجيل الشاشة",
+        "record_stopped" to "تم حفظ تسجيل الشاشة (%1\$d ملف) في \u2066Movies/OmniPad\u2069",
+        "record_failed" to "تعذّر تسجيل الشاشة (%1\$s)",
+        "sleep_done" to "وضع السكون: %1\$s (غير مستخدمة منذ %2\$d دقيقة)",
+        "sleep_failed" to "تعذّر وضع %1\$s في السكون (غير مستخدمة منذ %2\$d دقيقة)",
+        "sleep_not_bluetooth" to "\u200F%1\$s ليست وحدة تحكم Bluetooth: لا يمكن وضعها في السكون",
         "native_missing" to "خطأ: لم يُعثر على المكتبة الأصلية (%1\$s)",
         "jc1_rumble_unavailable" to "اهتزاز Joy-Con 1 عبر Bluetooth غير متاح (%1\$s)",
         "rumble_refused" to "رفض %1\$s الاهتزاز (الخطأ %2\$d)",

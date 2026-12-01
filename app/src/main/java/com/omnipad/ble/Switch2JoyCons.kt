@@ -78,6 +78,19 @@ class Switch2JoyCons(
         main.post { links.getOrNull(side)?.setPlayer(player) }
     }
 
+    /**
+     * Sleep of an unused Joy-Con 2 ([minutes] without input): disconnected like a lost link, then not reconnected for
+     * a while (it only comes back from its sync button anyway).
+     */
+    fun disconnect(side: Int, minutes: Int) {
+        main.post {
+            if (links.getOrNull(side) == null) return@post
+            log(str(R.string.ble_sleep, sideName(side), minutes))
+            linkLost(side, true)
+            retryAt[side] = System.currentTimeMillis() + SLEEP_RETRY_MS
+        }
+    }
+
     /** Battery percent per side key ("L:jc2", "R:jc2") of connected Joy-Con 2. */
     fun batteries(): Map<String, Int> = links.mapIndexedNotNull { i, l ->
         l?.battery?.let { (if (i == 0) "L:jc2" else "R:jc2") to it }
@@ -374,6 +387,7 @@ class Switch2JoyCons(
 
     companion object {
         private const val NINTENDO_COMPANY_ID = 0x0553
+        private const val SLEEP_RETRY_MS = 10_000L
         private const val PID_LEFT = 0x2067
         private const val PID_RIGHT = 0x2066
         private val INPUT_NOTIFY = UUID.fromString("ab7de9be-89fe-49ad-828f-118f09df7fd2")

@@ -88,6 +88,11 @@ class AppState(private val context: Context, private val onStartRequest: (Bridge
             holdButtons = prefInt(p, ConfigStore.HOLD_BUTTONS, 0),
             oneHand = prefInt(p, ConfigStore.ONE_HAND, 0),
             macros = prefString(p, ConfigStore.MACROS, ""),
+            captureButton = prefBool(p, ConfigStore.CAPTURE_BUTTON, false),
+            quickMenu = prefBool(p, ConfigStore.QUICK_MENU, false),
+            androidNav = prefBool(p, ConfigStore.ANDROID_NAV, false),
+            sleepMinutes = prefInt(p, ConfigStore.SLEEP_MINUTES, 0),
+            padLights = prefBool(p, ConfigStore.PAD_LIGHTS, true),
         )
     }
 

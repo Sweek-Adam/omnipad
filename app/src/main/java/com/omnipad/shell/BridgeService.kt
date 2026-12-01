@@ -96,8 +96,16 @@ class BridgeService : IBridge.Stub() {
         h.setMotionAxes(MotionAxes.parse(c.motionAxes))
         h.setStickCals(StickCals.parse(c.stickCals))
         homeRing = c.homeRing
+        padLightsSent.clear()
+        specials = c
+        h.familyOf = { reader?.families()?.get(it) }
+        h.setSpecials(c.captureButton, c.quickMenu, c.androidNav, c.sleepMinutes)
+        h.setQuickMenuSlot(menuSlot)
+        h.onAction = { a -> actions.execute { runCatching { handle(a) } } }
+        startNavPoll()
         h.onPlayer = { key, slot ->
             when {
+                key.startsWith("F:") -> if (padLightsSent.put(key, slot) != slot) actions.execute { sendPadLights(key, slot) }
                 key.endsWith(":jc2") -> runCatching { callback?.onPlayerLed(if (key.startsWith("L:")) 0 else 1, slot) }
                 key.contains(":jc1:") -> {
                     if (key.startsWith("R:")) jc1Rumble.homeRing(reader?.btAddress(key), homeRing)
@@ -133,7 +141,127 @@ class BridgeService : IBridge.Stub() {
     @Synchronized
     override fun stop() {
         touch.stop() // fingers up and touchscreen gone; the next start sends the layouts again
+        recorder.stop() // the MP4 is finished before the service may go away
+        menuSlot = 0
         stopInternal()
+    }
+
+    // ---- Special buttons (lot C) ----
+
+    /** Runs what the hub asks for, off the hub lock and the reader thread (spawning `input` costs a VM start). */
+    private val actions = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "hub-actions").apply { isDaemon = true } }
+
+    /** Settings of the last start / update (capture, quick menu, navigation, sleep delay). */
+    @Volatile private var specials = BridgeConfig()
+
+    /** Player whose quick menu the app shows (0 = none); kept for a hub created later (type change from the menu). */
+    @Volatile private var menuSlot = 0
+
+    /** Player last shown on each PlayStation controller's lights, so they are sent only on a change. */
+    private val padLightsSent = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    private val recorder = ScreenRecorder(
+        onStarted = {
+            log(ShellText.t("record_started"))
+            runCatching { callback?.onCapture(1, "") }
+        },
+        onStopped = { files ->
+            log(ShellText.t("record_stopped", files.size))
+            runCatching { callback?.onCapture(2, files.joinToString("\n")) }
+        },
+        onFailed = { why ->
+            log(ShellText.t("record_failed", why))
+            runCatching { callback?.onCapture(3, why) }
+        },
+    )
+
+    private fun handle(a: HubAction) {
+        when (a) {
+            HubAction.Screenshot -> if (run("input", "keyevent", "120")) runCatching { callback?.onCapture(0, "") }
+            HubAction.RecordToggle -> recorder.toggle()
+            is HubAction.QuickMenu -> runCatching { callback?.onQuickMenu(a.slot) }
+            is HubAction.MenuKey -> runCatching { callback?.onQuickMenuKey(a.key) }
+            HubAction.NavHome -> run("input", "keyevent", "3")
+            is HubAction.NavScroll -> {
+                val g = DisplayGeometry.read() ?: return
+                val (w, h) = if (g.rotation and 1 == 1) g.naturalH to g.naturalW else g.naturalW to g.naturalH
+                val s = navSwipe(a.rx, a.ry, w, h) ?: return
+                run("input", "swipe", s[0].toString(), s[1].toString(), s[2].toString(), s[3].toString(), "200")
+            }
+            is HubAction.Sleep -> sleep(a.keys)
+        }
+    }
+
+    /** Runs a short shell command; true when it ended well within 5 s. */
+    private fun run(vararg cmd: String): Boolean = runCatching {
+        val p = ProcessBuilder(*cmd).redirectErrorStream(true).start()
+        p.outputStream.close()
+        if (!p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) { p.destroyForcibly(); false } else p.exitValue() == 0
+    }.getOrDefault(false)
+
+    /** Sleep of a whole idle player: Joy-Con 2 by the app (BLE), the others through Android's Bluetooth HID host. */
+    private fun sleep(keys: List<String>) {
+        val minutes = specials.sleepMinutes
+        val names = reader?.names().orEmpty()
+        for (key in keys) {
+            val label = names[key] ?: key.substringBeforeLast(':')
+            when {
+                key.endsWith(":jc2") -> {
+                    log(ShellText.t("sleep_done", label, minutes))
+                    runCatching { callback?.onSleep(if (key.startsWith("L:")) 0 else 1, minutes) }
+                }
+                else -> {
+                    val address = reader?.btAddress(key)
+                    if (address == null) { log(ShellText.t("sleep_not_bluetooth", label)); continue }
+                    jc1Rumble.disconnect(address) { ok -> log(ShellText.t(if (ok) "sleep_done" else "sleep_failed", label, minutes)) }
+                }
+            }
+        }
+    }
+
+    /** PlayStation controller [key] shows player [slot] on its lights (the app drives them through Android). */
+    private fun sendPadLights(key: String, slot: Int) {
+        if (reader?.families()?.get(key) != "playstation") return
+        val id = padIds[key] ?: reader?.padIdentity(key)
+            ?.let { AndroidInputIds.forPad(it.name, it.vendor, it.product, it.btAddress.orEmpty()) }
+            ?.also { padIds[key] = it }
+            ?: return
+        runCatching { callback?.onPadLights(id, slot) }
+    }
+
+    @Volatile private var navThread: Thread? = null
+    @Volatile private var homePackages: Set<String>? = null
+
+    /** Every second while "Android navigation" is on: is the app in front the home screen or the system UI? */
+    private fun startNavPoll() {
+        if (navThread != null) return
+        navThread = Thread({
+            while (true) {
+                try { Thread.sleep(1000) } catch (_: InterruptedException) { break }
+                val h = hub ?: continue
+                h.navContext = specials.androidNav && runCatching { ForegroundApp.packageName() in homes() }.getOrDefault(false)
+            }
+        }, "nav-poll").apply { isDaemon = true; start() }
+    }
+
+    /** Default home app (resolved once it answers) and the system UI. */
+    private fun homes(): Set<String> {
+        homePackages?.let { return it }
+        val out = processOutput(
+            listOf("cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME"),
+            5000,
+        )?.toString(Charsets.UTF_8) ?: return setOf(SYSTEM_UI)
+        val home = parseHomePackage(out) ?: return setOf(SYSTEM_UI)
+        return setOf(home, SYSTEM_UI).also { homePackages = it }
+    }
+
+    override fun setQuickMenuSlot(slot: Int) {
+        menuSlot = slot
+        hub?.setQuickMenuSlot(slot)
+    }
+
+    override fun stopScreenRecording() {
+        Thread { recorder.stop() }.start()
     }
 
     /** Ordered teardown: no more rumble reports, controllers silenced, readers stopped, devices destroyed. */
@@ -216,6 +344,7 @@ class BridgeService : IBridge.Stub() {
 
     private companion object {
         const val SCREENCAP_TIMEOUT_MS = 10_000L
+        const val SYSTEM_UI = "com.android.systemui"
     }
 
     override fun recenterGyro() {
@@ -239,6 +368,8 @@ class BridgeService : IBridge.Stub() {
         hub?.setRemap(Remap.parse(c.remap))
         hub?.setMotionAxes(MotionAxes.parse(c.motionAxes))
         hub?.setStickCals(StickCals.parse(c.stickCals))
+        specials = c
+        hub?.setSpecials(c.captureButton, c.quickMenu, c.androidNav, c.sleepMinutes)
         if (c.homeRing != homeRing) {
             homeRing = c.homeRing
             setHomeRings(homeRing)
@@ -364,6 +495,7 @@ class BridgeService : IBridge.Stub() {
 
     override fun destroy() {
         touch.stop()
+        recorder.stop()
         stopInternal()
         exitProcess(0)
     }

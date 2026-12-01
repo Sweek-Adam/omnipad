@@ -57,7 +57,15 @@ val SETTINGS_SPEC: Map<String, PrefSpec> = mapOf(
     APP_RULES_KEY to PrefSpec.StringPref,
     TOUCH_LAYOUTS_KEY to PrefSpec.StringPref,
     BatteryReminder.PREF to PrefSpec.BoolPref,
+    ConfigStore.CAPTURE_BUTTON to PrefSpec.BoolPref,
+    ConfigStore.QUICK_MENU to PrefSpec.BoolPref,
+    ConfigStore.ANDROID_NAV to PrefSpec.BoolPref,
+    ConfigStore.SLEEP_MINUTES to PrefSpec.IntPref { it in SLEEP_CHOICES },
+    ConfigStore.PAD_LIGHTS to PrefSpec.BoolPref,
 )
+
+/** "Put to sleep after…" choices, in minutes (0 = never). */
+val SLEEP_CHOICES = listOf(0, 5, 10, 15, 30)
 
 /** [key] from [prefs] if it has the expected type and an allowed value, else [default]. */
 fun prefInt(prefs: Map<String, Any?>, key: String, default: Int): Int =
@@ -105,5 +113,10 @@ fun configFromPrefs(prefs: Map<String, Any?>, remap: String, lang: String): Brid
         holdButtons = prefInt(prefs, ConfigStore.HOLD_BUTTONS, 0),
         oneHand = prefInt(prefs, ConfigStore.ONE_HAND, 0),
         macros = prefString(prefs, ConfigStore.MACROS, ""),
+        captureButton = prefBool(prefs, ConfigStore.CAPTURE_BUTTON, false),
+        quickMenu = prefBool(prefs, ConfigStore.QUICK_MENU, false),
+        androidNav = prefBool(prefs, ConfigStore.ANDROID_NAV, false),
+        sleepMinutes = prefInt(prefs, ConfigStore.SLEEP_MINUTES, 0),
+        padLights = prefBool(prefs, ConfigStore.PAD_LIGHTS, true),
     )
 }

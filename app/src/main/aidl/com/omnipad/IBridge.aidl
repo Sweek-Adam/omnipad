@@ -65,6 +65,10 @@ interface IBridge {
     boolean startMacroRecording(int slot) = 25;
     /** Ends the recording: its steps ("t:buttons,…", shell.encodeMacroSteps), "" when nothing was pressed. */
     String stopMacroRecording() = 26;
+    /** The quick menu is open for player [slot] (0 = closed): that player's pad is muted, its keys go to the menu. */
+    oneway void setQuickMenuSlot(int slot) = 27;
+    /** Stops the screen recording (notification action). */
+    oneway void stopScreenRecording() = 28;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }
