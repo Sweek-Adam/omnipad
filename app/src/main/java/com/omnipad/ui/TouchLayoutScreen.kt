@@ -150,6 +150,7 @@ private fun markerLabel(c: TouchControl): String = when (c) {
 private fun controlName(c: TouchControl): String = when (c) {
     TouchControl.LEFT_STICK -> stringResource(R.string.touch_control_left_stick)
     TouchControl.RIGHT_STICK -> stringResource(R.string.touch_control_right_stick)
+    TouchControl.GYRO_CAM -> stringResource(R.string.touch_control_gyro_cam)
     else -> markerLabel(c)
 }
 
@@ -288,7 +289,16 @@ fun TouchLayoutScreen(initialPkg: String?, onBack: () -> Unit) {
                             Text(stringResource(R.string.common_delete))
                         }
                     }
-                    if (c.isStick) {
+                    if (c == TouchControl.GYRO_CAM) {
+                        Text(stringResource(R.string.touch_gyro_activation), style = MaterialTheme.typography.bodyMedium)
+                        ChoiceChips(
+                            com.omnipad.shell.GYRO_CAM_ACTIVATIONS, p.activation,
+                            label = { if (it == 0) stringResource(R.string.touch_gyro_always) else com.omnipad.shell.Btn.describe(it) },
+                            onSelect = { a -> update(c) { it.copy(activation = a) } },
+                        )
+                        Hint(stringResource(R.string.touch_gyro_hint))
+                    }
+                    if (c.hasArea) {
                         Text(
                             stringResource(R.string.touch_editor_radius, (p.radius * 100).roundToInt()),
                             style = MaterialTheme.typography.bodyMedium,
@@ -310,7 +320,7 @@ fun TouchLayoutScreen(initialPkg: String?, onBack: () -> Unit) {
                         AssistChip(
                             enabled = !full,
                             onClick = {
-                                points += TouchPoint(c, 0.5f, 0.5f, if (c.isStick) DEFAULT_STICK_RADIUS else 0f)
+                                points += TouchPoint(c, 0.5f, 0.5f, if (c.hasArea) DEFAULT_STICK_RADIUS else 0f)
                                 selected = c
                             },
                             label = { Text(controlName(c)) },
@@ -344,7 +354,7 @@ private fun LayoutCanvas(
             val side = minOf(w, h)
             if (image != null) Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             Canvas(Modifier.fillMaxSize()) {
-                for (p in points) if (p.control.isStick) {
+                for (p in points) if (p.control.hasArea) {
                     val color = if (p.control == selected) accent else Color.White
                     drawCircle(color.copy(alpha = 0.25f), radius = p.radius * side, center = Offset(p.x * w, p.y * h))
                     drawCircle(color, radius = p.radius * side, center = Offset(p.x * w, p.y * h), style = Stroke(width = 3f))

@@ -37,6 +37,8 @@ class TouchInjector(
     private var active = false
     private var warnedOrientation: String? = null
     @Volatile private var running = false
+    /** Gyro camera sensitivity 1..10 (the gyro aim setting). */
+    @Volatile var gyroSensitivity = 5
     /** Bumped for each ticker thread, so a thread from before a stop never ticks alongside a new one. */
     @Volatile private var generation = 0
 
@@ -102,7 +104,11 @@ class TouchInjector(
         val st = state()
         val before = m.touching
         val events = if (st == null || st.size < 5) m.releaseAll()
-        else m.step(st[0], st[1], st[2], st[3], st[4], dt, TouchGeometry(dev.naturalW, dev.naturalH, g.rotation))
+        else m.step(
+            st[0], st[1], st[2], st[3], st[4], dt, TouchGeometry(dev.naturalW, dev.naturalH, g.rotation),
+            // liveState [10], [11]: pitch and yaw in hundredths of deg/s (0 when the motion is lost or stalled).
+            gyroPitch = st.getOrElse(10) { 0 } / 100f, gyroYaw = st.getOrElse(11) { 0 } / 100f, gyroSensitivity = gyroSensitivity,
+        )
         emit(events, before, m.touching)
         return true
     }

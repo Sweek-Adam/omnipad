@@ -536,6 +536,10 @@
     <string name="touch_editor_hint">اسحب علامة لنقلها، وانقر عليها لتحديدها. العصا اليسرى: عصا تحكم، يتحرك الإصبع داخل الدائرة. العصا اليمنى: سحب للكاميرا، ينزلق الإصبع داخل الدائرة ويبدأ من جديد من مركزها عند الحافة.</string>
     <string name="touch_control_left_stick">العصا اليسرى</string>
     <string name="touch_control_right_stick">العصا اليمنى</string>
+    <string name="touch_control_gyro_cam">كاميرا الجيروسكوب</string>
+    <string name="touch_gyro_activation">التفعيل: دائمًا، أو أثناء الضغط المطوّل على زر</string>
+    <string name="touch_gyro_always">دائمًا</string>
+    <string name="touch_gyro_hint">يوضع إصبع في هذه المنطقة وينزلق عند تدوير ذراع التحكم، ثم يعود إلى المركز عند بلوغ الحافة. يستخدم حساسية التصويب بالجيروسكوب وجيروسكوب ذراع التحكم.</string>
     <string name="type_switch1">Switch 1</string>
     <string name="type_switch2">Switch 2</string>
     <string name="type_compatible">متوافق</string>

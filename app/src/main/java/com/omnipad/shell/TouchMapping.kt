@@ -20,9 +20,13 @@ enum class TouchControl(val code: String, val button: Int) {
     /** Virtual joystick: finger at the centre, moved within the radius by the left stick. */
     LEFT_STICK("LS", 0),
     /** Camera drag: finger at the point, moved by the right stick's speed, re-placed at the edge of its area. */
-    RIGHT_STICK("RS", 0);
+    RIGHT_STICK("RS", 0),
+    /** Gyro camera: finger at the point, moved by the controller's rotation, re-placed at the edge of its area. */
+    GYRO_CAM("GC", 0);
 
     val isStick: Boolean get() = this == LEFT_STICK || this == RIGHT_STICK
+    /** Has an area (radius): the sticks and the gyro camera. */
+    val hasArea: Boolean get() = isStick || this == GYRO_CAM
 
     companion object {
         fun ofCode(code: String): TouchControl? = entries.firstOrNull { it.code == code }
@@ -31,9 +35,13 @@ enum class TouchControl(val code: String, val button: Int) {
 
 /**
  * One control on the screen. [x], [y] in 0..1 of the screen as shown at edit time (left / top = 0);
- * [radius] (sticks only) in 0..1 of the screen's shorter side.
+ * [radius] (controls with an area) in 0..1 of the screen's shorter side; [activation] (gyro camera only): the
+ * button that turns it on while held, 0 = always on (one of [GYRO_CAM_ACTIVATIONS]).
  */
-data class TouchPoint(val control: TouchControl, val x: Float, val y: Float, val radius: Float = 0f)
+data class TouchPoint(val control: TouchControl, val x: Float, val y: Float, val radius: Float = 0f, val activation: Int = 0)
+
+/** What can turn the gyro camera on: always (0), or while one of these buttons is held. */
+val GYRO_CAM_ACTIVATIONS = listOf(0, Btn.ZL, Btn.ZR, Btn.L, Btn.R)
 
 /** The controls of one app, placed on a screenshot taken at display rotation [rotation] (Surface.ROTATION_*, 0..3). */
 data class TouchLayout(val rotation: Int, val points: List<TouchPoint>)
@@ -54,7 +62,8 @@ fun encodeTouchLayout(layout: TouchLayout): String = buildString {
     for (p in layout.points.take(MAX_TOUCH_POINTS)) {
         append('|').append(p.control.code)
             .append(':').append(scaled(p.x)).append(':').append(scaled(p.y))
-        if (p.control.isStick) append(':').append(scaled(p.radius))
+        if (p.control.hasArea) append(':').append(scaled(p.radius))
+        if (p.control == TouchControl.GYRO_CAM && p.activation != 0) append(':').append(p.activation)
     }
 }
 
@@ -73,15 +82,20 @@ fun decodeTouchLayout(text: String): TouchLayout? {
     for (part in parts.drop(1)) {
         if (points.size >= MAX_TOUCH_POINTS) break
         val f = part.split(':')
-        if (f.size !in 3..4) continue
+        if (f.size !in 3..5) continue
         val control = TouchControl.ofCode(f[0]) ?: continue
+        // The fifth field: the gyro camera's activation button.
+        val activation = if (f.size == 5) {
+            if (control != TouchControl.GYRO_CAM) continue
+            f[4].toIntOrNull()?.takeIf { it in GYRO_CAM_ACTIVATIONS } ?: continue
+        } else 0
         fun frac(s: String) = s.toIntOrNull()?.takeIf { it in 0..SCALE }?.let { it.toFloat() / SCALE }
         val x = frac(f[1]) ?: continue
         val y = frac(f[2]) ?: continue
-        val r = if (f.size == 4) frac(f[3]) ?: continue else 0f
+        val r = if (f.size >= 4) frac(f[3]) ?: continue else 0f
         if (!seen.add(control)) continue
-        val radius = if (control.isStick) r.takeIf { it > 0f } ?: DEFAULT_STICK_RADIUS else 0f
-        points += TouchPoint(control, x, y, radius)
+        val radius = if (control.hasArea) r.takeIf { it > 0f } ?: DEFAULT_STICK_RADIUS else 0f
+        points += TouchPoint(control, x, y, radius, activation)
     }
     return TouchLayout(rotation, points)
 }
@@ -173,6 +187,26 @@ fun cameraStep(
     return (nx to ny) to inside
 }
 
+/** Gyro camera: rotation (degrees) moving the finger by one screen shorter side, at sensitivity 5. */
+const val GYRO_CAM_DEGREES_PER_SIDE = 90.0
+
+/**
+ * One gyro camera step: the finger moves with the controller's rotation for [dt] seconds, same directions as gyro
+ * aim ([pitchDps] top up → finger up, [yawDps] left turn → finger left), each axis still below
+ * [GYRO_AIM_DEADZONE_DPS]. [sensitivity] 1..10 scales it (5: [GYRO_CAM_DEGREES_PER_SIDE] per [sidePx]).
+ * Returns the new position and false once it left its area ([radius] around [anchor]).
+ */
+fun gyroDrag(
+    pos: Pair<Double, Double>, anchor: Pair<Double, Double>, radius: Double,
+    pitchDps: Float, yawDps: Float, sensitivity: Int, sidePx: Double, dt: Double,
+): Pair<Pair<Double, Double>, Boolean> {
+    val pxPerDegree = sidePx / GYRO_CAM_DEGREES_PER_SIDE * sensitivity.coerceIn(1, 10) / 5.0
+    fun axis(dps: Float) = if (kotlin.math.abs(dps) < GYRO_AIM_DEADZONE_DPS) 0.0 else -dps * pxPerDegree * dt
+    val nx = pos.first + axis(yawDps)
+    val ny = pos.second + axis(pitchDps)
+    return (nx to ny) to (hypot(nx - anchor.first, ny - anchor.second) <= radius)
+}
+
 /** One finger change; [x], [y] in natural touchscreen pixels. */
 data class TouchEvent(val slot: Int, val kind: Kind, val trackingId: Int = -1, val x: Int = 0, val y: Int = 0) {
     enum class Kind { DOWN, MOVE, UP }
@@ -200,7 +234,14 @@ class TouchMapper(val layout: TouchLayout) {
     /** True while at least one finger is down. */
     val touching: Boolean get() = fingers.any { it.down }
 
-    fun step(buttons: Int, lx: Int, ly: Int, rx: Int, ry: Int, dt: Double, g: TouchGeometry): List<TouchEvent> {
+    /**
+     * [gyroPitch], [gyroYaw]: the controller's rotation (deg/s, DualSense frame, drift removed) for the gyro camera,
+     * with [gyroSensitivity] 1..10.
+     */
+    fun step(
+        buttons: Int, lx: Int, ly: Int, rx: Int, ry: Int, dt: Double, g: TouchGeometry,
+        gyroPitch: Float = 0f, gyroYaw: Float = 0f, gyroSensitivity: Int = 5,
+    ): List<TouchEvent> {
         val out = ArrayList<TouchEvent>()
         val dw = g.displayW.toDouble()
         val dh = g.displayH.toDouble()
@@ -221,6 +262,12 @@ class TouchMapper(val layout: TouchLayout) {
                     if (!active(rx, ry)) { lift(i, f, out); continue }
                     if (!f.down) { place(i, f, px, py, g, out); continue }
                     val (pos, inside) = cameraStep(f.x to f.y, px to py, r, rx, ry, CAMERA_SPEED * side, dt)
+                    if (inside) move(i, f, pos.first, pos.second, g, out) else lift(i, f, out)
+                }
+                TouchControl.GYRO_CAM -> {
+                    if (p.activation != 0 && buttons and p.activation == 0) { lift(i, f, out); continue }
+                    if (!f.down) { place(i, f, px, py, g, out); continue }
+                    val (pos, inside) = gyroDrag(f.x to f.y, px to py, r, gyroPitch, gyroYaw, gyroSensitivity, side, dt)
                     if (inside) move(i, f, pos.first, pos.second, g, out) else lift(i, f, out)
                 }
                 else -> {

@@ -82,6 +82,7 @@ class BridgeService : IBridge.Stub() {
         h.setStickShapes(StickShapes.parse(c.stickShapes))
         h.setTurbo(c.turboButtons, c.turboRate)
         h.setGyroAim(c.gyroAimMode, c.gyroAimSensitivity)
+        touch.gyroSensitivity = c.gyroAimSensitivity
         h.setHold(c.holdButtons)
         h.setOneHand(c.oneHand)
         h.setMacros(decodeMacros(c.macros))
@@ -229,6 +230,7 @@ class BridgeService : IBridge.Stub() {
         hub?.setStickShapes(StickShapes.parse(c.stickShapes))
         hub?.setTurbo(c.turboButtons, c.turboRate)
         hub?.setGyroAim(c.gyroAimMode, c.gyroAimSensitivity)
+        touch.gyroSensitivity = c.gyroAimSensitivity
         hub?.setHold(c.holdButtons)
         hub?.setOneHand(c.oneHand)
         hub?.setMacros(decodeMacros(c.macros))

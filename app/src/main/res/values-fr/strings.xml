@@ -536,6 +536,10 @@
     <string name="touch_editor_hint">Faites glisser un repère pour le déplacer, touchez-le pour le sélectionner. Stick gauche : un joystick, le doigt bouge dans le cercle. Stick droit : un glissement de caméra, le doigt glisse dans le cercle et repart de son centre au bord.</string>
     <string name="touch_control_left_stick">Stick gauche</string>
     <string name="touch_control_right_stick">Stick droit</string>
+    <string name="touch_control_gyro_cam">Caméra gyroscope</string>
+    <string name="touch_gyro_activation">Activée : toujours, ou en maintenant un bouton</string>
+    <string name="touch_gyro_always">Toujours</string>
+    <string name="touch_gyro_hint">Un doigt est posé dans cette zone et glisse quand vous tournez la manette, puis revient au centre quand il atteint le bord. Utilise la sensibilité de la visée gyroscopique et le gyroscope de la manette.</string>
     <string name="type_switch1">Switch 1</string>
     <string name="type_switch2">Switch 2</string>
     <string name="type_compatible">Compatible</string>

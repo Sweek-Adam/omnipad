@@ -230,4 +230,63 @@ class TouchMappingTest {
         assertEquals(0, editorRotation(-1, 1080, 2400)) // portrait
         assertEquals(-1, editorRotation(-1, 0, 0)) // no screenshot
     }
+
+    // --- gyro camera ----------------------------------------------------------------------------------
+
+    @Test fun gyroCam_encodeDecode_withAndWithoutActivation() {
+        val always = TouchPoint(TouchControl.GYRO_CAM, 0.5f, 0.5f, 0.2f)
+        val onZl = TouchPoint(TouchControl.GYRO_CAM, 0.5f, 0.5f, 0.2f, activation = Btn.ZL)
+        assertEquals("1|GC:5000:5000:2000", encodeTouchLayout(TouchLayout(1, listOf(always))))
+        assertEquals("1|GC:5000:5000:2000:${Btn.ZL}", encodeTouchLayout(TouchLayout(1, listOf(onZl))))
+        assertEquals(listOf(onZl), decodeTouchLayout(encodeTouchLayout(TouchLayout(1, listOf(onZl))))!!.points)
+        assertEquals(listOf(always), decodeTouchLayout("1|GC:5000:5000:2000")!!.points)
+        // A fifth field is only for the gyro camera, and only a known activation button.
+        assertEquals(emptyList<TouchPoint>(), decodeTouchLayout("1|A:1:2:3:4|GC:5000:5000:2000:${Btn.A}")!!.points)
+        assertEquals(DEFAULT_STICK_RADIUS, decodeTouchLayout("1|GC:5000:5000")!!.points.single().radius)
+    }
+
+    @Test fun gyroDrag_leftTurnMovesLeft_topUpMovesUp_deadZoneHolds() {
+        val (left, _) = gyroDrag(500.0 to 500.0, 500.0 to 500.0, 400.0, 0f, 30f, 5, 1000.0, 0.1)
+        assertTrue(left.first < 500.0)
+        assertEquals(500.0, left.second, 1e-9)
+        val (up, _) = gyroDrag(500.0 to 500.0, 500.0 to 500.0, 400.0, 30f, 0f, 5, 1000.0, 0.1)
+        assertTrue(up.second < 500.0)
+        val (still, inside) = gyroDrag(500.0 to 500.0, 500.0 to 500.0, 400.0, 1f, -1f, 5, 1000.0, 0.1)
+        assertEquals(500.0 to 500.0, still)
+        assertTrue(inside)
+        // 90 degrees at sensitivity 5 = one shorter side; twice as far at 10.
+        val (one, _) = gyroDrag(0.0 to 0.0, 0.0 to 0.0, 1e9, 0f, -90f, 5, 1000.0, 1.0)
+        assertEquals(1000.0, one.first, 1e-6)
+        val (two, _) = gyroDrag(0.0 to 0.0, 0.0 to 0.0, 1e9, 0f, -90f, 10, 1000.0, 1.0)
+        assertEquals(2000.0, two.first, 1e-6)
+        assertFalse(gyroDrag(0.0 to 0.0, 0.0 to 0.0, 10.0, 0f, -90f, 5, 1000.0, 1.0).second)
+    }
+
+    @Test fun gyroCam_followsTheActivationButton() {
+        val g = TouchGeometry(1001, 2001, 0)
+        val m = TouchMapper(TouchLayout(0, listOf(TouchPoint(TouchControl.GYRO_CAM, 0.5f, 0.5f, 0.3f, activation = Btn.ZL))))
+        assertEquals(emptyList<TouchEvent>(), m.step(0, 0, 0, 0, 0, 0.01, g, gyroPitch = 0f, gyroYaw = 50f))
+        val down = m.step(Btn.ZL, 0, 0, 0, 0, 0.01, g, gyroPitch = 0f, gyroYaw = 50f).single()
+        assertEquals(TouchEvent.Kind.DOWN, down.kind)
+        val move = m.step(Btn.ZL, 0, 0, 0, 0, 0.01, g, gyroPitch = 0f, gyroYaw = 50f).single()
+        assertTrue(move.x < down.x) // left turn: finger to the left
+        assertEquals(TouchEvent.Kind.UP, m.step(0, 0, 0, 0, 0, 0.01, g).single().kind)
+    }
+
+    @Test fun gyroCam_always_staysDownWhileStill_andIsPutBackAtTheEdge() {
+        val g = TouchGeometry(1001, 2001, 0)
+        val m = TouchMapper(TouchLayout(0, listOf(TouchPoint(TouchControl.GYRO_CAM, 0.5f, 0.5f, 0.05f))))
+        val down = m.step(0, 0, 0, 0, 0, 0.01, g).single()
+        assertEquals(emptyList<TouchEvent>(), m.step(0, 0, 0, 0, 0, 0.01, g))
+        var lifted = false
+        var replaced: TouchEvent? = null
+        repeat(50) {
+            for (e in m.step(0, 0, 0, 0, 0, 0.01, g, gyroPitch = 0f, gyroYaw = 200f)) {
+                if (e.kind == TouchEvent.Kind.UP) lifted = true
+                if (lifted && e.kind == TouchEvent.Kind.DOWN && replaced == null) replaced = e
+            }
+        }
+        assertTrue(lifted)
+        assertEquals(down.x to down.y, replaced!!.x to replaced!!.y)
+    }
 }

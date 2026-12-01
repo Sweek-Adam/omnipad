@@ -536,6 +536,10 @@
     <string name="touch_editor_hint">Drag a marker to move it, tap it to select it. Left stick: a joystick, the finger moves within the circle. Right stick: a camera drag, the finger slides inside the circle and starts again from its centre at the edge.</string>
     <string name="touch_control_left_stick">Left stick</string>
     <string name="touch_control_right_stick">Right stick</string>
+    <string name="touch_control_gyro_cam">Gyro camera</string>
+    <string name="touch_gyro_activation">On: always, or while a button is held</string>
+    <string name="touch_gyro_always">Always</string>
+    <string name="touch_gyro_hint">A finger is placed in this area and slides as you turn the controller, then goes back to the centre when it reaches the edge. Uses the sensitivity of gyro aim and the controller\'s gyroscope.</string>
     <string name="type_switch1">Switch 1</string>
     <string name="type_switch2">Switch 2</string>
     <string name="type_compatible">Compatible</string>

@@ -495,7 +495,8 @@ class VirtualPad(
      */
     @Synchronized
     fun liveState(): IntArray {
-        val m = lastMotionValue
+        // A stalled source (no sample for a while) shows no rotation: the gyro camera must not keep sliding.
+        val m = lastMotionValue?.let { if (aimFresh()) it else it.copy(gx = 0f, gy = 0f, gz = 0f) }
         fun c(v: Float?) = ((v ?: 0f) * 100).toInt()
         return live.copyOf() + intArrayOf(c(m?.ax), c(m?.ay), c(m?.az), c(m?.gx), c(m?.gy), c(m?.gz))
     }
