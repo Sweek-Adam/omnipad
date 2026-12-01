@@ -112,11 +112,14 @@ class BridgeService : IBridge.Stub() {
                 actions.execute { runCatching { handle(a) } }
             }
         }
-        h.onDisconnect = { key -> padLightsSent.remove(key); padIds.remove(key) }
+        h.onDisconnect = { key -> padLightsSent.forget(key); padIds.remove(key) }
         startNavPoll()
         h.onPlayer = { key, slot ->
             when {
-                key.startsWith("F:") -> if (padLightsSent.put(key, slot) != slot) actions.execute { sendPadLights(key, slot) }
+                // Recorded as sent only once it reached the controller: a later reroute retries (Android id not known yet).
+                key.startsWith("F:") -> if (padLightsSent.claim(key, slot)) actions.execute {
+                    if (!sendPadLights(key, slot)) padLightsSent.failed(key, slot)
+                }
                 key.endsWith(":jc2") -> runCatching { callback?.onPlayerLed(if (key.startsWith("L:")) 0 else 1, slot) }
                 key.contains(":jc1:") -> {
                     if (key.startsWith("R:")) jc1Rumble.homeRing(reader?.btAddress(key), homeRing)
@@ -172,7 +175,7 @@ class BridgeService : IBridge.Stub() {
     @Volatile private var menuSlot = 0
 
     /** Player last shown on each PlayStation controller's lights, so they are sent only on a change. */
-    private val padLightsSent = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val padLightsSent = LightsSent()
 
     private val recorder = ScreenRecorder(
         onStarted = {
@@ -234,13 +237,16 @@ class BridgeService : IBridge.Stub() {
     }
 
     /** PlayStation controller [key] shows player [slot] on its lights (the app drives them through Android). */
-    private fun sendPadLights(key: String, slot: Int) {
-        if (reader?.families()?.get(key) != "playstation") return
+    /** False when the lights could not be sent (Android id not resolved yet, no app): to retry later. */
+    private fun sendPadLights(key: String, slot: Int): Boolean {
+        val family = reader?.families()?.get(key) ?: return false
+        if (family != "playstation") return true // nothing to send, ever
         val id = padIds[key] ?: reader?.padIdentity(key)
             ?.let { AndroidInputIds.forPad(it.name, it.vendor, it.product, it.btAddress.orEmpty()) }
             ?.also { padIds[key] = it }
-            ?: return
-        runCatching { callback?.onPadLights(id, slot) }
+            ?: return false
+        val cb = callback ?: return false
+        return runCatching { cb.onPadLights(id, slot) }.isSuccess
     }
 
     @Volatile private var navThread: Thread? = null

@@ -16,3 +16,21 @@ fun playerLedBits(player: Int, cumulative: Boolean): Int = when {
     player <= 8 -> SWITCH_5_TO_8[player - 5]
     else -> (player - 1) % 15 + 1
 }
+
+/**
+ * Player last shown on each controller's lights (PlayStation), so they are sent only on a change. A send that could
+ * not reach the controller (its Android id not resolved yet) is [failed]: the next [claim] of that player sends again.
+ */
+class LightsSent {
+    private val sent = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /** True when [key]'s lights must be sent for [slot] now. */
+    fun claim(key: String, slot: Int): Boolean = sent.put(key, slot) != slot
+
+    /** The send for [slot] did not reach the controller (a newer player's claim is kept). */
+    fun failed(key: String, slot: Int) { sent.remove(key, slot) }
+
+    fun forget(key: String) { sent.remove(key) }
+
+    fun clear() = sent.clear()
+}
