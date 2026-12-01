@@ -725,6 +725,7 @@
     <string name="automation_copy">Copier</string>
     <string name="automation_copied">Commande copiée</string>
     <string name="notif_automation_title">Démarrage d\'OmniPad demandé</string>
+    <string name="notif_automation_permission_text">Autorisation Bluetooth nécessaire : touchez pour ouvrir OmniPad</string>
     <string name="notif_automation_text">Touchez pour démarrer OmniPad</string>
     <string name="share_action">Partager</string>
     <string name="share_import">Importer</string>

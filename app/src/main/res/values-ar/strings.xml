@@ -725,6 +725,7 @@
     <string name="automation_copy">نسخ</string>
     <string name="automation_copied">تم نسخ الأمر</string>
     <string name="notif_automation_title">طُلب تشغيل OmniPad</string>
+    <string name="notif_automation_permission_text">إذن البلوتوث مطلوب: المس لفتح OmniPad</string>
     <string name="notif_automation_text">المس لتشغيل OmniPad</string>
     <string name="share_action">مشاركة</string>
     <string name="share_import">استيراد</string>

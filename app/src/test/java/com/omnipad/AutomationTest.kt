@@ -59,4 +59,11 @@ class AutomationTest {
             automationShellCommand("com.omnipad", ACTION_START, activity = true),
         )
     }
+
+    @Test fun start_withoutBluetoothPermissions_opensTheAppInsteadOfStarting() {
+        assertEquals(AutomationStart.START, automationStart(btPermissions = true, fromActivity = false))
+        assertEquals(AutomationStart.START, automationStart(btPermissions = true, fromActivity = true))
+        assertEquals(AutomationStart.OPEN_APP, automationStart(btPermissions = false, fromActivity = true))
+        assertEquals(AutomationStart.NOTIFY_OPEN_APP, automationStart(btPermissions = false, fromActivity = false))
+    }
 }

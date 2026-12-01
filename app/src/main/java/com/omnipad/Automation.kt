@@ -62,6 +62,21 @@ fun automationShellCommand(pkg: String, action: String, vararg extras: Pair<Stri
 private fun shellQuote(v: String): String =
     if (v.isNotEmpty() && v.all { it.isLetterOrDigit() || it in "._-" }) v else "'" + v.replace("'", "'\\''") + "'"
 
+/** What an automation START does. */
+enum class AutomationStart { START, OPEN_APP, NOTIFY_OPEN_APP }
+
+/**
+ * An automation START: the service starts in the foreground as a connected device, which Android 14+ refuses (a
+ * crash of the service) without the Bluetooth permissions. Then OmniPad opens instead, like from the tile, or,
+ * from a background broadcast (no activity start allowed), a notification opens it. Shizuku is not checked: in a
+ * process just started by the broadcast its binder arrives a moment later, and the service waits for it.
+ */
+fun automationStart(btPermissions: Boolean, fromActivity: Boolean): AutomationStart = when {
+    btPermissions -> AutomationStart.START
+    fromActivity -> AutomationStart.OPEN_APP
+    else -> AutomationStart.NOTIFY_OPEN_APP
+}
+
 /**
  * Runs an automation intent (receiver or activity). START follows the automatic start: when Android refuses a
  * foreground service started from the background (a broadcast), a notification offers to start; started from
@@ -76,6 +91,21 @@ fun runAutomation(context: Context, intent: Intent) {
     when (cmd) {
         AutomationCommand.Start -> {
             if (BridgeForegroundService.running.value) return
+            val bt = listOf(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT)
+                .all { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
+            when (automationStart(bt, context is android.app.Activity)) {
+                AutomationStart.START -> {}
+                AutomationStart.OPEN_APP -> {
+                    context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    return
+                }
+                AutomationStart.NOTIFY_OPEN_APP -> {
+                    AutoStartReceiver.notifyOpenApp(
+                        context, context.getString(R.string.notif_automation_title), context.getString(R.string.notif_automation_permission_text),
+                    )
+                    return
+                }
+            }
             val config = ConfigStore.load(context)
             try {
                 BridgeForegroundService.start(context, config, StartOrigin.AUTOMATION)

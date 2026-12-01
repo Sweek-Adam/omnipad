@@ -40,6 +40,24 @@ class AutoStartReceiver : BroadcastReceiver() {
     companion object {
         private const val CHANNEL = "autostart"
 
+        /** OmniPad cannot start yet (a permission is missing): a notification whose tap opens the app. */
+        fun notifyOpenApp(context: Context, title: String, text: String) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notif_channel_autostart), NotificationManager.IMPORTANCE_DEFAULT))
+            val open = PendingIntent.getActivity(
+                context, 3, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val n = android.app.Notification.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_gamepad)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(2, n)
+        }
+
         /** Android refused to start OmniPad from the background: a notification whose tap starts it. */
         fun notifyStart(context: Context, config: BridgeConfig, origin: StartOrigin, detail: String?, title: String, text: String) {
             val nm = context.getSystemService(NotificationManager::class.java)

@@ -725,6 +725,7 @@
     <string name="automation_copy">Copy</string>
     <string name="automation_copied">Command copied</string>
     <string name="notif_automation_title">OmniPad start requested</string>
+    <string name="notif_automation_permission_text">Bluetooth permission needed: tap to open OmniPad</string>
     <string name="notif_automation_text">Tap to start OmniPad</string>
     <string name="share_action">Share</string>
     <string name="share_import">Import</string>
