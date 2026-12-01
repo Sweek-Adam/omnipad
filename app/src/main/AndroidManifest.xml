@@ -83,6 +83,23 @@
             </intent-filter>
         </receiver>
 
+        <!-- The same automation commands as an invisible activity: may start OmniPad from the background. -->
+        <activity
+            android:name=".AutomationActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.omnipad.action.START" />
+                <action android:name="com.omnipad.action.STOP" />
+                <action android:name="com.omnipad.action.SET_TYPE" />
+                <action android:name="com.omnipad.action.SET_PROFILE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Evening battery reminder (OmniPad's own inexact alarm). -->
         <receiver
             android:name=".BatteryReminderReceiver"

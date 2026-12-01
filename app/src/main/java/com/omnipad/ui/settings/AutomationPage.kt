@@ -39,7 +39,10 @@ fun AutomationPage() {
     // A real profile name in the example when there is one, else "default".
     val profileExample = RemapStore.profiles(context).map { it.name }.firstOrNull { it != DEFAULT_PROFILE } ?: "default"
     SurfaceCard { Hint(stringResource(R.string.automation_intro, pkg)) }
-    CommandCard(stringResource(R.string.automation_start), automationShellCommand(pkg, ACTION_START), stringResource(R.string.automation_start_hint))
+    CommandCard(
+        stringResource(R.string.automation_start), automationShellCommand(pkg, ACTION_START, activity = true),
+        stringResource(R.string.automation_start_hint),
+    )
     CommandCard(stringResource(R.string.automation_stop), automationShellCommand(pkg, ACTION_STOP))
     CommandCard(stringResource(R.string.automation_set_type), automationShellCommand(pkg, ACTION_SET_TYPE, EXTRA_AUTOMATION_TYPE to "ps5"))
     CommandCard(

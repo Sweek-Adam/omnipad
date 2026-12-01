@@ -711,10 +711,10 @@
     <string name="notif_started_library">Démarré depuis Mes jeux</string>
     <string name="notif_started_automation">Démarré par une commande d\'automatisation</string>
     <string name="settings_automation">Automatisation</string>
-    <string name="about_automation_summary">Commandes pour Tasker, Modes et routines ou adb</string>
-    <string name="automation_intro">D\'autres applis peuvent piloter OmniPad avec ces diffusions. Dans Tasker : Envoyer intent, Cible Broadcast Receiver, Paquet %1$s, l\'action ci-dessous et son extra (type ou profile).</string>
+    <string name="about_automation_summary">Commandes pour Tasker ou adb</string>
+    <string name="automation_intro">D\'autres applis peuvent piloter OmniPad avec ces intents. Dans Tasker : Envoyer intent, Paquet %1$s, l\'action ci-dessous et son extra (type ou profile) ; Cible Activity pour Démarrer, Broadcast Receiver pour les autres.</string>
     <string name="automation_start">Démarrer OmniPad</string>
-    <string name="automation_start_hint">Android peut refuser un démarrage depuis l\'arrière-plan : OmniPad affiche alors une notification à toucher.</string>
+    <string name="automation_start_hint">Envoyé à une activité : Android permet ainsi de démarrer OmniPad. Envoyé en diffusion (AutomationReceiver), Android peut refuser et OmniPad affiche alors une notification à toucher.</string>
     <string name="automation_stop">Arrêter OmniPad</string>
     <string name="automation_set_type">Type de manette (type : xbox, ps5 ou switch)</string>
     <string name="automation_set_profile">Profil de boutons (profile : son nom, son numéro, ou default)</string>

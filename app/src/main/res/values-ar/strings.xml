@@ -711,10 +711,10 @@
     <string name="notif_started_library">بدأ من ألعابي</string>
     <string name="notif_started_automation">بدأ بأمر أتمتة</string>
     <string name="settings_automation">الأتمتة</string>
-    <string name="about_automation_summary">أوامر لـ Tasker أو الأوضاع والإجراءات الروتينية أو adb</string>
-    <string name="automation_intro">يمكن للتطبيقات الأخرى التحكم في OmniPad بهذه البثوث. في Tasker: إرسال Intent، الهدف Broadcast Receiver، الحزمة %1$s، الإجراء أدناه ومعامله (type أو profile).</string>
+    <string name="about_automation_summary">أوامر لـ Tasker أو adb</string>
+    <string name="automation_intro">يمكن للتطبيقات الأخرى التحكم في OmniPad بهذه الأوامر. في Tasker: إرسال Intent، الحزمة %1$s، الإجراء أدناه ومعامله (type أو profile)؛ الهدف Activity للتشغيل، وBroadcast Receiver للبقية.</string>
     <string name="automation_start">تشغيل OmniPad</string>
-    <string name="automation_start_hint">قد يرفض Android التشغيل من الخلفية: يعرض OmniPad حينها إشعارًا للمسه.</string>
+    <string name="automation_start_hint">يُرسل إلى نشاط: يسمح Android بتشغيل OmniPad بهذه الطريقة. إذا أُرسل كبث (AutomationReceiver)، قد يرفض Android ويعرض OmniPad حينها إشعارًا للمسه.</string>
     <string name="automation_stop">إيقاف OmniPad</string>
     <string name="automation_set_type">نوع وحدة التحكم (type: xbox أو ps5 أو switch)</string>
     <string name="automation_set_profile">ملف الأزرار (profile: اسمه أو رقمه أو default)</string>

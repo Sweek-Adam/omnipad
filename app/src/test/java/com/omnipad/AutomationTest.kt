@@ -51,4 +51,12 @@ class AutomationTest {
             automationShellCommand("com.omnipad", ACTION_START),
         )
     }
+
+    // START through the activity: Android lets an activity start a foreground service, not a background broadcast.
+    @Test fun startCommand_canTargetTheActivity() {
+        assertEquals(
+            "am start -a com.omnipad.action.START -n com.omnipad/.AutomationActivity",
+            automationShellCommand("com.omnipad", ACTION_START, activity = true),
+        )
+    }
 }

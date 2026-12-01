@@ -49,9 +49,13 @@ fun automationCommand(action: String?, type: String?, profile: String?, names: L
     else -> null
 }
 
-/** Shell command sending [action] (with string [extras]) to OmniPad's receiver in package [pkg], to copy. */
-fun automationShellCommand(pkg: String, action: String, vararg extras: Pair<String, String>): String = buildString {
-    append("am broadcast -a ").append(action).append(" -n ").append(pkg).append("/.AutomationReceiver")
+/**
+ * Shell command sending [action] (with string [extras]) to OmniPad in package [pkg], to copy: a broadcast to its
+ * receiver, or ([activity]) an activity start of its invisible [AutomationActivity].
+ */
+fun automationShellCommand(pkg: String, action: String, vararg extras: Pair<String, String>, activity: Boolean = false): String = buildString {
+    append(if (activity) "am start -a " else "am broadcast -a ").append(action).append(" -n ").append(pkg)
+        .append(if (activity) "/.AutomationActivity" else "/.AutomationReceiver")
     for ((k, v) in extras) append(" --es ").append(k).append(' ').append(shellQuote(v))
 }
 
@@ -59,32 +63,49 @@ private fun shellQuote(v: String): String =
     if (v.isNotEmpty() && v.all { it.isLetterOrDigit() || it in "._-" }) v else "'" + v.replace("'", "'\\''") + "'"
 
 /**
- * Receives the automation actions. START follows the automatic start: Android may refuse a foreground service
- * started from the background, a notification then offers to start. STOP, SET_TYPE and SET_PROFILE use the same
- * paths as the notification and the widgets (while stopped, the type and the profile are only saved).
+ * Runs an automation intent (receiver or activity). START follows the automatic start: when Android refuses a
+ * foreground service started from the background (a broadcast), a notification offers to start; started from
+ * [AutomationActivity] it is allowed. STOP, SET_TYPE and SET_PROFILE use the same paths as the notification and the
+ * widgets (while stopped, the type and the profile are only saved). Main thread.
  */
-class AutomationReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        val names = RemapStore.profiles(context).map { it.name }
-        val cmd = automationCommand(
-            intent.action, intent.getStringExtra(EXTRA_AUTOMATION_TYPE), intent.getStringExtra(EXTRA_AUTOMATION_PROFILE), names,
-        ) ?: return
-        when (cmd) {
-            AutomationCommand.Start -> {
-                if (BridgeForegroundService.running.value) return
-                val config = ConfigStore.load(context)
-                try {
-                    BridgeForegroundService.start(context, config, StartOrigin.AUTOMATION)
-                } catch (e: Exception) {
-                    AutoStartReceiver.notifyStart(
-                        context, config, StartOrigin.AUTOMATION, null,
-                        context.getString(R.string.notif_automation_title), context.getString(R.string.notif_automation_text),
-                    )
-                }
+fun runAutomation(context: Context, intent: Intent) {
+    val names = RemapStore.profiles(context).map { it.name }
+    val cmd = automationCommand(
+        intent.action, intent.getStringExtra(EXTRA_AUTOMATION_TYPE), intent.getStringExtra(EXTRA_AUTOMATION_PROFILE), names,
+    ) ?: return
+    when (cmd) {
+        AutomationCommand.Start -> {
+            if (BridgeForegroundService.running.value) return
+            val config = ConfigStore.load(context)
+            try {
+                BridgeForegroundService.start(context, config, StartOrigin.AUTOMATION)
+            } catch (e: Exception) {
+                AutoStartReceiver.notifyStart(
+                    context, config, StartOrigin.AUTOMATION, null,
+                    context.getString(R.string.notif_automation_title), context.getString(R.string.notif_automation_text),
+                )
             }
-            AutomationCommand.Stop -> if (BridgeForegroundService.running.value) BridgeForegroundService.stop(context)
-            is AutomationCommand.SetType -> BridgeForegroundService.setDefaultType(context, cmd.type)
-            is AutomationCommand.SetProfile -> BridgeForegroundService.setRemapProfile(context, cmd.name)
         }
+        AutomationCommand.Stop -> if (BridgeForegroundService.running.value) BridgeForegroundService.stop(context)
+        is AutomationCommand.SetType -> BridgeForegroundService.setDefaultType(context, cmd.type)
+        is AutomationCommand.SetProfile -> BridgeForegroundService.setRemapProfile(context, cmd.name)
+    }
+}
+
+/** The automation actions as broadcasts (Tasker "Send Intent" to a broadcast receiver, `am broadcast`). */
+class AutomationReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = runAutomation(context, intent)
+}
+
+/**
+ * The same actions as an invisible activity (Tasker "Send Intent" to an activity, `am start`, or any app that can
+ * open an activity): an activity in front may start OmniPad's foreground service, which a background broadcast
+ * often may not on Android 12 and later.
+ */
+class AutomationActivity : android.app.Activity() {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        runAutomation(this, intent)
+        finish()
     }
 }
