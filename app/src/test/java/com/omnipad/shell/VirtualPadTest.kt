@@ -403,6 +403,29 @@ class VirtualPadTest {
         assertEquals(0, sent(h, Native.EV_KEY, south).last())
     }
 
+    @Test
+    fun macro_playsOnTheTicker_andItsTriggerNeverReachesTheGame() {
+        val p = pad()
+        p.setMacros(listOf(Macro("m", Btn.R, 1, listOf(MacroStep(0, Btn.B), MacroStep(50, 0)))))
+        val h = sink.handleNamed("Xbox Wireless Controller")
+        p.update("R:jc2", PadInput(true, Btn.R))
+        assertEquals(1, sent(h, Native.EV_KEY, south).last())
+        assertTrue(sent(h, Native.EV_KEY, 311).all { it == 0 }) // R (RB) hidden
+        nowNs += 60_000_000L; p.tick()
+        assertEquals(0, sent(h, Native.EV_KEY, south).last())
+    }
+
+    @Test
+    fun macro_recording_givesThePressedButtons() {
+        val p = pad()
+        p.startRecording()
+        p.update("R:jc2", PadInput(true, Btn.A))
+        nowNs += 120_000_000L
+        p.update("R:jc2", PadInput(true, 0))
+        assertEquals("0:1,120:0", p.stopRecording())
+        assertEquals("", p.stopRecording())
+    }
+
     // Gyro aim. Joy-Con 2 right: raw gx = DualSense pitch, raw gz = DualSense yaw (AxisMap.JOYCON2).
     private fun jc2Gyro(pitch: Float, yaw: Float) = Motion(0f, 0f, 1f, pitch, 0f, yaw)
 

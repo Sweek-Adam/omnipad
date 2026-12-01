@@ -22,6 +22,8 @@ object ConfigStore {
     const val HOLD_BUTTONS = "holdButtons"
     /** Preference key of [BridgeConfig.oneHand]. */
     const val ONE_HAND = "oneHand"
+    /** Preference key of [BridgeConfig.macros]. */
+    const val MACROS = "macros"
 
     /** The saved configuration; a value of the wrong type or out of range reads as its default (never a crash). */
     fun load(context: Context): BridgeConfig = configFromPrefs(

@@ -84,6 +84,7 @@ class BridgeService : IBridge.Stub() {
         h.setGyroAim(c.gyroAimMode, c.gyroAimSensitivity)
         h.setHold(c.holdButtons)
         h.setOneHand(c.oneHand)
+        h.setMacros(decodeMacros(c.macros))
         h.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         h.players.mergeAll = c.mergeAll
         previousLayout?.let { h.restoreLayout(it) }
@@ -230,6 +231,7 @@ class BridgeService : IBridge.Stub() {
         hub?.setGyroAim(c.gyroAimMode, c.gyroAimSensitivity)
         hub?.setHold(c.holdButtons)
         hub?.setOneHand(c.oneHand)
+        hub?.setMacros(decodeMacros(c.macros))
         hub?.setRumble(c.rumbleEnabled, c.rumbleIntensity)
         hub?.setMergeAll(c.mergeAll)
         hub?.setRemap(Remap.parse(c.remap))
@@ -292,6 +294,9 @@ class BridgeService : IBridge.Stub() {
         }
         return st
     }
+
+    override fun startMacroRecording(slot: Int): Boolean = hub?.startMacroRecording(slot) ?: false
+    override fun stopMacroRecording(): String = hub?.stopMacroRecording() ?: ""
 
     override fun startCalibration() { hub?.startCalibration() }
     override fun stopCalibration() { hub?.stopCalibration() }

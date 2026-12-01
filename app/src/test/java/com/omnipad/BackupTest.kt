@@ -142,7 +142,7 @@ class BackupTest {
         ok += "holdButtons" to (com.omnipad.shell.Btn.ZL or com.omnipad.shell.Btn.RS)
         listOf("layout", "s1", "s2", "pads", "rumble", "phoneRumble", "motion", "mergeAll", "autoStart", "dsu", "homeRing")
             .forEach { ok += it to true }
-        listOf("remapProfiles", "remapActive", "motionAxes", "stickCals", "appRules", "touchLayouts", "stickShapes")
+        listOf("remapProfiles", "remapActive", "motionAxes", "stickCals", "appRules", "touchLayouts", "stickShapes", "macros")
             .forEach { ok += it to "x" }
         for ((k, v) in ok) assertEquals("$k=$v", null, refused(k, v))
     }

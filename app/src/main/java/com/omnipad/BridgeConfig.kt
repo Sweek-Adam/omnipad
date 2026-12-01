@@ -50,6 +50,8 @@ data class BridgeConfig(
     val holdButtons: Int = 0,
     /** One-hand mode for a Joy-Con alone, upright (shell.ONE_HAND_LEFT / ONE_HAND_RIGHT bits; 0 = off). */
     val oneHand: Int = 0,
+    /** Macros (shell.encodeMacros text; "" = none). */
+    val macros: String = "",
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "profileId" to profileId, "nintendoLayout" to nintendoLayout,
@@ -66,6 +68,7 @@ data class BridgeConfig(
         "stickShapes" to stickShapes,
         "holdButtons" to holdButtons,
         "oneHand" to oneHand,
+        "macros" to macros,
     )
 
     fun toBundle(): Bundle = Bundle().apply {
@@ -108,6 +111,7 @@ data class BridgeConfig(
                 str("stickShapes", defaults.stickShapes),
                 int("holdButtons", defaults.holdButtons),
                 int("oneHand", defaults.oneHand),
+                str("macros", defaults.macros),
             )
         }
 

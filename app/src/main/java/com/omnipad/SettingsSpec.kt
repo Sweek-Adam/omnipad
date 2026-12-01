@@ -53,6 +53,7 @@ val SETTINGS_SPEC: Map<String, PrefSpec> = mapOf(
     ConfigStore.STICK_SHAPES to PrefSpec.StringPref,
     ConfigStore.HOLD_BUTTONS to PrefSpec.IntPref(),
     ConfigStore.ONE_HAND to PrefSpec.IntPref { it in 0..3 },
+    ConfigStore.MACROS to PrefSpec.StringPref,
     APP_RULES_KEY to PrefSpec.StringPref,
     TOUCH_LAYOUTS_KEY to PrefSpec.StringPref,
 )
@@ -102,5 +103,6 @@ fun configFromPrefs(prefs: Map<String, Any?>, remap: String, lang: String): Brid
         stickShapes = prefString(prefs, ConfigStore.STICK_SHAPES, ""),
         holdButtons = prefInt(prefs, ConfigStore.HOLD_BUTTONS, 0),
         oneHand = prefInt(prefs, ConfigStore.ONE_HAND, 0),
+        macros = prefString(prefs, ConfigStore.MACROS, ""),
     )
 }

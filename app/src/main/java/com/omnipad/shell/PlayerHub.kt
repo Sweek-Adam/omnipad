@@ -45,6 +45,9 @@ class PlayerHub(
     private var turboButtons = 0
     private var turboRate = 10
     private var holdButtons = 0
+    private var macros: List<Macro> = emptyList()
+    /** Player whose pad records a macro now (0 = none). */
+    private var recordingSlot = 0
     /** One-hand mode: bit 1 left Joy-Con, bit 2 right Joy-Con (alone in its player, upright). */
     private var oneHandMask = 0
     private val oneHandShifts = HashMap<String, OneHandShift>()
@@ -120,6 +123,31 @@ class PlayerHub(
         if (mask == oneHandMask) return
         oneHandMask = mask
         rerouteAll()
+    }
+
+    /** Macros; each pad gets those of its player. */
+    @Synchronized
+    fun setMacros(list: List<Macro>) {
+        macros = list
+        pads.forEach { (slot, pad) -> pad.setMacros(list.filter { it.player == slot }) }
+    }
+
+    /** Records the buttons of player [slot] (false when that player has no pad); another recording is dropped. */
+    @Synchronized
+    fun startMacroRecording(slot: Int): Boolean {
+        pads[recordingSlot]?.stopRecording()
+        val pad = pads[slot] ?: return false
+        pad.startRecording()
+        recordingSlot = slot
+        return true
+    }
+
+    /** Steps recorded since [startMacroRecording] (shell.encodeMacroSteps text), "" when nothing was pressed. */
+    @Synchronized
+    fun stopMacroRecording(): String {
+        val steps = pads[recordingSlot]?.stopRecording().orEmpty()
+        recordingSlot = 0
+        return steps
     }
 
     /** Auto-hold buttons ([Btn] bits), on every pad. */
@@ -504,6 +532,7 @@ class PlayerHub(
         pad.setStickShapes(stickShapes)
         pad.setTurbo(turboButtons, turboRate)
         pad.setHold(holdButtons)
+        pad.setMacros(macros.filter { it.player == slot })
         pad.setGyroAim(gyroAimMode, gyroAimSensitivity)
         pad.motionAxes = motionAxes
         pad.restoreGyroBiases(restoredBiases)

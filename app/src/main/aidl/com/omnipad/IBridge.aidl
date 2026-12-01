@@ -61,6 +61,10 @@ interface IBridge {
     int screenshot(in ParcelFileDescriptor file) = 23;
     /** Up to 256 KB of the last screenshot from [offset] (empty at the end or when there is none). */
     byte[] screenshotPart(int offset) = 24;
+    /** Macro recording: the buttons of player [slot] are recorded (false when that player has no pad). */
+    boolean startMacroRecording(int slot) = 25;
+    /** Ends the recording: its steps ("t:buttons,…", shell.encodeMacroSteps), "" when nothing was pressed. */
+    String stopMacroRecording() = 26;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }

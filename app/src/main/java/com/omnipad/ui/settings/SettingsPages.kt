@@ -101,6 +101,7 @@ fun SettingsDetailScreen(
                     SettingsPage.GYRO -> GyroPage(app)
                     SettingsPage.STICKS_TURBO -> { SticksCard(); TurboCard(); HoldCard(); OneHandCard() }
                     SettingsPage.REMAP -> RemapPage(app, onEditRemap)
+                    SettingsPage.MACROS -> com.omnipad.ui.MacrosPage()
                     SettingsPage.APP_PROFILES -> AppProfilesCard(app.remapVersion, onEditTouch)
                     SettingsPage.TOUCH -> TouchLayoutsCard { onEditTouch(it ?: "") }
                     SettingsPage.AUTO -> SurfaceCard {

@@ -26,6 +26,7 @@ enum class SettingsPage(@StringRes val title: Int) {
     GYRO(R.string.settings_gyro),
     STICKS_TURBO(R.string.settings_sticks_turbo),
     REMAP(R.string.settings_remap),
+    MACROS(R.string.settings_macros),
     APP_PROFILES(R.string.card_app_profiles_title),
     TOUCH(R.string.card_touch_title),
     AUTO(R.string.settings_auto),

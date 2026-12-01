@@ -87,6 +87,7 @@ class AppState(private val context: Context, private val onStartRequest: (Bridge
             stickShapes = prefString(p, ConfigStore.STICK_SHAPES, ""),
             holdButtons = prefInt(p, ConfigStore.HOLD_BUTTONS, 0),
             oneHand = prefInt(p, ConfigStore.ONE_HAND, 0),
+            macros = prefString(p, ConfigStore.MACROS, ""),
         )
     }
 

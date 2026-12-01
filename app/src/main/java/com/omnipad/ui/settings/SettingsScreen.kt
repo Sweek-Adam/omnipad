@@ -105,6 +105,17 @@ fun SettingsScreen(
             PageRow(SettingsPage.GYRO, gyroSummary(saved, app), onOpen)
             PageRow(SettingsPage.STICKS_TURBO, sticksTurboSummary(saved), onOpen)
             PageRow(SettingsPage.REMAP, saved.remapName, onOpen)
+            val macros = remember(app.prefsVersion) {
+                com.omnipad.shell.decodeMacros(
+                    context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+                        .getString(com.omnipad.ConfigStore.MACROS, "") ?: "",
+                ).size
+            }
+            PageRow(
+                SettingsPage.MACROS,
+                if (macros == 0) stringResource(R.string.macro_none) else stringResource(R.string.macro_count, macros),
+                onOpen,
+            )
             val rules = saved.rules
             PageRow(
                 SettingsPage.APP_PROFILES,

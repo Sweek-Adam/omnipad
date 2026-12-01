@@ -127,6 +127,16 @@ class BridgeForegroundService : Service() {
             runCatching { b.rawSticks(key) }.getOrNull()?.takeIf { it.size >= 4 }
         }
 
+        /** Starts recording player [slot]'s buttons for a macro; false when not possible. Blocking binder call. */
+        fun startMacroRecording(slot: Int): Boolean = instance?.bridge?.let { b ->
+            runCatching { b.startMacroRecording(slot) }.getOrDefault(false)
+        } ?: false
+
+        /** Ends the recording: its steps (shell.encodeMacroSteps), "" when nothing. Blocking binder call. */
+        fun stopMacroRecording(): String = instance?.bridge?.let { b ->
+            runCatching { b.stopMacroRecording() }.getOrNull()
+        }.orEmpty()
+
         @Volatile private var instance: BridgeForegroundService? = null
 
         /** Emulated type the running bridge uses (null when stopped), for the diagnostic report. */

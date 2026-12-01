@@ -92,6 +92,10 @@ class VirtualPad(
     private var holdButtons = 0
     private val hold = HoldLatch()
 
+    // Macros of this player (live adjustable), and the recording in progress (none = null).
+    private val macros = MacroRunner()
+    private var recorder: MacroRecorder? = null
+
     // Gyro aim (live adjustable): the motion of the player's controllers added to the right stick.
     private var gyroAimMode = GYRO_AIM_OFF
     private var gyroAimSensitivity = 5
@@ -172,6 +176,29 @@ class VirtualPad(
         turboRate = rate
         hold.mask = holdButtons and turboButtons.inv()
         flush(0, 0)
+    }
+
+    /** This player's macros (played by their trigger, see [MacroRunner]). */
+    @Synchronized
+    fun setMacros(list: List<Macro>) {
+        if (list == macros.macros) return
+        macros.macros = list
+        flush(0, 0)
+    }
+
+    /** Starts recording the buttons pressed on this pad (macros do not play meanwhile). */
+    @Synchronized
+    fun startRecording() {
+        recorder = MacroRecorder()
+        flush(0, 0)
+    }
+
+    /** Ends the recording: its steps (see [encodeMacroSteps]), "" when nothing was pressed or none was running. */
+    @Synchronized
+    fun stopRecording(): String {
+        val r = recorder ?: return ""
+        recorder = null
+        return encodeMacroSteps(r.finish(clockNs() / 1_000_000))
     }
 
     /** Auto-hold buttons ([Btn] bits, 0 = off); a turbo button is never held. */
@@ -410,7 +437,7 @@ class VirtualPad(
         if (aimApplied && !aimFresh()) flush(0, 0)
         if (selectPulseUntil != 0L && System.currentTimeMillis() >= selectPulseUntil) {
             selectPulseUntil = 0; flush(0, 0)
-        } else if (turboSince.isNotEmpty()) {
+        } else if (turboSince.isNotEmpty() || macros.playing) {
             flush(0, 0)
         }
         pointerStep(clockNs())
@@ -552,6 +579,8 @@ class VirtualPad(
         if (rt > 128) b = b or Btn.ZR
         // Auto-hold (after the triggers are folded into ZL / ZR): a held trigger stays fully pressed.
         if (sources.isEmpty()) hold.reset()
+        val nowMs = clockNs() / 1_000_000
+        recorder?.feed(nowMs, b) // what the player presses, before auto-hold and macros
         if (hold.mask != 0 && pointerActive) {
             // The pointer uses the click buttons: no toggling now (nor a false press when it ends).
             b = b or (hold.track(pressed) and (CLICK_BUTTONS or Btn.ZL or Btn.ZR).inv())
@@ -559,6 +588,12 @@ class VirtualPad(
             b = hold.feed(b)
             if (hold.mask and Btn.ZL != 0) lt = if (b and Btn.ZL != 0) 255 else 0
             if (hold.mask and Btn.ZR != 0) rt = if (b and Btn.ZR != 0) 255 else 0
+        }
+        // Macros (not while recording): trigger buttons hidden, the playing macro's buttons added.
+        if (recorder == null && macros.triggers != 0 && !pointerActive) {
+            b = macros.feed(nowMs, b)
+            if (b and Btn.ZL != 0) lt = 255 else if (macros.triggers and Btn.ZL != 0) lt = 0
+            if (b and Btn.ZR != 0) rt = 255 else if (macros.triggers and Btn.ZR != 0) rt = 0
         }
         // Checked before turbo, so a turbo ZL does not make the aim flicker; ZL itself still reaches the game.
         val aiming = !pointerActive && when (gyroAimMode) {
