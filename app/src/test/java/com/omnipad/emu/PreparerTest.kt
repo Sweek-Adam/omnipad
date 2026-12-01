@@ -11,8 +11,12 @@ class PreparerTest {
     class FakeBridge(var pads: List<PlayerPad>, val files: MutableMap<String, String>, var running: Boolean = false) : EmuBridge {
         val stopped = ArrayList<String>()
         var failWrites = false
-        override fun pads() = pads
-        override fun read(path: String) = files[path]
+        /** Paths that exist but cannot be read (binder failure). */
+        val unreadable = HashSet<String>()
+        var padReads = 0
+        override fun exists(path: String) = path in files
+        override fun pads(): List<PlayerPad> { padReads++; return pads }
+        override fun read(path: String) = if (path in unreadable) null else files[path]
         override fun write(path: String, text: String): Boolean { if (failWrites) return false; files[path] = text; return true }
         override fun running(pkg: String) = running
         override fun forceStop(pkg: String) { stopped += pkg; running = false }
@@ -146,6 +150,21 @@ class PreparerTest {
         b.running = true
         assertEquals(PrepareResult.EmulatorOpen, restore(b, ra, pkg, s, allowStop = false))
         assertTrue(b.stopped.isEmpty())
+    }
+
+    @Test fun prepare_unreadableBackup_neverOverwritten() {
+        val b = FakeBridge(pads(2), mutableMapOf(main to original))
+        val s = MapState()
+        prepare(b, ra, pkg, s, WriteOptions(), false)
+        b.unreadable += "$main.omnipad-backup"
+        b.files[main] = setCfgKeys(b.files[main]!!, mapOf("input_player1_joypad_index" to "7"))
+        prepare(b, ra, pkg, s, WriteOptions(), false)
+        assertEquals(original, b.files["$main.omnipad-backup"])
+    }
+
+    @Test fun prepare_mainFileUnreadable_readFailed_notNeverLaunched() {
+        val b = FakeBridge(pads(2), mutableMapOf(main to original)).apply { unreadable += main }
+        assertEquals(PrepareResult.ReadFailed, prepare(b, ra, pkg, MapState(), WriteOptions(), false))
     }
 
     @Test fun signature_changesWithControllerNumber() =

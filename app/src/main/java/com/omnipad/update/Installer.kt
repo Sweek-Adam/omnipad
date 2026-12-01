@@ -41,7 +41,7 @@ object Installer {
             if (!emulator) _message.value = context.getString(R.string.updates_installing)
         } catch (e: Exception) {
             if (id >= 0) runCatching { pi.abandonSession(id) }
-            if (emulator) com.omnipad.emu.EmuInstaller.clear()
+            if (emulator) com.omnipad.emu.EmuInstaller.onResult(-1, e.message ?: e.javaClass.simpleName)
             else _message.value = context.getString(R.string.updates_install_impossible, e.message ?: e.javaClass.simpleName)
         } finally {
             apk.delete()
@@ -60,7 +60,10 @@ class InstallResultReceiver : BroadcastReceiver() {
                 context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             // An emulator's install: its card re-reads the installed apps; OmniPad's update messages stay untouched.
-            else -> if (intent.getBooleanExtra(Installer.EXTRA_EMULATOR, false)) { com.omnipad.emu.EmuInstaller.clear(); return } else when (status) {
+            else -> if (intent.getBooleanExtra(Installer.EXTRA_EMULATOR, false)) {
+                com.omnipad.emu.EmuInstaller.onResult(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "")
+                return
+            } else when (status) {
             PackageInstaller.STATUS_SUCCESS -> Installer.report(context.getString(R.string.updates_installed))
             PackageInstaller.STATUS_FAILURE_CONFLICT -> Installer.report(
                 context.getString(

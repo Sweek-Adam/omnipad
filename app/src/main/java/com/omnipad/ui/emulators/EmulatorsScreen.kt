@@ -117,6 +117,7 @@ fun EmulatorsScreen(scroll: ScrollState, padding: PaddingValues) {
                 PrepareResult.EmulatorOpen -> { closeForRestore = false; confirmClose = e }
                 PrepareResult.NeverLaunched -> toast(context, context.getString(R.string.emu_never_launched, e.name))
                 PrepareResult.NotRunning -> toast(context, context.getString(R.string.emu_start_omnipad))
+                PrepareResult.ReadFailed -> toast(context, context.getString(R.string.emu_read_failed, e.name))
                 PrepareResult.WriteFailed, PrepareResult.Unsupported -> toast(context, context.getString(R.string.emu_write_failed, e.name))
             }
         }

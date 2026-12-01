@@ -286,6 +286,7 @@ class BridgeService : IBridge.Stub() {
 
     override fun emulatorPads(): String = encodePlayerPads(currentPlayerPads())
     override fun readEmulatorFile(path: String): String? = EmulatorFiles.read(path)
+    override fun emulatorFileExists(path: String): Boolean = EmulatorFiles.exists(path)
     override fun writeEmulatorFile(path: String, content: String): Boolean = EmulatorFiles.write(path, content)
     override fun isProcessRunning(pkg: String): Boolean = EmulatorFiles.running(pkg)
     override fun forceStop(pkg: String) = EmulatorFiles.forceStop(pkg)

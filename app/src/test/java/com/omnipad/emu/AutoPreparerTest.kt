@@ -32,6 +32,20 @@ class AutoPreparerTest {
         assertEquals(padSignature(pads(2)), s.signature("retroarch"))
     }
 
+    @Test fun pendingEmulatorStillOpen_padsNotReadAgain() {
+        val s = PreparerTest.MapState().apply { prep += "retroarch"; sigs["retroarch"] = "old" }
+        val b = PreparerTest.FakeBridge(pads(2), mutableMapOf(main to ""), running = true)
+        val auto = AutoPreparer(s) { setOf(pkg) }
+        auto.tick(b, null, "k") {} // marks pending
+        val reads = b.padReads
+        auto.tick(b, null, "k") {}
+        auto.tick(b, null, "k") {}
+        assertEquals(reads, b.padReads)
+        b.running = false
+        auto.tick(b, null, "k") {}
+        assertEquals(padSignature(pads(2)), s.signature("retroarch"))
+    }
+
     @Test fun retroArchNotPrepared_padsDoNotSpeak() {
         var spoke = false
         AutoPreparer(PreparerTest.MapState()) { setOf(pkg) }.tick(PreparerTest.FakeBridge(pads(2), mutableMapOf()), pkg, "k") { spoke = true }

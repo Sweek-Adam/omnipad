@@ -834,4 +834,5 @@
     <string name="emu_restored">Réglages de manettes de %1$s restaurés</string>
     <string name="emu_close_restore_title">Fermer %1$s pour restaurer ses réglages de manettes ?</string>
     <string name="emu_close_restore_confirm">Fermer et restaurer</string>
+    <string name="emu_read_failed">Impossible de lire les réglages de %1$s, réessayez</string>
 </resources>

@@ -83,6 +83,8 @@ interface IBridge {
     String[] listEmulatorDir(String dir) = 34;
     /** Each player's pad sends one harmless event, in slot order (emulators that number pads by first event). */
     oneway void announcePads() = 35;
+    /** True when a file exists in an emulator's folder (even if it cannot be read). */
+    boolean emulatorFileExists(String path) = 36;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }

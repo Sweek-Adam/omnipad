@@ -834,4 +834,5 @@
     <string name="emu_restored">Controller settings of %1$s restored</string>
     <string name="emu_close_restore_title">Close %1$s to restore its controller settings?</string>
     <string name="emu_close_restore_confirm">Close and restore</string>
+    <string name="emu_read_failed">Could not read the settings of %1$s, try again</string>
 </resources>

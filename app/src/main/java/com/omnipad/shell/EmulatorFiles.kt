@@ -33,6 +33,8 @@ fun emulatorPathAllowed(path: String, packages: Set<String>): Boolean {
 
 /** Shell side of the emulator file calls; every path goes through [emulatorPathAllowed]. */
 object EmulatorFiles {
+    fun exists(path: String): Boolean = emulatorPathAllowed(path, EMULATOR_PACKAGES) && File(path).isFile
+
     fun read(path: String): String? {
         if (!emulatorPathAllowed(path, EMULATOR_PACKAGES)) return null
         return runCatching { File(path).takeIf { it.isFile }?.readText() }.getOrNull()

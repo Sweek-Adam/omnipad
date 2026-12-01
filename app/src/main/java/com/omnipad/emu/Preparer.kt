@@ -6,6 +6,7 @@ import com.omnipad.shell.PlayerPad
 interface EmuBridge {
     fun pads(): List<PlayerPad>
     fun read(path: String): String?
+    fun exists(path: String): Boolean
     fun write(path: String, text: String): Boolean
     fun running(pkg: String): Boolean
     fun forceStop(pkg: String)
@@ -21,11 +22,16 @@ sealed interface PrepareResult {
     /** The emulator is running and the user did not agree to close it. */
     data object EmulatorOpen : PrepareResult
     data object WriteFailed : PrepareResult
+    /** The file exists but could not be read (not "never launched"). */
+    data object ReadFailed : PrepareResult
     /** OmniPad cannot write this emulator (yet). */
     data object Unsupported : PrepareResult
 }
 
 const val BACKUP_SUFFIX = ".omnipad-backup"
+
+/** One emulator operation at a time (the tab and the automatic pass run on different threads). */
+private val LOCK = Any()
 
 /** Identity of the current pads as emulators see them: any change means the files must be written again. */
 fun padSignature(pads: List<PlayerPad>): String =
@@ -42,12 +48,16 @@ private fun stopIfAllowed(b: EmuBridge, pkg: String, allowStop: Boolean): Boolea
  * Writes each player's binding. The first time a file changes, its original is saved next to it
  * (`<file>.omnipad-backup`, never overwritten). Only the writer's controller keys change.
  */
-fun prepare(b: EmuBridge, e: Emulator, pkg: String, state: StateStore, options: WriteOptions, allowStop: Boolean): PrepareResult {
+fun prepare(b: EmuBridge, e: Emulator, pkg: String, state: StateStore, options: WriteOptions, allowStop: Boolean): PrepareResult =
+    synchronized(LOCK) { prepareLocked(b, e, pkg, state, options, allowStop) }
+
+private fun prepareLocked(b: EmuBridge, e: Emulator, pkg: String, state: StateStore, options: WriteOptions, allowStop: Boolean): PrepareResult {
     val writer = WRITERS[e.id]?.takeIf { e.enabled && e.role == Role.CONFIGURE } ?: return PrepareResult.Unsupported
     val pads = b.pads().sortedBy { it.slot }
     if (pads.isEmpty()) return PrepareResult.NotRunning
     val paths = writer.files(pkg) { b.list(it) }
-    val mainText = b.read(paths.first()) ?: return PrepareResult.NeverLaunched
+    if (!b.exists(paths.first())) return PrepareResult.NeverLaunched
+    val mainText = b.read(paths.first()) ?: return PrepareResult.ReadFailed
     if (!stopIfAllowed(b, pkg, allowStop)) return PrepareResult.EmulatorOpen
     val current = LinkedHashMap<String, String>()
     current[paths.first()] = mainText
@@ -56,7 +66,8 @@ fun prepare(b: EmuBridge, e: Emulator, pkg: String, state: StateStore, options: 
     val changed = writer.write(current, pads, state.players(e.id), options)
     for ((path, text) in changed.filterKeys { it in current }) {
         val backup = path + BACKUP_SUFFIX
-        if (b.read(backup) == null && !b.write(backup, current[path] ?: "")) return PrepareResult.WriteFailed
+        // exists(), not read(): a backup that failed to read must never be replaced by an already modified file.
+        if (!b.exists(backup) && !b.write(backup, current[path] ?: "")) return PrepareResult.WriteFailed
         if (!b.write(path, text)) return PrepareResult.WriteFailed
     }
     val n = pads.size.coerceAtMost(e.maxPlayers)
@@ -68,7 +79,10 @@ fun prepare(b: EmuBridge, e: Emulator, pkg: String, state: StateStore, options: 
 }
 
 /** Puts the controller keys back to their value before OmniPad (absent then = removed); the rest of each file stays. */
-fun restore(b: EmuBridge, e: Emulator, pkg: String, state: StateStore, allowStop: Boolean): PrepareResult {
+fun restore(b: EmuBridge, e: Emulator, pkg: String, state: StateStore, allowStop: Boolean): PrepareResult =
+    synchronized(LOCK) { restoreLocked(b, e, pkg, state, allowStop) }
+
+private fun restoreLocked(b: EmuBridge, e: Emulator, pkg: String, state: StateStore, allowStop: Boolean): PrepareResult {
     val writer = WRITERS[e.id] ?: return PrepareResult.Unsupported
     if (!stopIfAllowed(b, pkg, allowStop)) return PrepareResult.EmulatorOpen
     for (path in writer.files(pkg) { b.list(it) }) {

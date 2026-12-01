@@ -24,6 +24,21 @@ fun signerMatches(certs: List<ByteArray>, pins: Set<String>): Boolean =
 /** First release asset whose whole name matches [pattern]. */
 fun pickReleaseAsset(names: List<String>, pattern: Regex): String? = names.firstOrNull { pattern.matches(it) }
 
+/** PackageInstaller.STATUS_SUCCESS and STATUS_FAILURE_ABORTED (the user cancelled). */
+const val STATUS_SUCCESS = 0
+const val STATUS_ABORTED = 3
+
+/** What the card shows after Android's installer answers: nothing on success or cancel, the reason otherwise. */
+fun installResultProgress(current: EmuInstaller.Progress?, status: Int, message: String): EmuInstaller.Progress? {
+    val id = when (current) {
+        is EmuInstaller.Progress.Asking -> current.id
+        is EmuInstaller.Progress.Downloading -> current.id
+        is EmuInstaller.Progress.Failed -> current.id
+        null -> return null
+    }
+    return if (status == STATUS_SUCCESS || status == STATUS_ABORTED) null else EmuInstaller.Progress.Failed(id, signature = false, detail = message)
+}
+
 enum class InstallState { NOT_INSTALLED, INSTALLED }
 
 fun installState(installed: Set<String>, e: Emulator): InstallState =
@@ -40,6 +55,9 @@ object EmuInstaller {
     private val _progress = MutableStateFlow<Progress?>(null)
     val progress: StateFlow<Progress?> = _progress
     fun clear() { _progress.value = null }
+
+    /** Android's installer answered for an emulator. */
+    fun onResult(status: Int, message: String) { _progress.value = installResultProgress(_progress.value, status, message) }
 
     /** Name, size (0 = unknown) and URL of the APK to download. Network: call off the main thread. */
     suspend fun resolve(e: Emulator): Result<ReleaseAsset> = withContext(Dispatchers.IO) {

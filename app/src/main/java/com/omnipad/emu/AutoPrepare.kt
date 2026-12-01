@@ -46,7 +46,14 @@ class AutoPreparer(private val state: StateStore, private val installed: () -> S
             lastForeground = foreground
         }
         if (prepared.isEmpty()) return
-        if (playersKey == lastPlayersKey && state.pending().isEmpty()) return
+        val pending = state.pending()
+        if (playersKey == lastPlayersKey) {
+            if (pending.isEmpty()) return
+            // Only waiting for pending emulators to close: no need to read the pads while all are still open.
+            val packages = installed()
+            val stillOpen = EMULATORS.filter { it.id in pending }.all { e -> installedPackage(packages, e)?.let { b.running(it) } ?: false }
+            if (stillOpen) return
+        }
         val pads = b.pads().sortedBy { it.slot }
         if (pads.isEmpty()) return // unreadable or not created yet: try again at the next poll
         val signature = padSignature(pads)

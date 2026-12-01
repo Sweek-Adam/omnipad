@@ -712,10 +712,13 @@ class VirtualPad(
         if (fd < 0) return
         val code = if (profile.leftTrigger >= 0) profile.leftTrigger else Codes.ABS_X
         val bump = if (profile.leftTrigger >= 0) 8 else 2000
-        val base = synchronized(this) { lastAxes[code] ?: 0 }
-        sink.emit(fd, intArrayOf(Native.EV_ABS, code, base + bump))
+        val max = if (profile.leftTrigger >= 0) 255 else 32767
+        synchronized(this) {
+            if (fd < 0) return
+            sink.emit(fd, intArrayOf(Native.EV_ABS, code, announceValue(lastAxes[code] ?: 0, bump, max)))
+        }
         Thread.sleep(30)
-        synchronized(this) { sink.emit(fd, intArrayOf(Native.EV_ABS, code, lastAxes[code] ?: 0)) }
+        synchronized(this) { if (fd >= 0) sink.emit(fd, intArrayOf(Native.EV_ABS, code, lastAxes[code] ?: 0)) }
     }
 
     @Synchronized
@@ -917,3 +920,6 @@ class VirtualPad(
         private const val OPTICAL_SCALE = 1.0
     }
 }
+
+/** The announce value: [bump] above [base], or below it when that would pass [max] (trigger or stick held). */
+fun announceValue(base: Int, bump: Int, max: Int): Int = if (base + bump <= max) base + bump else base - bump
