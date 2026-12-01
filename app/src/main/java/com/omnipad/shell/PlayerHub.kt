@@ -136,6 +136,12 @@ class PlayerHub(
     }
 
     /** The app opened (slot) or closed (0) the quick menu: that player's pad is muted while it is open. */
+    /** Every player's pad speaks once, in slot order (RetroArch ports follow). Not synchronized: it sleeps. */
+    fun announcePads() {
+        val ordered = synchronized(this) { pads.toSortedMap().values.toList() }
+        for (p in ordered) { p.announce(); Thread.sleep(60) }
+    }
+
     @Synchronized
     fun setQuickMenuSlot(slot: Int) {
         if (slot == menuSlot) return

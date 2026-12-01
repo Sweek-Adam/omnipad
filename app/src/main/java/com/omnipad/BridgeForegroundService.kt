@@ -544,6 +544,16 @@ class BridgeForegroundService : Service() {
         }
     }
 
+    private val autoPreparer by lazy { com.omnipad.emu.AutoPreparer(this) }
+
+    /** Worker thread: emulators prepared once are kept in step with the players (automatic update). */
+    private fun emulatorTick(foreground: String?) {
+        val br = bridge ?: return
+        runCatching {
+            autoPreparer.tick(com.omnipad.emu.ShellEmuBridge(br), foreground, _players.value) { runCatching { br.announcePads() } }
+        }
+    }
+
     /** App in front at the previous poll (worker thread), for [stablePackage]. */
     private var lastForeground: String? = null
 
@@ -558,6 +568,7 @@ class BridgeForegroundService : Service() {
         // Polled even without rules: the play time counts the game in front.
         val polled = foregroundPackage() // null = unknown: keep what runs
         countPlayTime(polled, rules)
+        emulatorTick(polled)
         if (rules.isEmpty() && !overrideActive) { lastForeground = null; return }
         val pkg = stablePackage(lastForeground, polled)
         lastForeground = polled

@@ -81,6 +81,8 @@ interface IBridge {
     void forceStop(String pkg) = 33;
     /** Entries of a folder inside an emulator's folder. */
     String[] listEmulatorDir(String dir) = 34;
+    /** Each player's pad sends one harmless event, in slot order (emulators that number pads by first event). */
+    oneway void announcePads() = 35;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }

@@ -703,6 +703,21 @@ class VirtualPad(
     /** What the player presses (logical buttons, before auto-hold, macros and turbo), for the quick menu. */
     private var logical = 0
 
+    /**
+     * A tiny burst of activity no game reacts to, so emulators that give ports in the order of the first event
+     * (RetroArch) see this pad now: an analog trigger at 8/255 then back, or the left stick past Android's flat zone
+     * (1024) for a moment when the pad has no analog trigger (Switch Pro).
+     */
+    fun announce() {
+        if (fd < 0) return
+        val code = if (profile.leftTrigger >= 0) profile.leftTrigger else Codes.ABS_X
+        val bump = if (profile.leftTrigger >= 0) 8 else 2000
+        val base = synchronized(this) { lastAxes[code] ?: 0 }
+        sink.emit(fd, intArrayOf(Native.EV_ABS, code, base + bump))
+        Thread.sleep(30)
+        synchronized(this) { sink.emit(fd, intArrayOf(Native.EV_ABS, code, lastAxes[code] ?: 0)) }
+    }
+
     @Synchronized
     fun menuButtons(): Int = logical
 
