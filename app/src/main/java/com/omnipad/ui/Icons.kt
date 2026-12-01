@@ -86,7 +86,7 @@ fun RoundBackButton(onClick: () -> Unit) {
 }
 
 /** Simple line icons drawn on a 24 x 24 grid (the app has no icon library). */
-enum class LineIcon { HOME, GAMEPAD, SLIDERS, CHEVRON, CHECK, PLAY, STOP, DRAG, GYRO, STICK, TEST, CALIBRATE, PROFILES, APPS, TOUCH }
+enum class LineIcon { HOME, GAMEPAD, SLIDERS, CHEVRON, CHECK, PLAY, STOP, DRAG, GYRO, STICK, TEST, CALIBRATE, PROFILES, APPS, TOUCH, CARTRIDGE }
 
 @Composable
 fun LineIconView(icon: LineIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 22.dp) {
@@ -137,6 +137,12 @@ fun LineIconView(icon: LineIcon, tint: Color, modifier: Modifier = Modifier, siz
                 drawRoundRect(tint, p(x, y), androidx.compose.ui.geometry.Size(6f * u, 6f * u), androidx.compose.ui.geometry.CornerRadius(1.8f * u), style = s)
             }
             LineIcon.TOUCH -> { dot(12f, 12f, 2.5f); ring(12f, 12f, 6f); drawArc(tint, 200f, 140f, false, p(2f, 2f), androidx.compose.ui.geometry.Size(20f * u, 20f * u), style = s) }
+            // A game cartridge: body with a notched top, a label and the contacts.
+            LineIcon.CARTRIDGE -> {
+                poly(5f, 3f, 19f, 3f, 19f, 21f, 5f, 21f, closed = true)
+                drawRoundRect(tint, p(8f, 6f), androidx.compose.ui.geometry.Size(8f * u, 7f * u), androidx.compose.ui.geometry.CornerRadius(1.2f * u), style = s)
+                for (x in listOf(8.5f, 11f, 13.5f, 16f)) line(x - 0.5f, 17f, x - 0.5f, 19f)
+            }
         }
     }
 }

@@ -218,6 +218,7 @@ class MainActivity : ComponentActivity() {
                         onCalibrate = { push(Route.Calibrate(it)) },
                         onPairing = { push(Route.Pairing) },
                     )
+                    Tab.EMULATORS -> com.omnipad.ui.emulators.EmulatorsScreen(scrolls.getValue(t), padding)
                     Tab.SETTINGS -> SettingsScreen(
                         app, state, scrolls.getValue(t), padding,
                         onOpen = { push(Route.Settings(it)) },

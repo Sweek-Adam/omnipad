@@ -15,6 +15,7 @@ import com.omnipad.RemapProfile
 enum class Tab(@StringRes val label: Int, val icon: LineIcon) {
     HOME(R.string.tab_home, LineIcon.HOME),
     CONTROLLERS(R.string.tab_controllers, LineIcon.GAMEPAD),
+    EMULATORS(R.string.tab_emulators, LineIcon.CARTRIDGE),
     SETTINGS(R.string.tab_settings, LineIcon.SLIDERS),
 }
 
