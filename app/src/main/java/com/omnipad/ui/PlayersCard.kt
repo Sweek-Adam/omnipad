@@ -22,6 +22,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -130,6 +131,14 @@ fun batteryText(context: Context, p: PlayerRow, batteries: Map<String, Int>): St
     }
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }
+
+/** "about 3 h", "about 40 min". */
+fun remainingText(context: Context, r: com.omnipad.RoughTime): String =
+    context.getString(if (r.hours) R.string.battery_remaining_hours else R.string.battery_remaining_minutes, r.value)
+
+/** Shortest time left among a player's sources, when one is known. */
+fun playerRemaining(p: PlayerRow, estimates: Map<String, com.omnipad.RoughTime>): com.omnipad.RoughTime? =
+    p.sources.mapNotNull { estimates[it] }.minByOrNull { if (it.hours) it.value * 60 else it.value }
 
 /** Name of a player's controller(s): "Joy-Con 2 · pair", or the source names joined. */
 fun playerTitle(context: Context, p: PlayerRow, clones: Set<String>): String {
@@ -244,6 +253,7 @@ fun PlayersContent(
                     if (active.size > 1) LineIconView(LineIcon.DRAG, MaterialTheme.colorScheme.outline)
                 }
                 val levels = p.sources.mapNotNull { k -> batteries[k]?.let { k to it } }
+                val estimates = com.omnipad.BridgeForegroundService.batteryEstimates.collectAsState().value
                 if (levels.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         for ((k, level) in levels) {
@@ -254,7 +264,7 @@ fun PlayersContent(
                                     k.startsWith("R:") -> stringResource(R.string.players_side_right)
                                     else -> sourceLabel(context, k, p.families[k], k in clones)
                                 },
-                                level, Modifier.weight(1f),
+                                level, estimates[k]?.let { remainingText(context, it) }, Modifier.weight(1f),
                             )
                         }
                     }
@@ -302,7 +312,7 @@ private fun PillAction(label: String, tonal: Boolean = false, onClick: () -> Uni
 
 /** Battery of one source: label, bar, percentage. */
 @Composable
-private fun BatteryTile(label: String, level: Int, modifier: Modifier = Modifier) {
+private fun BatteryTile(label: String, level: Int, remaining: String?, modifier: Modifier = Modifier) {
     val c = when {
         level <= 15 -> StatusColors.Error
         level <= 35 -> StatusColors.Warning
@@ -317,5 +327,8 @@ private fun BatteryTile(label: String, level: Int, modifier: Modifier = Modifier
             Box(Modifier.fillMaxWidth(level.coerceIn(0, 100) / 100f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(c))
         }
         Text(stringResource(R.string.players_battery, level), style = MaterialTheme.typography.titleSmall)
+        if (remaining != null) {
+            Text(remaining, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
     }
 }

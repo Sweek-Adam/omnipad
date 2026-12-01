@@ -136,6 +136,7 @@ class MainActivity : ComponentActivity() {
         Shizuku.addBinderDeadListener(binderDeadListener)
         requestRuntimePermissions()
         setup.value = SetupState.read(this) // before the first composition, which only reads it
+        BatteryReminder.schedule(this) // alarms do not survive a reboot: set again at every launch
         // First launch without Shizuku ready (unless "Later" was touched), or opened from the tile: the setup.
         if (savedInstanceState == null) {
             val notReady = !SetupState.read(this).ready && !UiPrefs.setupDismissed()

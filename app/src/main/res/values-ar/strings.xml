@@ -731,4 +731,17 @@
     <string name="share_imported_touch">تم استيراد تخطيط اللمس لـ %1$s. فعّل اللمس لهذا التطبيق في ملفات التطبيقات.</string>
     <string name="share_import_invalid">هذا الملف ليس ملف أزرار أو تخطيط لمس من OmniPad</string>
     <string name="share_hint">تُرسل المشاركة الملف كملف، ويقرأ الاستيراد ملفًا (ملف أزرار أو تخطيط لمس).</string>
+    <string name="settings_battery">البطاريات</string>
+    <string name="battery_summary_on">تذكير المساء مفعّل</string>
+    <string name="battery_summary_off">تذكير المساء متوقف</string>
+    <string name="battery_reminder_toggle">تذكير مساءً عند 21:00 إذا كانت وحدة تحكم أقل من 30 %</string>
+    <string name="battery_reminder_hint">يستخدم آخر مستويات رآها OmniPad. بعد إعادة تشغيل الهاتف، افتح OmniPad مرة واحدة لإعادة ضبط التذكير.</string>
+    <string name="battery_info_hint">يُعلمك OmniPad أيضًا عند اكتمال شحن وحدة تحكم، ويعرض تقديرًا للوقت المتبقي بعد 20 دقيقة من الاستخدام.</string>
+    <string name="notif_channel_battery_info">معلومات البطارية</string>
+    <string name="notif_charged_title">اكتمل شحن وحدة التحكم</string>
+    <string name="notif_charged_text">\u200F%1$s عند 100 %%</string>
+    <string name="notif_reminder_title">اشحن وحدات التحكم الليلة</string>
+    <string name="notif_reminder_entry">%1$s %2$d %%</string>
+    <string name="battery_remaining_hours">حوالي %1$d س</string>
+    <string name="battery_remaining_minutes">حوالي %1$d د</string>
 </resources>

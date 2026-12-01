@@ -150,6 +150,11 @@ fun SettingsScreen(
                 stringResource(if (saved.homeRing) R.string.card_leds_summary_on else R.string.card_leds_summary_off),
                 onOpen,
             )
+            PageRow(
+                SettingsPage.BATTERY,
+                stringResource(if (saved.batteryReminder) R.string.battery_summary_on else R.string.battery_summary_off),
+                onOpen,
+            )
             PageRow(SettingsPage.BACKUP, stringResource(R.string.card_backup_summary), onOpen)
             PageRow(
                 SettingsPage.UPDATES,
@@ -175,6 +180,7 @@ private data class SavedSummary(
     val curve: Int,
     val turboButtons: Int,
     val turboRate: Int,
+    val batteryReminder: Boolean,
 ) {
     companion object {
         fun read(context: Context): SavedSummary {
@@ -189,6 +195,7 @@ private data class SavedSummary(
                 curve = prefInt(p, ConfigStore.STICK_CURVE, 0),
                 turboButtons = prefInt(p, ConfigStore.TURBO_BUTTONS, 0),
                 turboRate = prefInt(p, ConfigStore.TURBO_RATE, 10),
+                batteryReminder = prefBool(p, com.omnipad.BatteryReminder.PREF, false),
             )
         }
     }

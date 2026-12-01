@@ -114,6 +114,7 @@ class BackupTest {
         assertEquals("layout", refused("layout", 1))
         assertEquals("remapProfiles", refused("remapProfiles", 3))
         assertEquals("speed", refused("speed", 1500L))
+        assertEquals("batteryReminder", refused("batteryReminder", "1"))
     }
 
     @Test
@@ -140,7 +141,7 @@ class BackupTest {
         com.omnipad.shell.TURBO_RATES.forEach { ok += "turboRate" to it }
         ok += "turboButtons" to (com.omnipad.shell.Btn.A or com.omnipad.shell.Btn.ZR)
         ok += "holdButtons" to (com.omnipad.shell.Btn.ZL or com.omnipad.shell.Btn.RS)
-        listOf("layout", "s1", "s2", "pads", "rumble", "phoneRumble", "motion", "mergeAll", "autoStart", "dsu", "homeRing")
+        listOf("layout", "s1", "s2", "pads", "rumble", "phoneRumble", "motion", "mergeAll", "autoStart", "dsu", "homeRing", "batteryReminder")
             .forEach { ok += it to true }
         listOf("remapProfiles", "remapActive", "motionAxes", "stickCals", "appRules", "touchLayouts", "stickShapes", "macros")
             .forEach { ok += it to "x" }

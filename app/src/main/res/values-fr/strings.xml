@@ -731,4 +731,17 @@
     <string name="share_imported_touch">Disposition tactile importée pour %1$s. Activez le tactile pour cette appli dans Profils par appli.</string>
     <string name="share_import_invalid">Ce fichier n\'est pas un profil de boutons ni une disposition tactile OmniPad</string>
     <string name="share_hint">Partager envoie le profil sous forme de fichier ; Importer en lit un (profil de boutons ou disposition tactile).</string>
+    <string name="settings_battery">Batteries</string>
+    <string name="battery_summary_on">Rappel du soir activé</string>
+    <string name="battery_summary_off">Rappel du soir désactivé</string>
+    <string name="battery_reminder_toggle">Rappel le soir à 21 h si une manette est sous 30 %</string>
+    <string name="battery_reminder_hint">Utilise les derniers niveaux vus par OmniPad. Après un redémarrage du téléphone, ouvrez OmniPad une fois pour reprogrammer le rappel.</string>
+    <string name="battery_info_hint">OmniPad vous prévient aussi quand une manette est chargée, et affiche une estimation de l\'autonomie restante après 20 minutes d\'utilisation.</string>
+    <string name="notif_channel_battery_info">Informations batterie</string>
+    <string name="notif_charged_title">Manette chargée</string>
+    <string name="notif_charged_text">%1$s est à 100 %%</string>
+    <string name="notif_reminder_title">Rechargez vos manettes ce soir</string>
+    <string name="notif_reminder_entry">%1$s %2$d %%</string>
+    <string name="battery_remaining_hours">environ %1$d h</string>
+    <string name="battery_remaining_minutes">environ %1$d min</string>
 </resources>

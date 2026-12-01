@@ -46,6 +46,9 @@ class BridgeForegroundService : Service() {
          * applies, so the screens describing the virtual pad use this one.
          */
         val runningProfile: StateFlow<Int?> = _runningProfile
+        private val _batteryEstimates = MutableStateFlow<Map<String, RoughTime>>(emptyMap())
+        /** Rough battery time left per source key, once known (after 20 min of drop). */
+        val batteryEstimates: StateFlow<Map<String, RoughTime>> = _batteryEstimates
 
         private const val EXTRA_CONFIG = "config"
         private const val EXTRA_ORIGIN = "origin"
@@ -606,6 +609,7 @@ class BridgeForegroundService : Service() {
         main.removeCallbacks(appProfilePoll)
         main.postDelayed(appProfilePoll, APP_PROFILE_POLL_MS)
         updateWidgets(force = true)
+        BatteryReminder.schedule(this)
         return START_NOT_STICKY
     }
 
@@ -762,6 +766,7 @@ class BridgeForegroundService : Service() {
         config = null
         _running.value = false
         _connected.value = false
+        _batteryEstimates.value = emptyMap()
         bindRetried = false
         main.removeCallbacks(bindWatchdog)
         main.removeCallbacks(poll)
@@ -835,6 +840,7 @@ class BridgeForegroundService : Service() {
             }
         }
         _batteries.value = map
+        trackBatteries(map)
         val nm = getSystemService(NotificationManager::class.java)
         for ((k, pct) in map) if (batteryAlerts.check(k, pct)) {
             nm.createNotificationChannel(NotificationChannel(ALERT_CHANNEL, getString(R.string.notif_channel_low_battery), NotificationManager.IMPORTANCE_HIGH))
@@ -857,6 +863,28 @@ class BridgeForegroundService : Service() {
     }
 
     private var lastExpandedText = ""
+
+    private val chargeWatch = ChargeWatch()
+    private val estimator = BatteryEstimator()
+    private var savedLevels: Map<String, Int> = emptyMap()
+
+    /**
+     * Main thread, every status poll: "controller charged" notification, time-left estimates, and the levels saved
+     * for the evening reminder (only when they change).
+     */
+    private fun trackBatteries(map: Map<String, Int>) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        estimator.retain(map.keys)
+        for ((k, pct) in map) {
+            estimator.add(k, now, pct)
+            if (chargeWatch.check(k, pct)) BatteryReminder.notifyCharged(this, k)
+        }
+        _batteryEstimates.value = map.keys.mapNotNull { k -> estimator.remainingMs(k, now)?.let { k to roughRemaining(it) } }.toMap()
+        if (map.isNotEmpty() && map != savedLevels) {
+            savedLevels = HashMap(map)
+            BatteryReminder.saveLevels(this, map)
+        }
+    }
 
     /** Expanded notification: one line per player, "P1 · Joy-Con 2 · pair · Left 94 % · Right 91 %". */
     private fun expandedText(map: Map<String, Int>): String {

@@ -56,6 +56,7 @@ val SETTINGS_SPEC: Map<String, PrefSpec> = mapOf(
     ConfigStore.MACROS to PrefSpec.StringPref,
     APP_RULES_KEY to PrefSpec.StringPref,
     TOUCH_LAYOUTS_KEY to PrefSpec.StringPref,
+    BatteryReminder.PREF to PrefSpec.BoolPref,
 )
 
 /** [key] from [prefs] if it has the expected type and an allowed value, else [default]. */

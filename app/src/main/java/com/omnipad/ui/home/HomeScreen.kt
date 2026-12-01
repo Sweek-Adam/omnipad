@@ -366,6 +366,7 @@ private fun QuickAction(icon: LineIcon, label: String, modifier: Modifier, onCli
 @Composable
 private fun ControllerRow(p: PlayerRow, batteries: Map<String, Int>) {
     val context = LocalContext.current
+    val estimates by BridgeForegroundService.batteryEstimates.collectAsState()
     val clones = p.clones(context)
     val kind = controllerKind(p.sources, p.families, clones)
     val type = controllerType(p.sources, p.families, clones)
@@ -378,7 +379,10 @@ private fun ControllerRow(p: PlayerRow, batteries: Map<String, Int>) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(playerTitle(context, p, clones), style = MaterialTheme.typography.titleSmall)
             Text(
-                listOfNotNull(stringResource(R.string.test_player, p.slot), batteryText(context, p, batteries)).joinToString(" · "),
+                listOfNotNull(
+                    stringResource(R.string.test_player, p.slot), batteryText(context, p, batteries),
+                    com.omnipad.ui.playerRemaining(p, estimates)?.let { com.omnipad.ui.remainingText(context, it) },
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

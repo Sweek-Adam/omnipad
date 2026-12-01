@@ -110,6 +110,7 @@ fun SettingsDetailScreen(
                         AutoStopRow(app.autoStop) { app.saveAutoStop(it) }
                     }
                     SettingsPage.LEDS -> LedsCard()
+                    SettingsPage.BATTERY -> BatteryPage()
                     SettingsPage.BACKUP -> BackupCard(onImported)
                     SettingsPage.UPDATES -> SurfaceCard { UpdatesContent(LocalContext.current) }
                     SettingsPage.ABOUT -> AboutPage { onOpenPage(SettingsPage.AUTOMATION) }
@@ -319,6 +320,23 @@ private fun RemapPage(app: AppState, onEdit: (RemapProfile) -> Unit) {
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
+}
+
+/** Batteries: the evening reminder (off by default), and what OmniPad tells about batteries anyway. */
+@Composable
+private fun BatteryPage() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(com.omnipad.BatteryReminder.enabled(context)) }
+    SurfaceCard {
+        ToggleRow(stringResource(R.string.battery_reminder_toggle), on, true) {
+            on = it
+            context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE).edit()
+                .putBoolean(com.omnipad.BatteryReminder.PREF, it).apply()
+            com.omnipad.BatteryReminder.schedule(context)
+        }
+        Hint(stringResource(R.string.battery_reminder_hint))
+    }
+    SurfaceCard { Hint(stringResource(R.string.battery_info_hint)) }
 }
 
 @Composable

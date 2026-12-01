@@ -83,6 +83,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Evening battery reminder (OmniPad's own inexact alarm). -->
+        <receiver
+            android:name=".BatteryReminderReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".OmniPadWidget"
             android:exported="true"
