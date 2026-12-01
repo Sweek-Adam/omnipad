@@ -53,6 +53,10 @@ class EvdevReader(
     private val batteryLevels = HashMap<String, Int>()
     private var lastBatteryRead = 0L
     private var thread: Thread? = null
+    /**
+     * Open nodes. A leaf lock: the hub and the pads take it under their own lock (rumble, names…), so nothing may call
+     * into them (pad.update, release) while holding it.
+     */
     private val devices = ArrayList<Dev>()
     private val rejected = HashSet<String>()
 
@@ -65,10 +69,9 @@ class EvdevReader(
         running = false
         thread?.join(1500)
         thread = null
-        synchronized(devices) {
-            devices.forEach { release(it) }
-            devices.clear()
-        }
+        // Released outside the device list's lock: release() calls into the hub (see [devices]).
+        val all = synchronized(devices) { devices.toList().also { devices.clear() } }
+        all.forEach { release(it) }
         rejected.clear()
     }
 
@@ -121,7 +124,8 @@ class EvdevReader(
             }
             for (d in gone) {
                 log(ShellText.t("reader_disconnected", d.name))
-                synchronized(devices) { devices.remove(d); release(d) }
+                synchronized(devices) { devices.remove(d) }
+                release(d) // outside the lock: it calls into the hub (see [devices])
             }
         }
     }
@@ -238,6 +242,10 @@ class EvdevReader(
             // A touchpad node stays Android's (native mouse); OmniPad only watches its click.
             val grab = if (dev.kind == Kind.TOUCHPAD) 0 else Native.evdevGrab(fd, true)
             if (grab != 0) log(ShellText.t("reader_grab_failed", dev.name, grab))
+            // Known before the hub can see the device: calibrationType never looks through the list.
+            if (dev.kind == Kind.GAMEPAD) {
+                typeCache[dev.key] = calibrationType(dev.key, dev.family, dev.vendor, dev.product, dev.uniq)
+            }
             synchronized(devices) { devices += dev }
             log(ShellText.t("reader_detected", dev.name))
         }
@@ -322,15 +330,14 @@ class EvdevReader(
 
     private val typeCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
-    /** Calibration type of a source (per model, or per device for "other" controllers); cached, called per event. */
-    fun calibrationType(sourceKey: String): String = typeCache[sourceKey] ?: synchronized(devices) {
-        // Joy-Con: known from the key alone, cached without looking through the devices.
-        if (sourceKey.startsWith("L:") || sourceKey.startsWith("R:")) {
-            return MotionAxes.typeOf(sourceKey).also { typeCache[sourceKey] = it }
-        }
-        val d = devices.firstOrNull { it.key == sourceKey && it.kind == Kind.GAMEPAD }
-            ?: return MotionAxes.typeOf(sourceKey) // not known yet (not cached)
-        calibrationType(sourceKey, d.family, d.vendor, d.product, d.uniq).also { typeCache[sourceKey] = it }
+    /**
+     * Calibration type of a source (per model, or per device for "other" controllers); called per event, under the
+     * hub's or a pad's lock, so lock-free: full controllers are put in the cache by scan() before they are listed,
+     * Joy-Con are known from the key alone.
+     */
+    fun calibrationType(sourceKey: String): String = typeCache[sourceKey] ?: when {
+        sourceKey.startsWith("L:") || sourceKey.startsWith("R:") -> MotionAxes.typeOf(sourceKey).also { typeCache[sourceKey] = it }
+        else -> MotionAxes.typeOf(sourceKey) // not known (yet, or any more): not cached
     }
 
     /** Name of each full controller, saved with its calibration so the app can show it. */
@@ -363,7 +370,7 @@ class EvdevReader(
 
     /** Makes one real controller vibrate (0/0 stops). Unknown keys are ignored. */
     fun rumble(sourceKey: String, strong: Int, weak: Int): Boolean = synchronized(devices) {
-        // Under the lock: release() closes the fd, whose number may be reused right away.
+        // Under the lock: release() closes the fd (once the device is out of the list), whose number may be reused.
         // The button node: a linked motion node carries the same key but has no force feedback.
         val d = devices.firstOrNull { it.key == sourceKey && it.isButtons } ?: return false
         val r = Native.evdevRumble(d.fd, strong, weak, 0)
@@ -396,6 +403,7 @@ class EvdevReader(
         return d
     }
 
+    /** Call without holding [devices] (it calls into the hub), once [d] is out of the list. */
     private fun release(d: Dev) {
         if (d.isButtons) typeCache.remove(d.key)
         // A touchpad node shares its controller's key: forgetting it must not disconnect the controller.
