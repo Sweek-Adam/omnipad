@@ -275,6 +275,7 @@ class MainActivity : ComponentActivity() {
                 onImported = {
                     com.omnipad.Widgets.refreshGames(this@MainActivity)
                     com.omnipad.Widgets.refreshStatus(this@MainActivity)
+                    BatteryReminder.schedule(this@MainActivity) // the import may turn the reminder on or off
                     app.remapVersion++
                     importVersion.intValue++
                 },

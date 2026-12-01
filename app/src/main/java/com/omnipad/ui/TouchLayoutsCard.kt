@@ -69,6 +69,9 @@ fun TouchLayoutsCard(onEdit: (String?) -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 AppIcon(icon)
                 Text(label, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge)
+            }
+            // The actions on their own line, so the app name keeps the width.
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { onEdit(pkg) }) { Text(stringResource(R.string.card_touch_edit)) }
                 TextButton(onClick = { layouts[pkg]?.let { shareItem(context, com.omnipad.SharedItem.TouchShare(pkg, it)) } }) {
                     Text(stringResource(R.string.share_action))

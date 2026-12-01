@@ -19,7 +19,6 @@ object BatteryReminder {
     const val PREF = "batteryReminder"
     private const val CHANNEL = "battery_info"
     private const val LEVELS_KEY = "lastLevels"
-    private const val LEVELS_AT_KEY = "lastLevelsAt"
     private const val REMINDER_ID = 400
 
     fun enabled(context: Context): Boolean =
@@ -37,10 +36,14 @@ object BatteryReminder {
         runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) }
     }
 
-    /** Remembers the last battery levels seen (local file "stats", not backed up), for a reminder while stopped. */
+    /**
+     * Remembers the battery levels just read (local file "stats", not backed up), merged per source with the ones
+     * saved before, for the reminder (OmniPad is usually stopped at 9 pm, and a controller that ran out has left).
+     */
     fun saveLevels(context: Context, levels: Map<String, Int>) {
-        context.getSharedPreferences(PLAY_STATS_PREFS, Context.MODE_PRIVATE).edit()
-            .putString(LEVELS_KEY, encodeLevels(levels)).putLong(LEVELS_AT_KEY, System.currentTimeMillis()).apply()
+        val stats = context.getSharedPreferences(PLAY_STATS_PREFS, Context.MODE_PRIVATE)
+        val merged = mergeLevels(decodeLevels(stats.getString(LEVELS_KEY, "") ?: ""), levels, System.currentTimeMillis())
+        stats.edit().putString(LEVELS_KEY, encodeLevels(merged)).apply()
     }
 
     private fun channel(context: Context): NotificationManager {
@@ -62,17 +65,18 @@ object BatteryReminder {
         )
     }
 
-    /** Alarm rang: the controllers under 30 % (live while OmniPad runs, else the last levels saved) get a reminder. */
+    /**
+     * Alarm rang: the controllers under 30 % get a reminder, from the last levels saved (OmniPad saves every change
+     * while it runs, so they include the live ones).
+     */
     fun remind(context: Context) {
         if (!enabled(context)) return
         val stats = context.getSharedPreferences(PLAY_STATS_PREFS, Context.MODE_PRIVATE)
-        val live = BridgeForegroundService.batteries.value
-        val (levels, at) = if (BridgeForegroundService.running.value && live.isNotEmpty()) live to System.currentTimeMillis()
-        else decodeLevels(stats.getString(LEVELS_KEY, "") ?: "") to stats.getLong(LEVELS_AT_KEY, 0L)
-        val low = lowForReminder(levels, at, System.currentTimeMillis())
+        val levels = decodeLevels(stats.getString(LEVELS_KEY, "") ?: "")
+        val low = lowForReminder(levels, System.currentTimeMillis())
         if (low.isEmpty()) return
         val text = low.joinToString(", ") {
-            context.getString(R.string.notif_reminder_entry, com.omnipad.ui.sourceLabel(context, it), levels.getValue(it))
+            context.getString(R.string.notif_reminder_entry, com.omnipad.ui.sourceLabel(context, it), levels.getValue(it).percent)
         }
         channel(context).notify(
             REMINDER_ID,

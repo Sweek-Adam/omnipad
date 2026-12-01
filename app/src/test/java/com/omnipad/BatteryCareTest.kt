@@ -87,15 +87,23 @@ class BatteryCareTest {
         assertEquals(at(21, 0).plusDays(1), nextReminderAt(at(23, 30)))
     }
 
-    @Test fun reminder_lowLevels_onlyRecentOnesUnder30() {
-        val saved = mapOf("a" to 25, "b" to 30, "c" to 5)
-        assertEquals(listOf("c", "a"), lowForReminder(saved, savedAtMs = 0, nowMs = 10 * min))
-        assertEquals(emptyList<String>(), lowForReminder(saved, savedAtMs = 0, nowMs = 37 * 60 * min))
+    @Test fun reminder_lowLevels_onlyRecentOnesUnder30_eachWithItsOwnAge() {
+        val saved = mapOf("a" to SavedLevel(25, 0), "b" to SavedLevel(30, 0), "c" to SavedLevel(5, 0), "old" to SavedLevel(1, -37 * 60 * min))
+        assertEquals(listOf("c", "a"), lowForReminder(saved, nowMs = 10 * min))
+        assertEquals(emptyList<String>(), lowForReminder(saved, nowMs = 37 * 60 * min))
+    }
+
+    @Test fun levels_mergePerSource_soAControllerThatLeftIsKept() {
+        val before = mapOf("L" to SavedLevel(10, 100), "R" to SavedLevel(80, 100))
+        val after = mergeLevels(before, mapOf("R" to 75), nowMs = 200)
+        assertEquals(mapOf("L" to SavedLevel(10, 100), "R" to SavedLevel(75, 200)), after)
+        // Entries too old for any reminder are dropped.
+        assertEquals(setOf("R"), mergeLevels(before, mapOf("R" to 75), nowMs = 100 + 37 * 60 * min).keys)
     }
 
     @Test fun levels_roundTrip() {
-        val m = mapOf("L:jc2:AA" to 40, "pad:1234" to 100)
+        val m = mapOf("L:jc2:AA" to SavedLevel(40, 1_700_000_000_000), "pad:1234" to SavedLevel(100, 5))
         assertEquals(m, decodeLevels(encodeLevels(m)))
-        assertEquals(mapOf("x" to 5), decodeLevels("x\t5\nbad\ny\t200\nz\tq"))
+        assertEquals(mapOf("x" to SavedLevel(5, 9)), decodeLevels("x\t5\t9\nbad\ny\t200\t1\nz\tq\t1\nw\t5"))
     }
 }

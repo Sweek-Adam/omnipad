@@ -94,17 +94,28 @@ fun nextReminderAt(now: ZonedDateTime, hour: Int = REMINDER_HOUR): ZonedDateTime
     return if (today.isAfter(now)) today else today.plusDays(1)
 }
 
-/** Sources of the last known [levels] (saved at [savedAtMs]) under [REMINDER_LEVEL] %, lowest first; none if too old. */
-fun lowForReminder(levels: Map<String, Int>, savedAtMs: Long, nowMs: Long): List<String> {
-    if (nowMs - savedAtMs > LEVELS_MAX_AGE_MS) return emptyList()
-    return levels.filter { it.value < REMINDER_LEVEL }.entries.sortedBy { it.value }.map { it.key }
-}
+/** A battery level seen at [atMs] (epoch ms). */
+data class SavedLevel(val percent: Int, val atMs: Long)
 
-/** Last known battery levels: "source<TAB>percent" per line. */
-fun encodeLevels(levels: Map<String, Int>): String = levels.entries.joinToString("\n") { "${it.key}\t${it.value}" }
+/**
+ * Last known levels after a reading of [current] at [nowMs]: each source keeps its own last level and time, so a
+ * controller that left (often the one that ran out) stays known; entries too old for a reminder are dropped.
+ */
+fun mergeLevels(saved: Map<String, SavedLevel>, current: Map<String, Int>, nowMs: Long): Map<String, SavedLevel> =
+    (saved + current.mapValues { SavedLevel(it.value, nowMs) }).filterValues { nowMs - it.atMs <= LEVELS_MAX_AGE_MS }
 
-fun decodeLevels(text: String): Map<String, Int> = text.lines().mapNotNull { line ->
+/** Sources of the last known [levels] under [REMINDER_LEVEL] %, lowest first, each only if seen recently enough. */
+fun lowForReminder(levels: Map<String, SavedLevel>, nowMs: Long): List<String> =
+    levels.filter { it.value.percent < REMINDER_LEVEL && nowMs - it.value.atMs <= LEVELS_MAX_AGE_MS }
+        .entries.sortedBy { it.value.percent }.map { it.key }
+
+/** Last known battery levels: "source<TAB>percent<TAB>epochMs" per line. */
+fun encodeLevels(levels: Map<String, SavedLevel>): String =
+    levels.entries.joinToString("\n") { "${it.key}\t${it.value.percent}\t${it.value.atMs}" }
+
+fun decodeLevels(text: String): Map<String, SavedLevel> = text.lines().mapNotNull { line ->
     val f = line.split('\t')
     val pct = f.getOrNull(1)?.toIntOrNull()?.takeIf { it in 0..100 }
-    if (f.size != 2 || f[0].isEmpty() || pct == null) null else f[0] to pct
+    val at = f.getOrNull(2)?.toLongOrNull()
+    if (f.size != 3 || f[0].isEmpty() || pct == null || at == null) null else f[0] to SavedLevel(pct, at)
 }.toMap()
