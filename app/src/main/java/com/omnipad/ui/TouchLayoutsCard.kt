@@ -84,6 +84,8 @@ fun TouchLayoutsCard(onEdit: (String?) -> Unit) {
                 }
             }
         }
+        // A line between the saved layouts and the actions for the whole screen.
+        if (layouts.isNotEmpty()) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         // One under the other at full width: side by side, "Importer" was squeezed letter by letter.
         Button(onClick = { onEdit(null) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.card_touch_new))
