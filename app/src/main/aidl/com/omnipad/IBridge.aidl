@@ -71,6 +71,16 @@ interface IBridge {
     oneway void stopScreenRecording() = 28;
     /** The players' virtual pads as Android numbers them (encodePlayerPads text, "" = none). */
     String emulatorPads() = 29;
+    /** Text of a file in an emulator's folder (null = missing or refused). */
+    String readEmulatorFile(String path) = 30;
+    /** Writes a file in an emulator's folder (false = refused or failed). */
+    boolean writeEmulatorFile(String path, String content) = 31;
+    /** True while a process of this emulator package exists. */
+    boolean isProcessRunning(String pkg) = 32;
+    /** Force-stops an emulator package (only after the user confirmed). */
+    void forceStop(String pkg) = 33;
+    /** Entries of a folder inside an emulator's folder. */
+    String[] listEmulatorDir(String dir) = 34;
     // Reserved transaction code required by Shizuku to destroy the user service.
     void destroy() = 16777114;
 }

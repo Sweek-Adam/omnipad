@@ -285,6 +285,11 @@ class BridgeService : IBridge.Stub() {
     }
 
     override fun emulatorPads(): String = encodePlayerPads(currentPlayerPads())
+    override fun readEmulatorFile(path: String): String? = EmulatorFiles.read(path)
+    override fun writeEmulatorFile(path: String, content: String): Boolean = EmulatorFiles.write(path, content)
+    override fun isProcessRunning(pkg: String): Boolean = EmulatorFiles.running(pkg)
+    override fun forceStop(pkg: String) = EmulatorFiles.forceStop(pkg)
+    override fun listEmulatorDir(dir: String): Array<String> = EmulatorFiles.list(dir)
 
     /** Ordered teardown: no more rumble reports, controllers silenced, readers stopped, devices destroyed. */
     private fun stopInternal() {
