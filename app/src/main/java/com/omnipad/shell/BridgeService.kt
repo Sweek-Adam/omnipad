@@ -76,7 +76,10 @@ class BridgeService : IBridge.Stub() {
         stopInternal()
         padIds.clear() // Android input device ids change when controllers reconnect
         val profile = Profile.forId(c.profileId)
-        val h = PlayerHub(profile, c.nintendoLayout, c.cursorMode, c.motionEnabled, rumbleTarget = rumbleTarget, log = ::log)
+        val h = PlayerHub(
+            profile, c.nintendoLayout, c.cursorMode, c.motionEnabled, rumbleTarget = rumbleTarget, log = ::log,
+            playerTypes = parsePlayerTypes(c.playerTypes),
+        )
         h.setPointer(c.speed, c.sensitivity)
         h.setStickShape(c.stickDeadzone, c.stickCurve)
         h.setStickShapes(StickShapes.parse(c.stickShapes))
@@ -381,6 +384,8 @@ class BridgeService : IBridge.Stub() {
         hub?.setStickCals(StickCals.parse(c.stickCals))
         specials = c
         hub?.setSpecials(c.captureButton, c.quickMenu, c.androidNav, c.sleepMinutes)
+        // Another type for some players: only their pads are recreated (the global type needs a start).
+        hub?.setPlayerTypes(parsePlayerTypes(c.playerTypes), c.cursorMode)
         if (c.homeRing != homeRing) {
             homeRing = c.homeRing
             setHomeRings(homeRing)
@@ -413,6 +418,7 @@ class BridgeService : IBridge.Stub() {
             for (k in info.sources) if (k.contains(":jc1:")) reader?.btAddress(k)?.let { addr.put(k, it) }
             arr.put(
                 org.json.JSONObject().put("slot", info.slot)
+                    .put("emulated", hub?.typeOf(info.slot) ?: -1)
                     .put("sources", org.json.JSONArray(info.sources))
                     .put("sideways", org.json.JSONArray(info.sideways))
                     .put("families", fam)

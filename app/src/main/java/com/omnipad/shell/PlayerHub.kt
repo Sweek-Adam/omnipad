@@ -26,14 +26,22 @@ data class SlotInfo(val slot: Int, val sources: List<String>, val sideways: List
 class PlayerHub(
     private val profile: Profile,
     private val nintendoLayout: Boolean,
-    private val cursorMode: Int,
+    cursorMode: Int,
     private val motion: Boolean,
     private val sink: InputSink = NativeSink,
     private val clockNs: () -> Long = System::nanoTime,
     private val ticker: Boolean = true,
     private val rumbleTarget: RumbleTarget,
     private val log: (String) -> Unit = {},
+    /** Emulated type per player (shell.PlayerTypes); a player without one gets [profile]. */
+    playerTypes: Map<Int, Int> = emptyMap(),
 ) : InputRouter {
+    /** Player 1's pointer mode and the per-player types: changed live by [setPlayerTypes]. */
+    private var cursorMode = cursorMode
+    private var playerTypes: Map<Int, Int> = playerTypes
+    /** Players whose pad is being recreated by [setPlayerTypes]: no pad for them until it recreates them in order. */
+    private val recreating = HashSet<Int>()
+
     val players = PlayerManager()
     private val pads = HashMap<Int, VirtualPad>()
     private val routers = HashMap<Int, RumbleRouter>()
@@ -691,11 +699,51 @@ class PlayerHub(
         }
     }
 
+    /** Emulated type (shell.Profile id) of player [slot]'s pad. */
+    @Synchronized
+    fun typeOf(slot: Int): Int = effectiveType(profile.id, playerTypes, slot)
+
+    private fun profileFor(slot: Int): Profile = playerTypes[slot]?.let { Profile.forId(it) } ?: profile
+
+    /**
+     * New per-player types (and player 1's pointer mode, which depends on its type): only the pads whose type
+     * changes are recreated, with the pads of the later players, in player order (Android keeps the order of the
+     * players). Same hub: the players, their layout and their gyro recentre stay.
+     */
+    fun setPlayerTypes(types: Map<Int, Int>, cursorMode: Int) {
+        val old = synchronized(this) {
+            val slots = padsToRecreate(pads.keys, profile.id, playerTypes, types, cursorMode != this.cursorMode)
+            playerTypes = types
+            this.cursorMode = cursorMode
+            if (slots.isEmpty()) return
+            if (recordingSlot in slots) recordingSlot = 0 // the recording was on the pad going away
+            val biases = HashMap(restoredBiases)
+            val gone = slots.mapNotNull { slot ->
+                recreating += slot
+                pads.remove(slot)?.let { pad -> biases.putAll(pad.gyroBiases()); slot to (pad to routers.remove(slot)) }
+            }
+            restoredBiases = biases
+            gone
+        }
+        // Outside the hub lock, like stop(): stopAll() calls into the reader, whose thread may be calling update().
+        old.forEach { (_, p) -> p.first.stopRumble() }
+        old.forEach { (_, p) -> p.second?.stopAll() }
+        old.forEach { (_, p) -> p.first.close() }
+        synchronized(this) {
+            val slots = old.map { it.first }
+            recreating.clear()
+            // Recreated in order now (padFor), each one before the inputs come back to it.
+            for (slot in slots.sorted()) padFor(slot)
+            log(ShellText.t("player_types_changed", slots.joinToString(", ")))
+            rerouteAll()
+        }
+    }
+
     private fun padFor(slot: Int): VirtualPad? {
         pads[slot]?.let { return it }
-        if (!running) return null
+        if (!running || slot in recreating) return null
         val pad = VirtualPad(
-            profile, nintendoLayout, cursorMode, phys = "omnipad/p$slot", sink = sink, clockNs = clockNs,
+            profileFor(slot), nintendoLayout, cursorMode, phys = "omnipad/p$slot", sink = sink, clockNs = clockNs,
             ticker = ticker, motion = motion, withPointer = slot == 1, calibrationType = { calibrationType(it) },
         )
         pad.setPointer(speed, sensitivity)

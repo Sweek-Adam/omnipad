@@ -23,7 +23,7 @@ interface IBridge {
     oneway void updateMotion(int side, in float[] motion) = 7;
     // Measures the gyro drift on the next samples (controller lying still).
     oneway void recenterGyro() = 8;
-    // Players as JSON: [{"slot":1,"sources":["L:jc2","R:jc2"],"sideways":[]}, ...]
+    // Players as JSON: [{"slot":1,"emulated":0,"sources":["L:jc2","R:jc2"],"sideways":[]}, ...] (emulated: shell.Profile id)
     String players() = 9;
     // "split" (slot), "pair" (slot a, slot b), "move" (slot, delta), "sideways" (slot).
     oneway void playerAction(String action, int a, int b) = 10;

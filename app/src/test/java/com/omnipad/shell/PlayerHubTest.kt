@@ -18,9 +18,10 @@ class PlayerHubTest {
 
     private val logs = mutableListOf<String>()
 
-    private fun hub() = PlayerHub(
+    private fun hub(types: Map<Int, Int> = emptyMap()) = PlayerHub(
         Profile.forId(Profile.XBOX), nintendoLayout = false, cursorMode = VirtualPad.CURSOR_MOUSE, motion = false,
         sink = countingSink, clockNs = { nowNs }, ticker = false, rumbleTarget = noRumble, log = { logs += it },
+        playerTypes = types,
     ).also { it.start() }
 
     private fun padSpecs() = creates.filter { it.name == xbox }
@@ -453,5 +454,68 @@ class PlayerHubTest {
         assertEquals(setOf("F:pad:/dev/input/event9"), h.drifting())
         h.update("F:pad:/dev/input/event9", null)
         assertEquals(emptySet<String>(), h.drifting())
+    }
+
+    // ---- C6: one emulated type per player ----
+
+    private val switchPro = "Nintendo Switch Pro Controller"
+
+    /** Player 1 = a full controller, player 2 = a pair of Joy-Con 2. */
+    private fun twoPlayers(h: PlayerHub) {
+        h.update("F:pad:/dev/input/event9", PadInput(true))
+        h.update("L:jc2", PadInput(true))
+        h.update("R:jc2", PadInput(true))
+    }
+
+    private fun livePad(phys: String) = sink.specs.entries.first { it.value.phys == phys && !it.value.name.startsWith("OmniPad") }
+
+    @Test
+    fun playerTypes_atStart_giveEachPadItsType() {
+        val h = hub(mapOf(2 to Profile.SWITCH_PRO))
+        twoPlayers(h)
+        assertEquals(xbox, livePad("omnipad/p1").value.name)
+        assertEquals(switchPro, livePad("omnipad/p2").value.name)
+        assertEquals(Profile.SWITCH_PRO, h.typeOf(2))
+        assertEquals(Profile.XBOX, h.typeOf(1))
+    }
+
+    @Test
+    fun player2ChangesType_player1sPadIsUntouched() {
+        val h = hub()
+        twoPlayers(h)
+        val p1 = livePad("omnipad/p1").key
+        h.setPlayerTypes(mapOf(2 to Profile.SWITCH_PRO), VirtualPad.CURSOR_MOUSE)
+        assertEquals(p1, livePad("omnipad/p1").key)
+        assertEquals(switchPro, livePad("omnipad/p2").value.name)
+        assertEquals(1, sink.specs.values.count { it.phys == "omnipad/p2" && !it.name.startsWith("OmniPad") })
+    }
+
+    @Test
+    fun player1ChangesType_laterPadsAreRecreatedAfterIt_inOrder() {
+        val h = hub()
+        twoPlayers(h)
+        creates.clear()
+        h.setPlayerTypes(mapOf(1 to Profile.SWITCH_PRO), VirtualPad.CURSOR_MOUSE)
+        val pads = creates.filter { !it.name.startsWith("OmniPad") && !it.name.endsWith("Motion Sensors") }
+        assertEquals(listOf("omnipad/p1" to switchPro, "omnipad/p2" to xbox), pads.map { it.phys to it.name })
+    }
+
+    @Test
+    fun overrideEqualToTheGlobalType_recreatesNothing() {
+        val h = hub()
+        twoPlayers(h)
+        creates.clear()
+        h.setPlayerTypes(mapOf(2 to Profile.XBOX), VirtualPad.CURSOR_MOUSE)
+        assertEquals(emptyList<DeviceSpec>(), creates)
+    }
+
+    @Test
+    fun recreatedPad_stillGetsItsPlayersInput() {
+        val h = hub()
+        twoPlayers(h)
+        h.setPlayerTypes(mapOf(2 to Profile.SWITCH_PRO), VirtualPad.CURSOR_MOUSE)
+        h.update("R:jc2", PadInput(true, Btn.A))
+        val pad2 = livePad("omnipad/p2").key
+        assertEquals(1, sink.emitted(pad2, Native.EV_KEY, 0x131).last()) // Switch Pro east = A
     }
 }
